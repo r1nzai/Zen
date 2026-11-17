@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.time.TimeSource
 import androidx.compose.ui.graphics.ImageBitmap
@@ -49,21 +50,7 @@ fun MediaSession(
     LaunchedEffect(session, title, artist, album, artwork, player.duration) {
         session.metadata(title, artist, album, artwork, player.duration)
     }
-    // Where it is only when that jumps (more than a second off where the OS would have it): the OS
-    // carries the time on from there at the rate.
-    LaunchedEffect(session, player, player.playing, player.duration, player.playbackRate) {
-        var at = player.currentTime
-        var since = TimeSource.Monotonic.markNow()
-        session.state(player.playing, at, player.playbackRate)
-        snapshotFlow { player.currentTime }.collect { now ->
-            val expected = at + if (player.playing) since.elapsedNow().inWholeMilliseconds / 1000.0 * player.playbackRate else 0.0
-            if (abs(now - expected) > 1.0) {
-                at = now
-                since = TimeSource.Monotonic.markNow()
-                session.state(player.playing, now, player.playbackRate)
-            }
-        }
-    }
+    LaunchedEffect(session, player) { session.follow(player) }
     val hasPrevious = onPrevious != null
     val hasNext = onNext != null
     val actions = remember(player, hasPrevious, hasNext) {
@@ -77,6 +64,27 @@ fun MediaSession(
         )
     }
     LaunchedEffect(session, actions) { session.actions(actions) }
+}
+
+/**
+ * Keeps the session's state in step with `player` until cancelled: playing or not, and where it
+ * is only when that jumps (more than a second off where the OS would have it), as the OS carries
+ * the time on from there at the rate.
+ */
+internal suspend fun PlatformMediaSession.follow(player: MediaSessionPlayer) {
+    snapshotFlow { Triple(player.playing, player.duration, player.playbackRate) }.collectLatest { (playing, _, rate) ->
+        var at = player.currentTime
+        var since = TimeSource.Monotonic.markNow()
+        state(playing, at, rate)
+        snapshotFlow { player.currentTime }.collect { now ->
+            val expected = at + if (playing) since.elapsedNow().inWholeMilliseconds / 1000.0 * rate else 0.0
+            if (abs(now - expected) > 1.0) {
+                at = now
+                since = TimeSource.Monotonic.markNow()
+                state(playing, now, rate)
+            }
+        }
+    }
 }
 
 /** What the OS's controls do to the player. */

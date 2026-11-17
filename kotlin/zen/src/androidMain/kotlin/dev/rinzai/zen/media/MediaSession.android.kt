@@ -17,6 +17,11 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -155,6 +160,54 @@ private class AndroidMediaSession(private val context: Context) : PlatformMediaS
         context.stopService(Intent(context, PlaybackService::class.java))
         notifications.cancel(NOTIFICATION)
         context.unregisterReceiver(receiver)
+        session.release()
+    }
+}
+
+/**
+ * A MediaSession that something outside composition owns: a Service holding the player, so the
+ * music outlives the activity (swiped away from recents, or destroyed in the background). It
+ * follows `player` as the composable does, and runs the same playback service while it plays.
+ * Set what's playing with `metadata`; `close` it when the player goes.
+ */
+class BackgroundMediaSession(
+    context: Context,
+    private val player: MediaSessionPlayer,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+    seekOffset: Double = 10.0,
+) : AutoCloseable {
+    private val session = AndroidMediaSession(context.applicationContext)
+    private val scope = MainScope()
+    // With no Compose UI in the process, nothing else sends the player's state changes on.
+    private val applying = Snapshot.registerGlobalWriteObserver { scope.launch { Snapshot.sendApplyNotifications() } }
+    private var described: () -> Unit = {}
+
+    init {
+        session.actions(
+            MediaActions(
+                play = player::play,
+                pause = player::pause,
+                seekTo = player::seek,
+                seekBy = { forward -> player.seek(player.currentTime + if (forward) seekOffset else -seekOffset) },
+                previous = onPrevious,
+                next = onNext,
+            ),
+        )
+        scope.launch { session.follow(player) }
+        // The length comes once the player knows it.
+        scope.launch { snapshotFlow { player.duration }.collect { described() } }
+    }
+
+    /** What's playing, for the lock screen, the shade and the OS's controls. */
+    fun metadata(title: String? = null, artist: String? = null, album: String? = null, artwork: ImageBitmap? = null) {
+        described = { session.metadata(title, artist, album, artwork, player.duration) }
+        described()
+    }
+
+    override fun close() {
+        applying.dispose()
+        scope.cancel()
         session.release()
     }
 }
