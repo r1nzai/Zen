@@ -13,15 +13,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentWithReceiverOf
@@ -63,8 +60,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import dev.rinzai.zen.Breakpoint
 import dev.rinzai.zen.FocusOnRequest
@@ -143,9 +142,11 @@ private class ToastItem(
  * Where toasts show, over everything at the bottom end of the window: wrap the app in it, and
  * call LocalToaster.current to show one. The newest is in front, two more peek out behind it;
  * pointed at or focused (F8), they spread out to read, and wait. Swipe one to the side to send it away.
+ * `offset` is their gap from the bottom of the screen on phones (16dp); they clear Zen's TabBar and
+ * PlayerBar themselves.
  */
 @Composable
-fun ToastProvider(content: @Composable () -> Unit) {
+fun ToastProvider(offset: Dp = 16.dp, content: @Composable () -> Unit) {
     val page = LocalPage.current
     val m = LocalMessages.current
     val scope = rememberCoroutineScope()
@@ -190,6 +191,8 @@ fun ToastProvider(content: @Composable () -> Unit) {
         val shown = staying.takeLast(LIMIT)
         val front = staying.lastOrNull()
         val density = LocalDensity.current
+        val bars = page.frame.tabBarHeight + page.frame.playerBarHeight
+        val safeBottom = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
         val deckHeight = with(density) {
             when {
                 shown.isEmpty() -> 0f
@@ -201,8 +204,8 @@ fun ToastProvider(content: @Composable () -> Unit) {
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                .padding(end = 16.dp, bottom = if (md) 20.dp else 16.dp)
+                // Above the page's bars at the bottom (a TabBar, a PlayerBar), which clear the home indicator themselves.
+                .padding(end = 16.dp, bottom = (if (md) 20.dp else offset) + if (md) bars else max(bars, safeBottom))
                 .then(if (md) Modifier.width(384.dp) else Modifier.fillMaxWidth().padding(start = 16.dp))
                 .height(with(density) { height.toDp() })
                 .hoverable(hover)

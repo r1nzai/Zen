@@ -97,7 +97,11 @@ fun App() {
                 <section className="flex flex-col gap-4">
                     <h2 id="platforms">Platforms</h2>
                     <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5">
-                        <li>Android 9 (API 28) and later.</li>
+                        <li>
+                            Android 9 (API 28) and later. Zen answers Back (closing its popups and dialogs), keeps clear
+                            of the keyboard and the system bars, and declares the media playback service MediaSession
+                            plays in the background with: nothing to add to the app.
+                        </li>
                         <li>iOS, on devices and the simulator.</li>
                         <li>The desktop: Windows, macOS and Linux, on the JVM.</li>
                         <li>

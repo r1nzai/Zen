@@ -17,6 +17,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { AlertIcon, CheckIcon, InfoIcon } from '@zen/utils/status-icons';
+import { useBottomBars } from '@zen/utils/useHeightVar';
 
 export type ToastTone = 'default' | 'positive' | 'negative';
 
@@ -59,7 +60,7 @@ export interface ToastProviderProps {
     children: ReactNode;
     /**
      * Gap between the toasts and the bottom of the screen on phones (a CSS
-     * length, default 1rem), e.g. "5.5rem" to clear a bottom tab bar.
+     * length, default 1rem). They clear Zen's TabBar and PlayerBar themselves.
      */
     offset?: string;
     /** Classes for the column the toasts stack in (position, width…). */
@@ -75,6 +76,7 @@ export interface ToastProviderProps {
 export default function ToastProvider({ children, offset, viewportClassName }: ToastProviderProps) {
     const m = useMessages();
     useGraphicsMode();
+    const bars = useBottomBars();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const nextId = useRef(0);
     // Per toast, kept here so they survive moving between hosts (which remounts them):
@@ -205,15 +207,19 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
                         }}
                         className={cx(
                             // The popover's own defaults (centred, bordered, opaque) reset to a plain corner box.
-                            'zen__toast-viewport fixed top-auto end-4 bottom-[calc(var(--zen-toast-offset,1rem)+env(safe-area-inset-bottom))] start-auto z-50 m-0 w-[calc(100vw-2rem)] overflow-visible border-0 bg-transparent p-0 text-inherit outline-hidden md:bottom-5 md:w-[24rem]',
+                            // Above Zen's bars at the bottom (a TabBar, a PlayerBar), which clear the home indicator themselves.
+                            'zen__toast-viewport fixed top-auto end-4 bottom-[calc(var(--zen-toast-offset,1rem)+max(env(safe-area-inset-bottom),var(--zen-bars,0px)))] start-auto z-50 m-0 w-[calc(100vw-2rem)] overflow-visible border-0 bg-transparent p-0 text-inherit outline-hidden md:bottom-[calc(1.25rem+var(--zen-bars,0px))] md:w-[24rem]',
                             // Its height follows the deck, so hovering the gaps between fanned-out toasts keeps it open.
                             'ease-out-soft transition-[height] duration-300',
                             viewportClassName,
                         )}
-                        style={{
-                            height: deckHeight,
-                            ...(offset && ({ '--zen-toast-offset': offset } as CSSProperties)),
-                        }}
+                        style={
+                            {
+                                height: deckHeight,
+                                '--zen-bars': `${bars}px`,
+                                ...(offset && { '--zen-toast-offset': offset }),
+                            } as CSSProperties
+                        }
                     >
                         {toasts.map((t, i) => (
                             <Toast

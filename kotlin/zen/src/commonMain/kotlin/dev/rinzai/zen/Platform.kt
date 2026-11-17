@@ -45,3 +45,7 @@ internal fun resizeCursor(vertical: Boolean) = cssCursor(if (vertical) CssCursor
  * New", monospace): the first of those the platform has, as the browser walks the list.
  */
 internal expect val monospace: androidx.compose.ui.text.font.FontFamily
+
+/** Android's Back, while `enabled`: it goes to `onBack` instead of the app. Nothing elsewhere. */
+@Composable
+internal expect fun SystemBack(enabled: Boolean, onBack: () -> Unit)

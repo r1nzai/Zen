@@ -62,7 +62,7 @@ internal actual fun cssCursor(cursor: CssCursor) = PointerIcon.fromKeyword(
     },
 )
 
-private fun fetchBytes(url: String): Promise<ArrayBuffer> = js("fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))")
+private fun fetchBuffer(url: String): Promise<ArrayBuffer> = js("fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))")
 
 // Noto Sans Mono's Latin, variable from 400 to 700: other scripts come with Compose's own Noto fallbacks.
 private const val NOTO_SANS_MONO = "https://fonts.gstatic.com/s/notosansmono/v37/BngcUXNETWXI6LwhGYvaxZikqZqK6fBq6kPvUce2oAZ2evCj.woff2"
@@ -81,7 +81,7 @@ internal actual val monospace: FontFamily
         if (!fetching) {
             fetching = true
             MainScope().launch {
-                val bytes = runCatching { Int8Array(fetchBytes(NOTO_SANS_MONO).await<ArrayBuffer>()).toByteArray() }.getOrNull() ?: return@launch
+                val bytes = runCatching { Int8Array(fetchBuffer(NOTO_SANS_MONO).await<ArrayBuffer>()).toByteArray() }.getOrNull() ?: return@launch
                 mono.value = FontFamily(
                     listOf(400, 500, 600, 700).map { w ->
                         Font("Noto Sans Mono $w", bytes, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
@@ -91,3 +91,8 @@ internal actual val monospace: FontFamily
         }
         return FontFamily.Monospace
     }
+
+@androidx.compose.runtime.Composable
+internal actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) {}
+
+internal actual suspend fun fetchBytes(url: String): ByteArray = Int8Array(fetchBuffer(url).await<ArrayBuffer>()).toByteArray()

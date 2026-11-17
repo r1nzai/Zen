@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -102,7 +108,8 @@ private val LocalDialogClose = staticCompositionLocalOf<() -> Unit> { {} }
 /**
  * A modal dialog, as the browser shows one with showModal(): over a blurred scrim, in glass, with
  * its `title` and a close button; the page under it holds still and takes no focus. It opens with
- * focus on its first control (or `initialFocus`) and gives focus back where it was as it closes.
+ * focus on its first control (or `initialFocus`; on a touch screen, only that) and gives focus back
+ * where it was as it closes.
  * Escape, a press on the scrim and the close button close it (unless it's not `dismissible`).
  * Centred, it scales up; with a `side` it's a sheet sliding in from that edge, swiped back to close.
  */
@@ -150,11 +157,23 @@ fun Dialog(
         ModalScrim({ state.scrim.value * (1f - swipe.progress) }) { cancel() }
         val window = page.viewport
         // Where it sits, and its margin: outside the caller's modifier, whose size wins over the default one.
+        // It keeps clear of the system bars, the cutout and the keyboard; a sheet's glass runs to its
+        // edge, under the bars there, and only what's in it keeps clear (inside, below).
         val at = when (side) {
-            null -> Modifier.align(Alignment.Center).padding(16.dp)
+            null -> Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)
             DialogSide.Bottom -> Modifier.align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                .windowInsetsPadding(WindowInsets.ime)
             DialogSide.Left, DialogSide.Right ->
                 Modifier.align(if (side == DialogSide.Left) Alignment.CenterStart else Alignment.CenterEnd)
+        }
+        val inside = when (side) {
+            null -> Modifier
+            DialogSide.Bottom -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            // Left and right are the page's here too.
+            DialogSide.Left, DialogSide.Right -> Modifier.windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + if (side == DialogSide.Left) WindowInsetsSides.Left else WindowInsetsSides.Right),
+            )
         }
         val placed = when (side) {
             null -> Modifier
@@ -204,17 +223,18 @@ fun Dialog(
                 .semantics {
                     dialog()
                     paneTitle = title
-                },
+                }
+                .then(inside),
         ) {
             // Once it's laid out in the top layer (a frame on), focus goes to the first control in
             // it in tab order, or the dialog itself if it has none, as the browser's dialog focusing
-            // steps go.
+            // steps go. On a touch screen it stays on the dialog, so no keyboard covers it unasked.
             if (open) LaunchedEffect(Unit) {
                 withFrameNanos {}
                 if (initialFocus != null) runCatching { initialFocus.requestFocus() }
                 else {
                     runCatching { focus.requestFocus() }
-                    focusManager.moveFocus(FocusDirection.Next)
+                    if (!coarsePointer) focusManager.moveFocus(FocusDirection.Next)
                 }
             }
             CompositionLocalProvider(LocalDialogClose provides { close() }) {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.runtime.Composable
@@ -82,6 +83,12 @@ import kotlin.math.floor
 enum class InputType {
     Text, Search, Decimal,
 
+    /** A web address (type=url): a phone's keyboard has / and .com. */
+    Url,
+
+    /** An email address (type=email): a phone's keyboard has @. */
+    Email,
+
     /** Whole numbers (inputmode=numeric): a digits keyboard. */
     Numeric,
 
@@ -127,6 +134,7 @@ private fun RowScope.FieldText(
     padding: PaddingValues? = null,
     min: Double? = null,
     max: Double? = null,
+    onSubmit: (() -> Unit)? = null,
 ) {
     val t = Zen.tokens
     val style = LocalTextStyle.current.merge(TextStyles.sm).merge(own).copy(color = if (enabled) t.foreground.color() else LocalContentColor.current)
@@ -157,6 +165,9 @@ private fun RowScope.FieldText(
                     } else if (type == InputType.Number && (e.key == Key.DirectionUp || e.key == Key.DirectionDown)) {
                         stepNumber(value, e.key == Key.DirectionUp, min, max)?.let(onValueChange)
                         true
+                    } else if (onSubmit != null && (e.key == Key.Enter || e.key == Key.NumPadEnter)) {
+                        onSubmit()
+                        true
                     } else false
                 }
                 .fieldControl(label),
@@ -170,11 +181,15 @@ private fun RowScope.FieldText(
                     InputType.Decimal -> KeyboardType.Decimal
                     InputType.Numeric -> KeyboardType.Number
                     InputType.Number -> KeyboardType.Decimal
+                    InputType.Url -> KeyboardType.Uri
+                    InputType.Email -> KeyboardType.Email
                     else -> KeyboardType.Unspecified
                 },
-                imeAction = if (type == InputType.Search) ImeAction.Search else ImeAction.Default,
+                // As Chrome's keyboard has Go for a field in a form, which Enter submits.
+                imeAction = if (type == InputType.Search) ImeAction.Search else if (onSubmit != null) ImeAction.Go else ImeAction.Default,
                 autoCorrectEnabled = type == InputType.Text,
             ),
+            keyboardActions = if (onSubmit == null) KeyboardActions.Default else KeyboardActions(onSearch = { onSubmit() }, onGo = { onSubmit() }),
             decorationBox = { inner ->
                 val text = @Composable {
                     // The text spans the field, so its textAlign places it in the whole width.
@@ -220,7 +235,8 @@ private fun ClearButton(value: String, onValueChange: (String) -> Unit, type: In
  * A single-line text field; `label` names it where nothing on screen does. `type = Search` gives
  * it a clear button and lets Escape clear it; `type = Number` steps within `min` and `max`.
  * `style` merges over its text's (TextStyles.tabular and a centred textAlign for
- * `text-center tabular-nums`).
+ * `text-center tabular-nums`). `onSubmit` is what Enter and the keyboard's Go or Search do, as
+ * submitting the form a field is in.
  */
 @Composable
 fun Input(
@@ -235,6 +251,7 @@ fun Input(
     style: TextStyle? = null,
     min: Double? = null,
     max: Double? = null,
+    onSubmit: (() -> Unit)? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val focus = remember { FocusRequester() }
@@ -248,7 +265,7 @@ fun Input(
             .fieldBox(size, hovered && !coarsePointer, focused, padding = PaddingValues()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FieldText(value, onValueChange, Modifier, placeholder, label, type, enabled, source, focus, style, PaddingValues(horizontal = size.padding), min, max)
+        FieldText(value, onValueChange, Modifier, placeholder, label, type, enabled, source, focus, style, PaddingValues(horizontal = size.padding), min, max, onSubmit)
     }
 }
 
@@ -308,6 +325,7 @@ fun InputGroup(
  * The input inside an InputGroup: borderless, filling the space between the addons. `style` merges
  * over its text's (TextStyles.tabular and a centred textAlign for `text-center tabular-nums`). It
  * works outside one too, where the surface around it is the field (a Combobox's search).
+ * `onSubmit` is what Enter and the keyboard's Go or Search do.
  */
 @Composable
 fun RowScope.InputGroupInput(
@@ -321,12 +339,13 @@ fun RowScope.InputGroupInput(
     style: TextStyle? = null,
     min: Double? = null,
     max: Double? = null,
+    onSubmit: (() -> Unit)? = null,
 ) {
     val group = LocalGroup.current
     group?.enabled = enabled
     val source = remember { MutableInteractionSource() }
     val focus = group?.focus ?: remember { FocusRequester() }
-    FieldText(value, onValueChange, modifier, placeholder, label, type, enabled, source, focus, style, min = min, max = max)
+    FieldText(value, onValueChange, modifier, placeholder, label, type, enabled, source, focus, style, min = min, max = max, onSubmit = onSubmit)
 }
 
 /** Content before or after the input: text, an icon, a button or a menu trigger. */

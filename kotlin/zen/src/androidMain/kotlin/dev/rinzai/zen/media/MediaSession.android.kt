@@ -141,6 +141,7 @@ private class AndroidMediaSession(private val context: Context) : PlatformMediaS
             .apply { buttons.forEach(::addAction) }
             .build()
         notifications.notify(NOTIFICATION, notification)
+        if (playing) PlaybackService.play(context, NOTIFICATION, notification) else PlaybackService.stop(context)
     }
 
     private fun button(action: String, icon: Int, label: String): Notification.Action {
@@ -150,6 +151,8 @@ private class AndroidMediaSession(private val context: Context) : PlatformMediaS
     }
 
     fun release() {
+        PlaybackService.stop(context)
+        context.stopService(Intent(context, PlaybackService::class.java))
         notifications.cancel(NOTIFICATION)
         context.unregisterReceiver(receiver)
         session.release()

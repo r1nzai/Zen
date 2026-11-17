@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
@@ -17,7 +19,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.Loaded
 import dev.rinzai.zen.Shadow
+import dev.rinzai.zen.rememberRemoteImage
 import dev.rinzai.zen.Text
 import dev.rinzai.zen.TextStyles
 import dev.rinzai.zen.Zen
@@ -36,11 +40,17 @@ fun Avatar(
     modifier: Modifier = Modifier,
     /** The picture (a bitmap, a vector…), cropped to the circle. */
     image: Painter? = null,
+    /** Or the picture's URL, loaded as <img src> loads it; if it can't be had, the initial shows. */
+    src: String? = null,
     alt: String? = null,
     size: Dp = 36.dp,
     textStyle: TextStyle = TextStyles.sm,
 ) {
     val t = Zen.tokens
+    val loaded = rememberRemoteImage(src.takeIf { image == null })
+    val picture = image ?: (loaded as? Loaded.Image)?.let { remember(it.bitmap) { BitmapPainter(it.bitmap) } }
+    // While it loads the initial is hidden too, as under an <img> still loading.
+    val photo = image != null || (src != null && loaded !is Loaded.Broken)
     val initial = (name.trim().firstOrNull() ?: '?').uppercaseChar().toString()
     val at = { s: androidx.compose.ui.geometry.Size -> Offset(s.width * 0.3f, s.height * 0.25f) }
     Box(
@@ -57,7 +67,7 @@ fun Avatar(
     ) {
         // The initial stays under a picture, unseen: the avatar then sits on a line by the
         // initial's baseline either way, not by the picture's bottom edge.
-        Text(initial, Modifier.alpha(if (image == null) 1f else 0f), style = textStyle.merge(TextStyles.semibold), color = t.primaryForeground.color())
-        if (image != null) Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Text(initial, Modifier.alpha(if (photo) 0f else 1f), style = textStyle.merge(TextStyles.semibold), color = t.primaryForeground.color())
+        if (picture != null) Image(picture, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
     }
 }

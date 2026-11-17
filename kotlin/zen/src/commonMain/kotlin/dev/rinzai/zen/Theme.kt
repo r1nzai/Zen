@@ -25,6 +25,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -154,6 +159,9 @@ class Page internal constructor(val scroll: ScrollState) {
 
     /** The page's view transitions (Zen.viewTransition). */
     val transition = ViewTransition()
+
+    /** Escape, or Back: the topmost popup closes, else the topmost dialog is cancelled. */
+    internal fun closeTop(): Boolean = popups.escape() || modals.lastOrNull()?.let { it.cancel(); true } == true
 }
 
 /**
@@ -256,6 +264,8 @@ private fun ZenPage(page: Page, content: @Composable () -> Unit) {
     val tokens = remember(appearance, theme) { theme?.let { appearance.tokens.themed(it, appearance) } ?: appearance.tokens }
     CompositionLocalProvider(LocalThemeWave provides wave, LocalTokens provides tokens, LocalBringIntoViewSpec provides FocusScroll, LocalHapticFeedback provides (platformHaptics ?: LocalHapticFeedback.current)) {
         ColorScheme(page.appearance)
+        // As Chrome's close watchers: while something's open, Back closes it, not the app's page.
+        SystemBack(page.popups.any || page.modals.isNotEmpty()) { page.closeTop() }
         val canvas = Zen.tokens.background.color()
         BoxWithConstraints(
             Modifier
@@ -267,7 +277,7 @@ private fun ZenPage(page: Page, content: @Composable () -> Unit) {
                 // Escape closes the topmost popup, else the topmost dialog, once what has focus has had its say.
                 .onKeyEvent { e ->
                     val escape = e.type == KeyEventType.KeyDown && e.key == Key.Escape
-                    (escape && (page.popups.escape() || page.modals.lastOrNull()?.let { it.cancel(); true } == true)) || page.keys.any { it(e) }
+                    (escape && page.closeTop()) || page.keys.any { it(e) }
                 }
                 // The pointer, for the light (Backdrop moves it); a press ends keyboard focus rings.
                 .pointerInput(Unit) {
@@ -308,7 +318,9 @@ private fun ZenPage(page: Page, content: @Composable () -> Unit) {
                             Capture(page.frame.backdrop) {
                                 Capture(page.frame.underBackdrop, beside) { page.frame.under.Host() }
                                 // Tabbing off either end comes round to the other: there's no browser around it to go to.
-                                Column(beside.verticalScroll(scroll, enabled = !page.locked).onPlaced { page.document = it }.then(page.content.wrap(focusManager)).focusGroup()) {
+                                // The keyboard shortens it, as it does a browser's visual viewport, so a
+                                // focused field scrolls above it; the fixed bars stay where they are, under it.
+                                Column(beside.windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom)).verticalScroll(scroll, enabled = !page.locked).onPlaced { page.document = it }.then(page.content.wrap(focusManager)).focusGroup()) {
                                     page.content.Head()
                                     content()
                                     page.content.Tail()

@@ -7,7 +7,12 @@ import android.os.Build
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsetsController
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -84,3 +89,19 @@ internal actual fun cssCursor(cursor: CssCursor) = androidx.compose.ui.input.poi
 )
 
 internal actual val monospace: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+
+// Added each time something opens, so it comes before the app's own handlers (its navigation),
+// which the dispatcher asks newest first.
+@Composable
+internal actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) {
+    val owner = LocalView.current.context.activity() as? OnBackPressedDispatcherOwner ?: return
+    val back by rememberUpdatedState(onBack)
+    DisposableEffect(owner, enabled) {
+        if (!enabled) return@DisposableEffect onDispose {}
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { back() }
+        }
+        owner.onBackPressedDispatcher.addCallback(callback)
+        onDispose { callback.remove() }
+    }
+}

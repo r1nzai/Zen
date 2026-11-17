@@ -34,7 +34,7 @@ import platform.UniformTypeIdentifiers.UTTypeURL
 import platform.darwin.NSObject
 import platform.posix.memcpy
 
-private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { out ->
+internal fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { out ->
     if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
 }
 

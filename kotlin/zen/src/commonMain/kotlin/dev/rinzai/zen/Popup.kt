@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -119,7 +120,10 @@ fun Modifier.popupAnchor(state: PopupState): Modifier =
 
 /** The open auto popups, oldest first: the browser's popover stack. */
 internal class PopupStack {
-    private val stack = mutableListOf<PopupState>()
+    private val stack = mutableStateListOf<PopupState>()
+
+    /** Whether any is open: Android's Back closes the topmost then. */
+    val any: Boolean get() = stack.isNotEmpty()
 
     /**
      * As the browser's popover stack does: opening one closes those that aren't its ancestors (the

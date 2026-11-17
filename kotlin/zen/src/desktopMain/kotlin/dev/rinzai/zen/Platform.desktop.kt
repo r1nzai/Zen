@@ -90,3 +90,6 @@ internal actual val monospace: FontFamily by lazy {
     val stack = listOf(".AppleSystemUIFontMonospaced", "SF Mono", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", "monospace")
     stack.firstOrNull { FontMgr.default.matchFamily(it).count() > 0 }?.let { FontFamily(SystemFont(it)) } ?: FontFamily.Monospace
 }
+
+@androidx.compose.runtime.Composable
+internal actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) {}

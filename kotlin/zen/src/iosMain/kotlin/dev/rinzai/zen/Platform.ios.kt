@@ -37,3 +37,6 @@ internal actual val monospace: androidx.compose.ui.text.font.FontFamily by lazy 
         ?.let { androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.platform.SystemFont(it)) }
         ?: androidx.compose.ui.text.font.FontFamily.Monospace
 }
+
+@androidx.compose.runtime.Composable
+internal actual fun SystemBack(enabled: Boolean, onBack: () -> Unit) {}

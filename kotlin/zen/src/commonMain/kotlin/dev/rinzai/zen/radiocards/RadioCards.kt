@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -48,10 +49,17 @@ import dev.rinzai.zen.transition
 class RadioCardsScope<V> internal constructor(internal val radios: Radios<V>) {
     /**
      * One card: the whole of it chooses, whatever you put inside. Outlined, lit when chosen; style it
-     * further with `modifier` (e.g. a background showing the choice).
+     * further with `modifier` (e.g. a background showing the choice). `contentPadding` replaces its
+     * inner space (p-2.5); PaddingValues() lets a picture fill it.
      */
     @Composable
-    fun RadioCard(value: V, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    fun RadioCard(
+        value: V,
+        modifier: Modifier = Modifier,
+        enabled: Boolean = true,
+        contentPadding: PaddingValues = PaddingValues(10.dp),
+        content: @Composable RowScope.() -> Unit,
+    ) {
         val t = Zen.tokens
         val source = remember { MutableInteractionSource() }
         val state = rememberControlState(source)
@@ -81,7 +89,7 @@ class RadioCardsScope<V> internal constructor(internal val radios: Radios<V>) {
                 .radio(radios, value, enabled)
                 .activeElement()
                 .selectable(checked, source, indication = null, enabled = enabled, role = Role.RadioButton) { radios.select(value) }
-                .padding(10.dp),
+                .padding(contentPadding),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

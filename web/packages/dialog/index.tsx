@@ -62,8 +62,10 @@ export default function Dialog({
             aria-describedby={description ? descriptionId : undefined}
             data-side={side}
             className={cx(
-                'zen__dialog glass glass-blur glow-edge text-card-foreground bg-card/90! overflow-visible p-0',
-                !side && 'm-auto max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] rounded-xl',
+                'zen__dialog glass glass-blur glow-edge text-card-foreground bg-card/90! overflow-visible p-0 outline-hidden',
+                // Clear of the system bars and the notch, where the page runs under them (viewport-fit=cover).
+                !side &&
+                    'top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] bottom-[env(safe-area-inset-bottom)] left-[env(safe-area-inset-left)] m-auto max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[calc(100vw-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] rounded-xl',
                 !side && (size === 'lg' ? 'w-[60rem]' : 'w-[28rem]'),
                 side === 'bottom' && 'mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-2xl rounded-t-2xl',
                 (side === 'left' || side === 'right') && 'my-0 h-dvh max-h-dvh w-[24rem] max-w-[calc(100vw-2.5rem)]',
@@ -85,7 +87,11 @@ export default function Dialog({
             <div
                 className={cx(
                     'flex flex-col gap-4 overflow-x-hidden overflow-y-auto p-6',
-                    !side ? 'max-h-[calc(100dvh-2rem)]' : side === 'bottom' ? 'max-h-[85dvh] pt-3' : 'h-full',
+                    !side
+                        ? 'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]'
+                        : side === 'bottom'
+                          ? 'max-h-[85dvh] pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]'
+                          : 'h-full pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
                 )}
             >
                 {/* A bottom sheet's grip: says it came up from the edge. */}
@@ -110,7 +116,11 @@ export default function Dialog({
                     onClick={() => onOpenChange?.(false)}
                     className={cx(
                         'text-muted-foreground hover:bg-tint/[0.07] hover:text-foreground absolute end-4 grid size-8 cursor-pointer place-items-center rounded-lg outline-hidden transition-colors focus-ring',
-                        side === 'bottom' ? 'top-7.5' : 'top-5.5',
+                        side === 'bottom'
+                            ? 'top-7.5'
+                            : side
+                              ? 'top-[calc(1.375rem+env(safe-area-inset-top))]'
+                              : 'top-5.5',
                     )}
                 >
                     <XMarkMicro className="size-4" />
@@ -146,6 +156,8 @@ export function useModal(
                 document.activeElement !== document.body ? document.activeElement?.getBoundingClientRect() : null;
             const from = !!trigger && !dialog.dataset.side;
             dialog.toggleAttribute('data-zen-from', from);
+            // On a touch screen focus stays on the dialog, so no keyboard covers it unasked.
+            dialog.autofocus = !initialFocus && !!window.matchMedia?.('(pointer: coarse)').matches;
             dialog.showModal();
             if (from) {
                 const x = trigger.left + trigger.width / 2 - dialog.offsetLeft;

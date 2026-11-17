@@ -5,17 +5,35 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlin.math.abs
+import kotlin.time.TimeSource
 import androidx.compose.ui.graphics.ImageBitmap
+
+/** What MediaSession needs from a player: a MediaPlayer, or your own (a video's, a web view's). Its state is read as Compose state. */
+interface MediaSessionPlayer {
+    val playing: Boolean
+    /** Seconds in. */
+    val currentTime: Double
+    /** Seconds long; 0 until known. */
+    val duration: Double
+    val playbackRate: Double
+    fun play()
+    fun pause()
+    fun seek(time: Double)
+}
 
 /**
  * Puts what's playing on the lock screen, the notification shade and the OS media controls (title,
  * artist, cover, position), and makes play, pause, seek, previous, next and the media keys control
  * `player`. `onPrevious` and `onNext` show those buttons; the skip buttons move `seekOffset`
- * seconds. Does nothing where the platform gives an app no way in (the desktop, for now).
+ * seconds. While it plays, the app goes on playing in the background and with the screen off (on
+ * Android, as a media playback service). Does nothing where the platform gives an app no way in
+ * (the desktop, for now).
  */
 @Composable
 fun MediaSession(
-    player: MediaPlayer,
+    player: MediaSessionPlayer,
     title: String? = null,
     artist: String? = null,
     album: String? = null,
@@ -31,9 +49,20 @@ fun MediaSession(
     LaunchedEffect(session, title, artist, album, artwork, player.duration) {
         session.metadata(title, artist, album, artwork, player.duration)
     }
-    // Where it is only when that jumps: the OS carries the time on from there at the rate.
-    LaunchedEffect(session, player.playing, player.duration, player.playbackRate, player.seeks) {
-        session.state(player.playing, player.currentTime, player.playbackRate)
+    // Where it is only when that jumps (more than a second off where the OS would have it): the OS
+    // carries the time on from there at the rate.
+    LaunchedEffect(session, player, player.playing, player.duration, player.playbackRate) {
+        var at = player.currentTime
+        var since = TimeSource.Monotonic.markNow()
+        session.state(player.playing, at, player.playbackRate)
+        snapshotFlow { player.currentTime }.collect { now ->
+            val expected = at + if (player.playing) since.elapsedNow().inWholeMilliseconds / 1000.0 * player.playbackRate else 0.0
+            if (abs(now - expected) > 1.0) {
+                at = now
+                since = TimeSource.Monotonic.markNow()
+                session.state(player.playing, now, player.playbackRate)
+            }
+        }
     }
     val hasPrevious = onPrevious != null
     val hasNext = onNext != null

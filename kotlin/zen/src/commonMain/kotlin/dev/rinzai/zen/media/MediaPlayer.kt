@@ -5,7 +5,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -19,9 +18,9 @@ import kotlinx.coroutines.CancellationException
  * with SeekBar.
  */
 @Stable
-class MediaPlayer internal constructor() {
+class MediaPlayer internal constructor() : MediaSessionPlayer {
     /** Playing, or about to (not paused). */
-    var playing by mutableStateOf(false)
+    override var playing by mutableStateOf(false)
         private set
 
     /** Playing but stalled, waiting for data. */
@@ -32,11 +31,11 @@ class MediaPlayer internal constructor() {
         private set
 
     /** Seconds in. */
-    var currentTime by mutableStateOf(0.0)
+    override var currentTime by mutableStateOf(0.0)
         private set
 
     /** Seconds long; 0 until known. */
-    var duration by mutableStateOf(0.0)
+    override var duration by mutableStateOf(0.0)
         private set
 
     /** Seconds loaded from the start: how far it can play without waiting. */
@@ -63,7 +62,7 @@ class MediaPlayer internal constructor() {
 
     private val output get() = if (_muted) 0.0 else _volume
 
-    var playbackRate by mutableStateOf(1.0)
+    override var playbackRate by mutableStateOf(1.0)
         private set
 
     /** Why the source can't play, if it can't. */
@@ -76,11 +75,7 @@ class MediaPlayer internal constructor() {
             value?.setVolume(output)
         }
 
-    /** How many times it's jumped: where the time doesn't follow on from where it was. */
-    internal var seeks by mutableIntStateOf(0)
-        private set
-
-    fun play() {
+    override fun play() {
         val e = engine ?: return
         if (ended) seek(0.0)
         e.play()
@@ -88,7 +83,7 @@ class MediaPlayer internal constructor() {
         ended = false
     }
 
-    fun pause() {
+    override fun pause() {
         engine?.pause()
         playing = false
     }
@@ -96,12 +91,11 @@ class MediaPlayer internal constructor() {
     fun toggle() = if (playing) pause() else play()
 
     /** Jump to a time, in seconds. */
-    fun seek(time: Double) {
+    override fun seek(time: Double) {
         val e = engine ?: return
         val to = time.coerceIn(0.0, if (duration > 0) duration else Double.MAX_VALUE)
         e.seek(to)
         currentTime = to
-        seeks++
         if (ended && to < duration) ended = false
     }
 
