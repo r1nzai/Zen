@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.19.0
+
+Zen's parts now work with the platform and with each other with no code in the app: on phones especially, nothing needs working around.
+
+### Changed
+
+- **Toasts** sit above a TabBar and a PlayerBar on their own, on phones and wide screens. Before, they showed under the bars unless the app lifted them with `offset`; an app that did should drop that `offset` (it's now the gap above the bars).
+- **Dialog** keeps clear of the status bar, the home indicator and the notch where the page runs under them (`viewport-fit=cover`): a centred dialog stays inside them, and a sheet's content clears the edge it's on.
+- **Dialog** on a touch screen opens with focus on the dialog, not its first field, so the keyboard doesn't come up over it unasked; give it `initialFocus` to start typing at once.
+
+### Kotlin
+
+- **Back** on Android closes the topmost popup (a Select's list, a menu), else the topmost dialog, as Escape does and as Chrome's back does for a page's. It reaches the app only when nothing is open.
+- **The keyboard**: the page shortens above it, so a focused field scrolls into view; dialogs and sheets sit above it. The TabBar stays under it.
+- **Dialog** keeps clear of the status bar, the navigation bar and the cutout.
+- **Toasts** sit above a TabBar and a PlayerBar on their own. `ToastProvider` takes `offset` (16dp), the gap above them, as on the web.
+- **MediaSession** keeps the app playing in the background and with the screen off: on Android it runs a media playback service while something plays (declared by Zen; no setup in the app), holding the CPU and Wi-Fi awake. It takes any player that implements `MediaSessionPlayer` (a video's, a web view's), as the web's takes your own player.
+- **Avatar** takes `src`, a URL it loads as `<img src>` does, showing the initial if it can't be had. On Android the app needs the `INTERNET` permission, as for any network access.
+- **Input** and **InputGroupInput** take `onSubmit`, run by Enter and the keyboard's Go or Search key, as submitting a form on the web. `InputType.Url` and `InputType.Email` give a phone's keyboard / and .com, or @.
+- **RadioCard** takes `contentPadding`; `PaddingValues()` lets a picture fill the card, as `className="p-0"` on the web.
+- **Dialog** on a touch screen opens with focus on the dialog, as on the web.
+
 ## 0.18.0
 
 ### Added to existing components
