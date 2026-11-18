@@ -40,6 +40,18 @@ describe('SeekBar', () => {
         expect(screen.getByText('0:42')).toBeInTheDocument();
     });
 
+    it('leaves arrows with Alt, Ctrl or ⌘ to the browser', () => {
+        const onSeek = vi.fn();
+        render(<SeekBar currentTime={42} duration={187} onSeek={onSeek} />);
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+                expect(fireEvent.keyDown(screen.getByRole('slider'), { key, [modifier]: true })).toBe(true);
+            }
+        }
+        expect(onSeek).not.toHaveBeenCalled();
+        expect(screen.getByText('0:42')).toBeInTheDocument();
+    });
+
     it("doesn't snap to whole seconds", () => {
         render(<SeekBar currentTime={42.5} duration={187} onSeek={() => {}} />);
         expect(screen.getByRole('slider')).toHaveAttribute('step', 'any');

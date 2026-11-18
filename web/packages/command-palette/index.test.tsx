@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import LocaleProvider from '@zen/locale-provider';
+
 import CommandPalette, { type CommandItem, search, useCommandPaletteShortcut } from './index';
 
 const items = (onSelect = vi.fn()): CommandItem[] => [
@@ -14,6 +16,16 @@ describe('search', () => {
         expect(search(items(), 'transact').map((i) => i.label)).toEqual(['Entries']);
         expect(search(items(), 'add actions').map((i) => i.label)).toEqual(['Add entry']);
         expect(search(items(), '  ')).toHaveLength(3);
+    });
+
+    it("matches whatever the case and accents, by the locale's rules", () => {
+        const places = ['İstanbul', 'Café', 'Işık'].map((label) => ({ label, onSelect() {} }));
+        const found = (query: string, locale?: string) => search(places, query, locale).map((i) => i.label);
+        expect(found('istanbul')).toEqual(['İstanbul']);
+        expect(found('cafe')).toEqual(['Café']);
+        expect(found('CAFÉ')).toEqual(['Café']);
+        // In Turkish, I is the capital of a dotless ı.
+        expect(found('ışık', 'tr')).toEqual(['Işık']);
     });
 });
 
@@ -33,6 +45,17 @@ describe('CommandPalette', () => {
         fireEvent.keyDown(input, { key: 'Enter' });
         expect(onOpenChange).toHaveBeenCalledWith(false);
         expect(onSelect).toHaveBeenCalledOnce();
+    });
+
+    it("searches by the LocaleProvider's locale", () => {
+        const places = ['Işık', 'İstanbul'].map((label) => ({ label, onSelect() {} }));
+        render(
+            <LocaleProvider locale="tr">
+                <CommandPalette open onOpenChange={() => {}} items={places} />
+            </LocaleProvider>,
+        );
+        fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ışık' } });
+        expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Işık']);
     });
 
     it('says when nothing matches, and starts afresh each time it opens', () => {

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import LocaleProvider from '@zen/locale-provider';
 import { useState } from 'react';
 
 import Combobox, {
@@ -103,6 +104,34 @@ describe('Combobox', () => {
         expect(screen.getAllByRole('option', { hidden: true })).toHaveLength(1);
         fireEvent.change(search(), { target: { value: 'zzz' } });
         expect(screen.getByText('Nothing like that')).toBeInTheDocument();
+    });
+
+    it("finds items whatever the case and accents, by the LocaleProvider's locale", () => {
+        const places = ['İstanbul', 'Café', 'Işık'].map((name) => ({ id: name, name }));
+        const Places = () => (
+            <Combobox items={places} itemKey={(p) => p.id} itemText={(p) => p.name}>
+                <ComboboxTrigger />
+                <ComboboxPopup>
+                    <ComboboxSearch />
+                    <ComboboxList />
+                </ComboboxPopup>
+            </Combobox>
+        );
+        const shown = (query: string) => {
+            fireEvent.change(search(), { target: { value: query } });
+            return screen.queryAllByRole('option', { hidden: true }).map((o) => o.textContent);
+        };
+        const { unmount } = render(<Places />);
+        expect(shown('istanbul')).toEqual(['İstanbul']);
+        expect(shown('cafe')).toEqual(['Café']);
+        unmount();
+        // In Turkish, I is the capital of a dotless ı.
+        render(
+            <LocaleProvider locale="tr">
+                <Places />
+            </LocaleProvider>,
+        );
+        expect(shown('ışık')).toEqual(['Işık']);
     });
 
     it('renders your own item content, with any item shape', () => {

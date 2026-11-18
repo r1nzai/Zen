@@ -78,6 +78,76 @@ describe('Select', () => {
         expect(listbox()).toHaveAttribute('aria-activedescendant', option('British pound').id);
     });
 
+    describe('typing to jump, as a native select does', () => {
+        let now = 1_000_000;
+        beforeEach(() => {
+            vi.spyOn(Date, 'now').mockImplementation(() => now);
+        });
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+        const active = () => document.getElementById(listbox().getAttribute('aria-activedescendant') ?? '')?.textContent;
+        const type = (text: string) => [...text].forEach((key) => fireEvent.keyDown(listbox(), { key }));
+
+        it('the same letter again moves on to the next option starting with it, round to the first', () => {
+            render(
+                <Select aria-label="Currency">
+                    <SelectItem value="apple">Apple</SelectItem>
+                    <SelectItem value="banana">Banana</SelectItem>
+                    <SelectItem value="blueberry">Blueberry</SelectItem>
+                    <SelectItem value="cherry">Cherry</SelectItem>
+                </Select>,
+            );
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+            type('b');
+            expect(active()).toBe('Banana');
+            type('b');
+            expect(active()).toBe('Blueberry');
+            type('b');
+            expect(active()).toBe('Banana');
+            now += 1000;
+            type('b');
+            expect(active()).toBe('Blueberry');
+        });
+
+        it('a space while typing is part of what is searched for, not a choice', () => {
+            const onValue = vi.fn();
+            render(
+                <Select aria-label="Currency" onValueChange={onValue}>
+                    <SelectItem value="ae">United Arab Emirates</SelectItem>
+                    <SelectItem value="gb">United Kingdom</SelectItem>
+                    <SelectItem value="us">United States</SelectItem>
+                </Select>,
+            );
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+            type('united k');
+            expect(onValue).not.toHaveBeenCalled();
+            expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+            expect(active()).toBe('United Kingdom');
+            // Once the typing has stopped, Space chooses.
+            now += 1000;
+            type(' ');
+            expect(onValue).toHaveBeenCalledWith('gb');
+        });
+
+        it("matches whatever the case and accents, by the locale's rules", () => {
+            render(
+                <Select aria-label="Currency">
+                    <SelectItem value="ist">İstanbul</SelectItem>
+                    <SelectItem value="istria">Istria</SelectItem>
+                    <SelectItem value="cafe">Café</SelectItem>
+                    <SelectItem value="cafeteria">Cafeteria</SelectItem>
+                </Select>,
+            );
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+            type('cafe');
+            expect(active()).toBe('Café');
+            now += 1000;
+            type('ist');
+            expect(active()).toBe('İstanbul');
+        });
+    });
+
     it('chooses on click, but not a disabled option', () => {
         const onValue = vi.fn();
         render(<Controlled onValue={onValue} />);

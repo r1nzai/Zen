@@ -42,6 +42,19 @@ describe('Toolbar', () => {
         expect(control('Table')).toHaveFocus();
     });
 
+    it('leaves arrows with Alt, Ctrl or ⌘ to the browser (back, forward…); Shift still moves, as in a radio group', () => {
+        render(<Example />);
+        control('List').focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+                expect(fireEvent.keyDown(control('List'), { key, [modifier]: true })).toBe(true);
+                expect(control('List')).toHaveFocus();
+            }
+        }
+        fireEvent.keyDown(control('List'), { key: 'ArrowRight', shiftKey: true });
+        expect(control('Filter')).toHaveFocus();
+    });
+
     it("leaves the arrow keys to a text field's caret", () => {
         render(<Example />);
         const search = screen.getByRole('textbox');
