@@ -110,15 +110,16 @@ export function weekdayNames(locale: string, style: 'narrow' | 'short' | 'long' 
     return Array.from({ length: 7 }, (_, i) => fmt.format(Date.UTC(2023, 0, 1 + i))); // 2023-01-01 was a Sunday
 }
 
-// Regions whose weeks start on Sunday (or Saturday), for browsers without Intl week info.
-const SUNDAY = new Set(
-    'AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(
-        ' ',
-    ),
+// CLDR's first day of the week for the regions where it isn't Monday, for browsers without Intl week info.
+const FIRST_DAY = new Map(
+    Object.entries({
+        0: 'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW',
+        5: 'MV',
+        6: 'AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY',
+    }).flatMap(([day, regions]) => regions.split(' ').map((region) => [region, Number(day)] as const)),
 );
-const SATURDAY = new Set('AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '));
 
-/** The first day of the week for a locale: 0 for Sunday, 1 for Monday, 6 for Saturday. */
+/** The first day of the week for a locale: 0 for Sunday, 1 for Monday … 6 for Saturday. */
 export function weekStart(locale: string): number {
     try {
         const loc = new Intl.Locale(locale) as Intl.Locale & {
@@ -128,7 +129,7 @@ export function weekStart(locale: string): number {
         const info = loc.getWeekInfo?.() ?? loc.weekInfo;
         if (info) return info.firstDay % 7; // Intl counts Monday 1 … Sunday 7
         const region = loc.maximize().region ?? '';
-        return SUNDAY.has(region) ? 0 : SATURDAY.has(region) ? 6 : 1;
+        return FIRST_DAY.get(region) ?? 1;
     } catch {
         return 1;
     }
