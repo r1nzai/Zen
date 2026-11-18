@@ -138,6 +138,22 @@ describe('useSort', () => {
         expect(result.current.headProps('n').sortDirection).toBeUndefined();
     });
 
+    it('keeps rows that tie in their order, descending as ascending', () => {
+        const people = [
+            { name: 'Ada', status: 'active' },
+            { name: 'Bo', status: 'paused' },
+            { name: 'Cy', status: 'active' },
+            { name: 'Di', status: 'paused' },
+        ];
+        type Person = (typeof people)[number];
+        const byStatus = { status: (a: Person, b: Person) => a.status.localeCompare(b.status) };
+        const { result } = renderHook(() => useSort(people, byStatus));
+        act(() => result.current.headProps('status').onSort());
+        expect(result.current.rows.map((r) => r.name)).toEqual(['Ada', 'Cy', 'Bo', 'Di']);
+        act(() => result.current.headProps('status').onSort());
+        expect(result.current.rows.map((r) => r.name)).toEqual(['Bo', 'Di', 'Ada', 'Cy']);
+    });
+
     it('makes a sortable heading a button that announces its order', () => {
         function Sorted() {
             const sort = useSort(rows, compare);

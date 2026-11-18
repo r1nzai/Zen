@@ -962,8 +962,8 @@ class TableSort<T, K> internal constructor(private val compare: Map<K, Comparato
     val rows: List<T>
         get() {
             val (key, direction) = sort ?: return source
-            val out = source.sortedWith(compare.getValue(key))
-            return if (direction == SortDirection.Desc) out.reversed() else out
+            val by = compare.getValue(key)
+            return source.sortedWith(if (direction == SortDirection.Desc) by.reversed() else by)
         }
 
     fun direction(key: K): SortDirection? = sort?.takeIf { it.first == key }?.second

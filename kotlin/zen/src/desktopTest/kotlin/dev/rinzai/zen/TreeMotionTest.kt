@@ -11,10 +11,14 @@ import dev.rinzai.zen.tree.Tree
 import dev.rinzai.zen.tree.TreeCell
 import dev.rinzai.zen.tree.TreeLabel
 import dev.rinzai.zen.tree.TreeRow
+import dev.rinzai.zen.tree.TreeRowData
 import dev.rinzai.zen.tree.rememberTree
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+private val TreeRowData<*>.entering get() = motion?.closing == false
+private val TreeRowData<*>.leaving get() = motion?.closing == true
 
 /** A group opens and closes with every row under it: none is left standing while its parent shrinks away. */
 @OptIn(ExperimentalTestApi::class)
@@ -49,6 +53,38 @@ class TreeMotionTest {
         }
         mainClock.advanceTimeByFrame()
         assertEquals(listOf("button", "index.tsx", "table"), tree.rows.filter { it.entering }.map { it.key })
+    }
+
+    @Test
+    fun closesEachGroupClosedHoweverCloseTogether() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        lateinit var tree: Tree<Node>
+        setContent { ZenTheme { tree = rememberTree(files, key = { it.name }, children = { it.children }) } }
+        runOnIdle { tree.toggle("packages") }
+        mainClock.advanceTimeBy(100)
+        runOnIdle { tree.toggle("docs") }
+        mainClock.advanceTimeBy(2000)
+        assertEquals(false, tree.isExpanded("packages"))
+        assertEquals(false, tree.isExpanded("docs"))
+        assertEquals(listOf("packages", "docs"), tree.rows.map { it.key })
+    }
+
+    @Test
+    fun shrinksEveryGroupClosingAndGrowsEveryGroupOpening() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        lateinit var tree: Tree<Node>
+        setContent { ZenTheme { tree = rememberTree(files, key = { it.name }, children = { it.children }) } }
+        runOnIdle { tree.toggle("packages") }
+        mainClock.advanceTimeBy(100)
+        runOnIdle { tree.toggle("docs") }
+        mainClock.advanceTimeByFrame()
+        assertEquals(listOf("button", "index.tsx", "table", "app"), tree.rows.filter { it.leaving }.map { it.key })
+        mainClock.advanceTimeBy(2000)
+        runOnIdle { tree.toggle("packages") }
+        mainClock.advanceTimeBy(100)
+        runOnIdle { tree.toggle("docs") }
+        mainClock.advanceTimeByFrame()
+        assertEquals(listOf("button", "index.tsx", "table", "app"), tree.rows.filter { it.entering }.map { it.key })
     }
 
     @Test

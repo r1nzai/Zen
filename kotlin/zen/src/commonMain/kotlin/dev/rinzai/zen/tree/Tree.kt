@@ -70,6 +70,7 @@ import dev.rinzai.zen.table.TableRow
 import dev.rinzai.zen.transition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** One visible row of a tree. `depth` is 0 for top-level rows; `position` is its place among its `siblings` (1-based). */
@@ -83,13 +84,29 @@ class TreeRowData<T> internal constructor(
     val expanded: Boolean,
     val position: Int,
     val siblings: Int,
-    /** Under the row opening: it grows in. */
-    internal val entering: Boolean,
-    /** Under the row closing: it shrinks away. */
-    internal val leaving: Boolean,
+    /** The motion of the group it moves with, at any depth (the table's body leaves it be). */
+    internal val motion: Motion?,
 ) {
-    /** In the group opening or closing, at any depth (the table's body leaves it be). */
-    internal val animating get() = entering || leaving
+    internal val animating get() = motion != null
+}
+
+/** A group opening (its rows grow in) or closing (they shrink before they go): `started` orders it among the others. */
+internal class Motion(val closing: Boolean, val started: Long) {
+    val progress = Animatable(0f)
+    var job: Job? = null
+}
+
+/**
+ * The motion rows under two moving groups follow: the one closing, as on the web; both closing,
+ * the older (they were already shrinking with it); both opening, the newer (they appeared with it).
+ */
+private fun follow(outer: Motion?, inner: Motion?): Motion? = when {
+    outer == null || inner == null -> outer ?: inner
+    outer.closing != inner.closing -> if (outer.closing) outer else inner
+    else -> {
+        val (older, newer) = if (outer.started < inner.started) outer to inner else inner to outer
+        if (outer.closing) older else newer
+    }
 }
 
 /** The row's height as a group opens (0 to 1 of it), and how shown its content is. */
@@ -117,13 +134,9 @@ class Tree<T> internal constructor(private val scope: CoroutineScope) {
     /** Rows whose expanded state differs from the default. */
     private var toggled by mutableStateOf(emptySet<String>())
 
-    /** The group just opened: its rows grow in. The group closing: its rows shrink before they go. */
-    internal var opened by mutableStateOf<String?>(null)
-    internal var closing by mutableStateOf<String?>(null)
-    internal val openProgress = Animatable(1f)
-    internal val closeProgress = Animatable(0f)
-    private var openJob: Job? = null
-    private var closeJob: Job? = null
+    /** The groups moving, each with its own motion. */
+    private var moving by mutableStateOf(mapOf<String, Motion>())
+    private var moves = 0L
 
     /** The row the grid's one tab stop is on: the last one focused, while it's still shown. */
     internal var current by mutableStateOf<String?>(null)
@@ -135,20 +148,19 @@ class Tree<T> internal constructor(private val scope: CoroutineScope) {
     val rows: List<TreeRowData<T>>
         get() {
             val out = mutableListOf<TreeRowData<T>>()
-            val opened = opened
-            val closing = closing
-            // Every row under the one opening or closing moves with its group, its own children's too.
-            fun walk(list: List<T>, depth: Int, parent: String?, entering: Boolean, leaving: Boolean) {
+            val moving = moving
+            // Every row under a group opening or closing moves with it, its own children's too.
+            fun walk(list: List<T>, depth: Int, parent: String?, motion: Motion?) {
                 list.forEachIndexed { i, item ->
                     val k = key(item)
                     val kids = children(item)
                     val has = !kids.isNullOrEmpty()
                     val expanded = has && isExpanded(k)
-                    out += TreeRowData(item, k, depth, parent, has, expanded, i + 1, list.size, entering, leaving)
-                    if (expanded) walk(kids!!, depth + 1, k, entering || k == opened, leaving || k == closing)
+                    out += TreeRowData(item, k, depth, parent, has, expanded, i + 1, list.size, motion)
+                    if (expanded) walk(kids!!, depth + 1, k, follow(motion, moving[k]))
                 }
             }
-            walk(items, 0, null, entering = false, leaving = false)
+            walk(items, 0, null, null)
             return out
         }
 
@@ -185,44 +197,33 @@ class Tree<T> internal constructor(private val scope: CoroutineScope) {
     }
 
     /** Open, and not on its way closed. */
-    internal fun open(row: TreeRowData<T>) = row.expanded && closing != row.key
+    internal fun open(row: TreeRowData<T>) = row.expanded && moving[row.key]?.closing != true
 
-    private fun growIn(key: String) {
-        openJob?.cancel()
-        opened = key
-        openJob = scope.launch {
-            openProgress.snapTo(0f)
-            openProgress.animateTo(1f, tween(260, easing = LinearEasing))
-            // Done animating: back to plain rows (their borders come back as they do).
-            kotlinx.coroutines.delay(60)
-            if (opened == key) opened = null
+    /** Starts a group's motion in place of any it had; `end` runs once it's done. */
+    private fun move(key: String, closing: Boolean, end: () -> Unit = {}) {
+        moving[key]?.job?.cancel()
+        val motion = Motion(closing, moves++)
+        moving = moving - key + (key to motion)
+        motion.job = scope.launch {
+            motion.progress.animateTo(1f, tween(if (closing) 220 else 260, easing = LinearEasing))
+            // Opened: back to plain rows a little after (their borders come back as they do).
+            if (!closing) delay(60)
+            end()
+            moving = moving - key
         }
     }
 
     /** Opens or closes a row, animating its children. */
     fun toggle(key: String) {
         when {
-            closing == key -> {
-                // Opened again while still closing: stay open, and the rows grow back.
-                closeJob?.cancel()
-                closing = null
-                growIn(key)
-            }
+            // Opened again while still closing: stay open, and the rows grow back.
+            moving[key]?.closing == true -> move(key, closing = false)
             !isExpanded(key) -> {
-                growIn(key)
+                move(key, closing = false)
                 setExpanded(key, true)
             }
             reduced -> setExpanded(key, false)
-            else -> {
-                closeJob?.cancel()
-                closing = key
-                closeJob = scope.launch {
-                    closeProgress.snapTo(0f)
-                    closeProgress.animateTo(1f, tween(220, easing = LinearEasing))
-                    setExpanded(key, false)
-                    if (closing == key) closing = null
-                }
-            }
+            else -> move(key, closing = true) { setExpanded(key, false) }
         }
     }
 
@@ -319,14 +320,13 @@ fun TreeCell(modifier: Modifier = Modifier, numeric: Boolean = false, sticky: Bo
     val row = focus.row as TreeRowData<Any?>
     val t = Zen.tokens
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val entering = row.entering
-    val leaving = row.leaving
+    val motion = row.motion
     // While a row is 0 tall its border would still show as a stacked line.
-    val border by animateColorAsState(if (entering || leaving) t.tint.color(0f) else t.tint.color(0.045f), transition(200, Ease.Css))
+    val border by animateColorAsState(if (motion != null) t.tint.color(0f) else t.tint.color(0.045f), transition(200, Ease.Css))
     val (h, shown) = when {
-        entering -> grow(tree.openProgress.value)
-        leaving -> shrink(tree.closeProgress.value)
-        else -> 1f to 1f
+        motion == null -> 1f to 1f
+        motion.closing -> shrink(motion.progress.value)
+        else -> grow(motion.progress.value)
     }
     val own = index == 0
     val source = remember { MutableInteractionSource() }

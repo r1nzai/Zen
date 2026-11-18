@@ -63,6 +63,17 @@ class TableTest {
     }
 
     @Test
+    fun rowsThatTieKeepTheirOrderDescendingAsAscending() = runComposeUiTest {
+        val people = listOf("Ada" to "active", "Bo" to "paused", "Cy" to "active", "Di" to "paused")
+        lateinit var sort: TableSort<Pair<String, String>, String>
+        setContent { sort = rememberTableSort(people, mapOf("status" to compareBy { it.second })) }
+        runOnIdle { sort.toggle("status") }
+        assertEquals(listOf("Ada", "Cy", "Bo", "Di"), sort.rows.map { it.first })
+        runOnIdle { sort.toggle("status") }
+        assertEquals(listOf("Bo", "Di", "Ada", "Cy"), sort.rows.map { it.first })
+    }
+
+    @Test
     fun emptyTableSaysSo() = runComposeUiTest {
         mainClock.autoAdvance = false
         setContent {
