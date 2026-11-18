@@ -480,7 +480,7 @@ class MoneyInputState internal constructor(text: String, inputCurrency: String) 
             return Result.failure(IllegalArgumentException())
         }
         val parsed = try {
-            parseMoneyInput(trimmed, cur)
+            parseMoneyInput(trimmed, cur, options.locale)
         } catch (e: IllegalArgumentException) {
             error = example(cur)
             return Result.failure(e)
@@ -503,7 +503,7 @@ class MoneyInputState internal constructor(text: String, inputCurrency: String) 
             return
         }
         val parsed = try {
-            parseMoneyInput(trimmed, cur)
+            parseMoneyInput(trimmed, cur, options.locale)
         } catch (_: IllegalArgumentException) {
             // Not an amount (yet): report null; the form's own checks say so on save.
             o.onValueChange(null)
@@ -593,7 +593,7 @@ class MoneyInputState internal constructor(text: String, inputCurrency: String) 
         val rate = rate
         if (!foreign || rate == null || text.isBlank()) return null
         return try {
-            convertMinor(parseMoneyInput(text, inputCurrency), rate, inputCurrency, options.currency)
+            convertMinor(parseMoneyInput(text, inputCurrency, options.locale), rate, inputCurrency, options.currency)
         } catch (_: IllegalArgumentException) {
             null
         }

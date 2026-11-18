@@ -48,6 +48,7 @@ import dev.rinzai.zen.TextStyles
 import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.coarsePointer
+import dev.rinzai.zen.codePoints
 import dev.rinzai.zen.formatNumber
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.input.InputGroup
@@ -256,14 +257,3 @@ private class NumberReader(private val locale: String, private val options: Numb
 }
 
 private val Plain = Regex("^-?\\d+(\\.\\d+)?$")
-
-private fun codePoints(text: String): List<String> {
-    val out = mutableListOf<String>()
-    var i = 0
-    while (i < text.length) {
-        val wide = text[i].isHighSurrogate() && i + 1 < text.length
-        out += text.substring(i, i + if (wide) 2 else 1)
-        i += if (wide) 2 else 1
-    }
-    return out
-}

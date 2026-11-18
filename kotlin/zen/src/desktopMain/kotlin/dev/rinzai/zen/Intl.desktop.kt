@@ -42,6 +42,30 @@ internal actual fun platformFormatNumber(
     minInteger: Int,
     grouping: Boolean,
 ): String {
+    val negative = value < 0 || (value == 0.0 && 1 / value < 0)
+    return format(negative, BigDecimal(kotlin.math.abs(value).toString()), locale, style, currency, minFraction, maxFraction, minInteger, grouping)
+}
+
+internal actual fun platformFormatDecimal(
+    decimal: String,
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+): String = format(decimal.startsWith('-'), BigDecimal(decimal).abs(), locale, style, currency, minFraction, maxFraction, 1, true)
+
+private fun format(
+    negative: Boolean,
+    magnitude: BigDecimal,
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+    minInteger: Int,
+    grouping: Boolean,
+): String {
     val symbol = if (style == NumberStyle.Currency) currencySymbol(requireNotNull(currency), locale) else ""
     val pattern = when (style) {
         NumberStyle.Decimal, NumberStyle.Unit -> required(locale, "decimalPattern")
@@ -49,8 +73,7 @@ internal actual fun platformFormatNumber(
         // A symbol with a letter next to the number takes the pattern that spaces it off.
         NumberStyle.Currency -> required(locale, if (pattern(required(locale, "currencyPattern")).letterNextTo(symbol)) "currencyAlphaPattern" else "currencyPattern")
     }
-    val negative = value < 0 || (value == 0.0 && 1 / value < 0)
-    val digits = digits(kotlin.math.abs(value), if (style == NumberStyle.Percent) 2 else 0, minFraction, maxFraction, minInteger)
+    val digits = digits(magnitude, if (style == NumberStyle.Percent) 2 else 0, minFraction, maxFraction, minInteger)
     val parts = pattern.split(';')
     // Without its own negative pattern, a number's minus goes before the whole positive one.
     val sub = pattern(if (negative && parts.size > 1) parts[1] else parts[0])
@@ -64,8 +87,8 @@ internal actual fun platformFormatNumber(
  * The number's digits rounded as ICU rounds them: half away from zero, from the shortest decimal for
  * the double, scaled by 10^`shift` (a percentage's 100) as a decimal, so 1.005 is 100.5%, not 100.49….
  */
-private fun digits(value: Double, shift: Int, minFraction: Int, maxFraction: Int, minInteger: Int): Pair<String, String> {
-    val rounded = BigDecimal(value.toString()).movePointRight(shift).setScale(maxFraction, RoundingMode.HALF_UP)
+private fun digits(value: BigDecimal, shift: Int, minFraction: Int, maxFraction: Int, minInteger: Int): Pair<String, String> {
+    val rounded = value.movePointRight(shift).setScale(maxFraction, RoundingMode.HALF_UP)
     val plain = rounded.toPlainString()
     val whole = plain.substringBefore('.').padStart(minInteger, '0')
     var fraction = plain.substringAfter('.', "")

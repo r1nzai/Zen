@@ -39,3 +39,14 @@ internal actual fun platformFormatNumber(
     roundingMode = NSNumberFormatterRoundHalfUp
     stringFromNumber(NSNumber(value)) ?: value.toString()
 }
+
+// NSNumberFormatter formats an NSDecimalNumber as a double too, so here digits past a double's
+// precision (above about 7×10^15 minor units) still round.
+internal actual fun platformFormatDecimal(
+    decimal: String,
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+): String = platformFormatNumber(decimal.toDouble(), locale, style, currency, minFraction, maxFraction, 1, true)

@@ -408,6 +408,23 @@ class KeysTest {
     }
 
     @Test
+    fun moneyInputKeepsTheAmountItShowsInACommaDecimalLocale() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var value by mutableStateOf<Money?>(150)
+        setContent {
+            ZenTheme { MoneyInput(value, { value = it }, "EUR", locale = "fr", label = "Amount") }
+        }
+        mainClock.advanceTimeBy(500)
+        val field = onNode(hasSetTextAction())
+        field.assertTextEquals("1,50")
+        field.requestFocus()
+        field.performKeyInput { pressKey(Key.Enter) }
+        mainClock.advanceTimeBy(500)
+        assertEquals(150L, value)
+        field.assertTextEquals("1,50")
+    }
+
+    @Test
     fun moneyInputConvertsWhatsTypedInAnotherCurrency() = runComposeUiTest {
         mainClock.autoAdvance = false
         var value by mutableStateOf<Money?>(null)

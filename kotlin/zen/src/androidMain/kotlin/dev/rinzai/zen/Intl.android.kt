@@ -23,7 +23,26 @@ internal actual fun platformFormatNumber(
     maxFraction: Int,
     minInteger: Int,
     grouping: Boolean,
-): String {
+): String = formatter(locale, style, currency, minFraction, maxFraction, minInteger, grouping).format(value)
+
+internal actual fun platformFormatDecimal(
+    decimal: String,
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+): String = formatter(locale, style, currency, minFraction, maxFraction, 1, true).format(BigDecimal(decimal))
+
+private fun formatter(
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+    minInteger: Int,
+    grouping: Boolean,
+): DecimalFormat {
     val loc = ULocale.forLanguageTag(locale)
     val f = when (style) {
         NumberStyle.Decimal, NumberStyle.Unit -> NumberFormat.getNumberInstance(loc)
@@ -36,7 +55,7 @@ internal actual fun platformFormatNumber(
     f.isGroupingUsed = grouping
     @Suppress("DEPRECATION")
     f.roundingMode = BigDecimal.ROUND_HALF_UP
-    return f.format(value)
+    return f
 }
 
 internal actual fun platformFormatUnit(

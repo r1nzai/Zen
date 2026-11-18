@@ -106,6 +106,16 @@ describe('MoneyInput', () => {
         expect(onValue).toHaveBeenLastCalledWith(null);
     });
 
+    it('keeps the amount it shows when left untouched, in a comma-decimal locale', () => {
+        const onValue = vi.fn();
+        render(<Controlled currency="EUR" locale="fr" value={150} onValue={onValue} />);
+        expect(input()).toHaveValue('1,50');
+        fireEvent.focus(input());
+        fireEvent.blur(input());
+        expect(onValue).toHaveBeenLastCalledWith(150);
+        expect(input()).toHaveValue('1,50');
+    });
+
     it('uses the locale: dollars in en-US', () => {
         render(
             <MoneyInput aria-label="Amount" value={15200000} onValueChange={() => {}} currency="USD" locale="en-US" />,

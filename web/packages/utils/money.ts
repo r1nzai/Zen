@@ -22,7 +22,7 @@ export function formatMoney(
         currency,
         minimumFractionDigits: showDecimals ? digits : 0,
         maximumFractionDigits: showDecimals ? digits : 0,
-    }).format(amount / 10 ** digits);
+    }).format(decimal(amount, digits));
 }
 
 /** Number without symbol, e.g. "1,52,000" or "32,740.50". Decimals only when non-zero. */
@@ -32,7 +32,14 @@ export function formatAmount(amount: Money, currency: string, locale: string): s
     return new Intl.NumberFormat(locale, {
         minimumFractionDigits: hasFraction ? digits : 0,
         maximumFractionDigits: digits,
-    }).format(amount / 10 ** digits);
+    }).format(decimal(amount, digits));
+}
+
+/** Minor units as an exact decimal ("-1234.56"): Intl formats a string without rounding it to a double. */
+function decimal(amount: Money, digits: number): `${number}` {
+    const units = String(Math.abs(amount)).padStart(digits + 1, '0');
+    const at = units.length - digits;
+    return `${amount < 0 ? '-' : ''}${units.slice(0, at)}${digits ? '.' : ''}${units.slice(at)}` as `${number}`;
 }
 
 /** The currency's symbol in a locale: "₹", "$", "US$", "€". */
@@ -53,12 +60,37 @@ export class MoneyParseError extends Error {
 
 /**
  * Parses user input to minor units using string arithmetic (no float rounding).
- * Accepts grouping separators (commas, spaces, underscores), a leading sign or
+ * Reads the locale's digits and decimal separator; accepts grouping separators
+ * (the locale's, spaces, commas, underscores), a leading sign (- or −) or
  * currency symbol, and at most the currency's number of decimals.
  */
-export function parseMoney(input: string, currency: string): Money {
+export function parseMoney(input: string, currency: string, locale: string): Money {
+    return parsePlain(normalize(input, locale), currency, input);
+}
+
+/**
+ * The text in ASCII digits with '.' for the locale's decimal and '-' for −, without
+ * the locale's grouping or bidi marks. Not idempotent (de reads '1.234,5' as '1234.5',
+ * then that as '12345'), so each input is normalized once, at the public entry.
+ */
+function normalize(input: string, locale: string): string {
+    const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5);
+    const group = parts.find((p) => p.type === 'group')?.value;
+    const point = parts.find((p) => p.type === 'decimal')?.value;
+    const own = new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210);
+    const digits = new Map(Array.from(own, (d, i) => [d, String(9 - i)]));
+    let out = '';
+    for (const c of input) {
+        if (c === group || c === '\u200e' || c === '\u200f' || c === '\u061c') continue;
+        out += c === point ? '.' : c === '−' ? '-' : (digits.get(c) ?? c);
+    }
+    return out;
+}
+
+/** One normalized amount, without shorthand. `input` is what was typed, for the error. */
+function parsePlain(text: string, currency: string, input: string): Money {
     const digits = minorDigits(currency);
-    const cleaned = input
+    const cleaned = text
         .trim()
         .replace(/[\s,_]/g, '')
         .replace(/^([+-]?)[^\d.+-]+/, '$1');
@@ -92,15 +124,16 @@ const SUFFIXES: Record<string, number> = {
  * too). Amounts add exactly; times and divide take plain numbers and round
  * to the currency's smallest unit (halves away from zero).
  */
-export function parseMoneyInput(input: string, currency: string): Money {
+export function parseMoneyInput(input: string, currency: string, locale: string): Money {
+    const text = normalize(input, locale);
     // An operator after the start of an amount; a leading sign belongs to the first amount.
-    const parts = input.trim().split(/(?<=[\d.a-z])\s*([+\-−*/×÷])\s*/i);
-    if (parts.length === 1) return parseAmount(input, currency);
+    const parts = text.trim().split(/(?<=[\d.a-z])\s*([+\-*/×÷])\s*/i);
+    if (parts.length === 1) return parseAmount(text, currency, input);
     let total = 0;
     let i = 0;
     while (i < parts.length) {
         const sign = i === 0 || parts[i - 1] === '+' ? 1 : -1;
-        let term = parseAmount(parts[i], currency);
+        let term = parseAmount(parts[i], currency, input);
         i += 2;
         while (i < parts.length && /[*/×÷]/.test(parts[i - 1])) {
             const times = parts[i - 1] === '*' || parts[i - 1] === '×';
@@ -128,12 +161,12 @@ function scale(minor: Money, by: string, times: boolean, input: string): Money {
     return Number(neg ? -rounded : rounded);
 }
 
-/** One amount: parseMoney plus shorthand. */
-function parseAmount(input: string, currency: string): Money {
-    const m = /^\s*(.*?)\s*([a-z]+)\s*$/i.exec(input);
+/** One normalized amount, with shorthand. */
+function parseAmount(text: string, currency: string, input: string): Money {
+    const m = /^\s*(.*?)\s*([a-z]+)\s*$/i.exec(text);
     const suffix = m ? m[2].toLowerCase() : '';
     const power = SUFFIXES[suffix];
-    if (!m || power === undefined) return parseMoney(input, currency);
+    if (!m || power === undefined) return parsePlain(text, currency, input);
 
     const digits = minorDigits(currency);
     const n = /^([+-]?)[^\d.+-]*([\d,\s_]*)(?:\.(\d*))?$/.exec(m[1]);

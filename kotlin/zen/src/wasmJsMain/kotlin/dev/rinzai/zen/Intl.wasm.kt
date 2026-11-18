@@ -9,7 +9,7 @@ actual fun currencySymbol(currency: String, locale: String): String =
     js("new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency")
 
 private fun format(
-    value: Double,
+    value: JsAny,
     locale: String,
     style: String,
     currency: String?,
@@ -40,13 +40,21 @@ internal actual fun platformFormatNumber(
     maxFraction: Int,
     minInteger: Int,
     grouping: Boolean,
-): String {
-    val name = when (style) {
-        NumberStyle.Decimal, NumberStyle.Unit -> "decimal"
-        NumberStyle.Percent -> "percent"
-        NumberStyle.Currency -> "currency"
-    }
-    return format(value, locale, name, currency, null, null, minFraction, maxFraction, minInteger, grouping)
+): String = format(value.toJsNumber(), locale, name(style), currency, null, null, minFraction, maxFraction, minInteger, grouping)
+
+internal actual fun platformFormatDecimal(
+    decimal: String,
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+): String = format(decimal.toJsString(), locale, name(style), currency, null, null, minFraction, maxFraction, 1, true)
+
+private fun name(style: NumberStyle) = when (style) {
+    NumberStyle.Decimal, NumberStyle.Unit -> "decimal"
+    NumberStyle.Percent -> "percent"
+    NumberStyle.Currency -> "currency"
 }
 
 internal actual fun platformFormatUnit(
@@ -58,4 +66,4 @@ internal actual fun platformFormatUnit(
     maxFraction: Int,
     minInteger: Int,
     grouping: Boolean,
-): String = format(value, locale, "unit", null, unit, display.name.lowercase(), minFraction, maxFraction, minInteger, grouping)
+): String = format(value.toJsNumber(), locale, "unit", null, unit, display.name.lowercase(), minFraction, maxFraction, minInteger, grouping)

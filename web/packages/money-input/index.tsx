@@ -270,7 +270,7 @@ export function useMoneyInput({
         }
         let parsed: Money;
         try {
-            parsed = parseMoneyInput(trimmed, cur);
+            parsed = parseMoneyInput(trimmed, cur, locale);
         } catch {
             setError(example(cur));
             return undefined;
@@ -293,7 +293,7 @@ export function useMoneyInput({
         }
         let parsed: Money;
         try {
-            parsed = parseMoneyInput(trimmed, cur);
+            parsed = parseMoneyInput(trimmed, cur, locale);
         } catch {
             // Not an amount (yet): report null; the form's own validation says so on save.
             onChange(null);
@@ -364,7 +364,7 @@ export function useMoneyInput({
     const preview = (() => {
         if (!foreign || rate === null || !text.trim()) return null;
         try {
-            return convertMinor(parseMoneyInput(text, inputCurrency), rate, inputCurrency, currency);
+            return convertMinor(parseMoneyInput(text, inputCurrency, locale), rate, inputCurrency, currency);
         } catch {
             return null;
         }
