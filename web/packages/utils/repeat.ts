@@ -8,6 +8,7 @@ import {
     daysInMonth,
     formatDate,
     weekdayNames,
+    weekStart,
 } from './date';
 
 /**
@@ -20,6 +21,12 @@ export interface Repeat {
     unit: 'day' | 'week' | 'month' | 'year';
     weekdays?: number[];
     day?: number;
+    /**
+     * Weekly: the day its weeks start on (0 for Sunday … 6), which decides the
+     * weeks `every` counts, e.g. whether a Sunday is in a Monday's week. Sunday
+     * if not named; RepeatPicker names its own.
+     */
+    weekStartsOn?: number;
 }
 
 /** "Every 2 weeks on Mon, Thu", "Every month on day 5", "Every year on Sep 3" (from `start`). */
@@ -35,7 +42,8 @@ export function describeRepeat(
     const what = m.repeatEvery(every, m.repeatUnit(unit, every));
     if (unit === 'week' && repeat.weekdays?.length) {
         const names = weekdayNames(locale);
-        const days = repeat.weekdays.toSorted((a, b) => a - b).map((d) => names[d]);
+        const first = repeat.weekStartsOn ?? weekStart(locale);
+        const days = repeat.weekdays.toSorted((a, b) => place(a, first) - place(b, first)).map((d) => names[d]);
         return m.repeatOn(what, new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(days));
     }
     if (unit === 'month' && repeat.day !== undefined) {
@@ -67,18 +75,23 @@ function unitsBetween(unit: Repeat['unit'], from: DateString, to: DateString): n
     return unit === 'month' ? months : Math.floor(months / 12);
 }
 
+/** A weekday's place in a week that starts on `first`: 0 for that day … 6. */
+const place = (day: number, first: number) => (day - first + 7) % 7;
+
 /** The dates in the cycle `n` units after the start's, in order. */
 function inCycle(repeat: Repeat, start: DateString, n: number): DateString[] {
     switch (repeat.unit) {
         case 'day':
             return [addDays(start, n)];
         case 'week': {
-            const days = repeat.weekdays?.length
-                ? [...new Set(repeat.weekdays)].sort((a, b) => a - b)
-                : [dayOfWeek(start)];
-            // From the Sunday of the start's week.
-            const sunday = addDays(start, -dayOfWeek(start) + n * 7);
-            return days.map((d) => addDays(sunday, d));
+            const first = repeat.weekStartsOn ?? 0;
+            const days = repeat.weekdays?.length ? [...new Set(repeat.weekdays)] : [dayOfWeek(start)];
+            // From the first day of the start's week.
+            const week = addDays(start, -place(dayOfWeek(start), first) + n * 7);
+            return days
+                .map((d) => place(d, first))
+                .sort((a, b) => a - b)
+                .map((d) => addDays(week, d));
         }
         case 'month': {
             const month = addMonthsToDate(`${start.slice(0, 7)}-01`, n).slice(0, 7);

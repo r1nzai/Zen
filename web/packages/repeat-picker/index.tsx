@@ -33,6 +33,8 @@ export default function RepeatPicker({
     const locale = useLocale(localeProp);
     const weekStartsOn = weekStartsOnProp ?? weekStart(locale);
     const [value, onChange, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    // A weekly rule counts its weeks from the first day the chips show, unless it names its own.
+    const rule = value.unit === 'week' ? { ...value, weekStartsOn: value.weekStartsOn ?? weekStartsOn } : value;
     const [count, setCount] = useState(String(value.every));
     if (Number(count) !== value.every && count !== '') setCount(String(value.every));
     const names = weekdayNames(locale);
@@ -42,7 +44,10 @@ export default function RepeatPicker({
 
     const setUnit = (unit: Repeat['unit']) => {
         const next: Repeat = { every: value.every, unit };
-        if (unit === 'week' && start) next.weekdays = [dayOfWeek(start)];
+        if (unit === 'week') {
+            next.weekStartsOn = weekStartsOn;
+            if (start) next.weekdays = [dayOfWeek(start)];
+        }
         if (unit === 'month') next.day = start ? Number(start.slice(8)) : 1;
         onChange(next);
     };
@@ -85,7 +90,7 @@ export default function RepeatPicker({
                                 onClick={() => {
                                     if (on && weekdays.length === 1) return;
                                     onChange({
-                                        ...value,
+                                        ...rule,
                                         weekdays: on ? weekdays.filter((w) => w !== d) : [...weekdays, d],
                                     });
                                 }}
@@ -112,12 +117,12 @@ export default function RepeatPicker({
                 </Select>
             )}
             <p aria-live="polite" className="text-muted-foreground text-sm">
-                {describeRepeat(value, locale, start, m)}
+                {describeRepeat(rule, locale, start, m)}
                 {start && (
                     <>
                         <br />
                         {m.next}{' '}
-                        {nextOccurrences(value, start, 3)
+                        {nextOccurrences(rule, start, 3)
                             .map((d) => formatDate(d, locale))
                             .join(', ')}
                     </>
@@ -140,7 +145,7 @@ export interface RepeatPickerProps extends Omit<ComponentProps<'fieldset'>, 'def
     locale?: string;
     /** When it starts: its weekday and day of the month are the defaults, and the next dates are shown. */
     start?: DateString;
-    /** 0 for Sunday … 6. Defaults to the locale's. */
+    /** The week's first day, 0 for Sunday … 6: the chips' order, and the rule's `weekStartsOn`. Defaults to the locale's. */
     weekStartsOn?: number;
     /** The group's name for screen readers (default "Repeats"). */
     label?: string;
