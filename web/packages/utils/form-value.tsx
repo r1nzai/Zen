@@ -33,13 +33,13 @@ export function FormValue({
     // A nameless, disabled input: never submitted, but always there to find the form by.
     const anchor = useRef<HTMLInputElement>(null);
     useFormReset(anchor, onReset);
-    if (!name) return null;
     return (
         <>
             <input ref={anchor} type="hidden" disabled />
-            {(typeof value === 'string' ? [value] : value).map((v, i) => (
-                <input key={i} type="hidden" name={name} value={v} />
-            ))}
+            {name &&
+                (typeof value === 'string' ? [value] : value).map((v, i) => (
+                    <input key={i} type="hidden" name={name} value={v} />
+                ))}
         </>
     );
 }
