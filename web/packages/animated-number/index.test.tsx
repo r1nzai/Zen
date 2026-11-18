@@ -29,6 +29,16 @@ describe('AnimatedNumber', () => {
         vi.restoreAllMocks();
     });
 
+    it('lands on the value itself, fractions and all', () => {
+        const frames: FrameRequestCallback[] = [];
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb));
+        vi.spyOn(performance, 'now').mockReturnValue(0);
+        render(<AnimatedNumber value={3.7} format={(v) => v.toFixed(1)} duration={100} />);
+        act(() => frames.shift()!(100));
+        expect(screen.getByText('3.7')).toBeInTheDocument();
+        vi.restoreAllMocks();
+    });
+
     it('formats money', () => {
         document.documentElement.classList.add('reduce-motion');
         render(<AnimatedMoney value={15200000} currency="INR" locale="en-IN" />);

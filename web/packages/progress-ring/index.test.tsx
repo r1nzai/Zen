@@ -17,6 +17,13 @@ describe('ProgressRing', () => {
         expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     });
 
+    it('is an empty ring when the value is no number, e.g. 0 of 0', () => {
+        const { container } = render(<ProgressRing value={0 / 0} label="Goal" />);
+        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+        const arc = container.querySelectorAll('circle')[1];
+        expect(arc.getAttribute('stroke-dashoffset')).toBe(arc.getAttribute('stroke-dasharray'));
+    });
+
     it('fills the arc in proportion to the value', () => {
         const { container } = render(<ProgressRing value={0.25} size={84} stroke={7} label="Goal" />);
         const arc = container.querySelectorAll('circle')[1];

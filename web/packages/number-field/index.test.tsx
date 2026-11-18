@@ -31,6 +31,33 @@ describe('NumberField', () => {
         expect(onValueChange).toHaveBeenLastCalledWith(0.25, { reason: 'input' });
     });
 
+    it('reads a typed percentage as the very fraction it means', () => {
+        const onValueCommit = vi.fn();
+        render(
+            <form data-testid="form">
+                <NumberField
+                    aria-label="Rate"
+                    name="rate"
+                    locale="en"
+                    formatOptions={{ style: 'percent', maximumFractionDigits: 1 }}
+                    onValueCommit={onValueCommit}
+                />
+            </form>,
+        );
+        for (const [typed, meant] of [
+            ['33.3%', 0.333],
+            ['14.3%', 0.143],
+            ['0.7%', 0.007],
+        ] as const) {
+            fireEvent.focus(field());
+            fireEvent.change(field(), { target: { value: typed } });
+            fireEvent.blur(field());
+            expect(onValueCommit).toHaveBeenLastCalledWith(meant, { reason: 'input' });
+            expect(field()).toHaveAttribute('aria-valuenow', String(meant));
+            expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('rate')).toBe(String(meant));
+        }
+    });
+
     it('arrow keys step without float drift; Page keys take large steps; Home and End go to the ends', () => {
         render(<NumberField aria-label="Rate" defaultValue={0.1} step={0.1} min={0} max={10} />);
         fireEvent.keyDown(field(), { key: 'ArrowUp' });
@@ -44,6 +71,23 @@ describe('NumberField', () => {
         expect(field()).toHaveAttribute('aria-valuenow', '10');
         fireEvent.keyDown(field(), { key: 'Home' });
         expect(field()).toHaveAttribute('aria-valuenow', '0');
+    });
+
+    it('steps from between two steps to the next one, as a native number field does', () => {
+        const after = (from: number, key: string) => {
+            const { unmount } = render(<NumberField aria-label="n" defaultValue={from} />);
+            fireEvent.keyDown(field(), { key });
+            const now = field().getAttribute('aria-valuenow');
+            unmount();
+            return now;
+        };
+        expect(after(2.5, 'ArrowUp')).toBe('3');
+        expect(after(2.7, 'ArrowUp')).toBe('3');
+        expect(after(2.3, 'ArrowDown')).toBe('2');
+        expect(after(-2.5, 'ArrowDown')).toBe('-3');
+        expect(after(-2.5, 'ArrowUp')).toBe('-2');
+        // Page Up lands on the furthest step within its ten.
+        expect(after(2.5, 'PageUp')).toBe('12');
     });
 
     it('− and + step, and stop at the ends', () => {

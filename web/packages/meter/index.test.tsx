@@ -32,6 +32,11 @@ describe('Meter', () => {
         expect(screen.getByText('30 over')).toHaveClass('text-destructive');
     });
 
+    it('reports a value below zero as none, within its range', () => {
+        render(<Meter label="Spent" value={-5} max={100} />);
+        expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+    });
+
     it('takes a fixed tone', () => {
         const { container } = render(<Meter value={10} tone="negative" />);
         expect(container.querySelector('[style]')).toHaveClass('bg-destructive');
