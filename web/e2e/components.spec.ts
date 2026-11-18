@@ -681,3 +681,20 @@ test('navigation menu: hover opens a panel under its label, which moves on to th
     await expect(budgets).toBeHidden();
     await expect(plan).toBeFocused();
 });
+
+test('code input: a code pasted with a separator fills every box, and is checked', async ({ page }) => {
+    errors = await open(page, '/components/code-input/');
+    const input = page.getByRole('textbox', { name: 'Sign-in code' });
+    // Onto the clipboard with a real copy, so the paste below is the browser's own.
+    await page.evaluate(() => {
+        const copy = document.body.appendChild(document.createElement('textarea'));
+        copy.value = '123-456';
+        copy.select();
+    });
+    await page.keyboard.press('ControlOrMeta+C');
+    await page.evaluate(() => document.querySelector('body > textarea')!.remove());
+    await input.focus();
+    await page.keyboard.press('ControlOrMeta+V');
+    await expect(input).toHaveValue('123456');
+    await expect(page.getByText('Checking 123456…')).toBeVisible();
+});
