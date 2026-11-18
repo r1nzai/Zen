@@ -49,7 +49,7 @@ export function daysInMonth(month: Month): number {
 
 /** 0 for Sunday … 6 for Saturday. */
 export function dayOfWeek(date: DateString): number {
-    return (dayIndex(date) + 4) % 7; // 1970-01-01 was a Thursday
+    return (((dayIndex(date) + 4) % 7) + 7) % 7; // 1970-01-01 was a Thursday
 }
 
 /** Today in the user's time zone. */
