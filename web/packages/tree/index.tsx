@@ -43,10 +43,10 @@ export interface TreeRowData<T> {
 export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true, rowHeight = 36 }: UseTreeOptions<T>) {
     // Rows whose expanded state differs from the default.
     const [toggled, setToggled] = useState<Set<string>>(() => new Set());
-    // The group just opened: its rows grow in. The group closing: its rows shrink before they go.
-    const [opened, setOpened] = useState<{ key: string; at: number } | null>(null);
-    const [closing, setClosing] = useState<string | null>(null);
-    const finishClose = useRef<(() => void) | null>(null);
+    // Groups just opened (their rows grow in) and closing (their rows shrink before they go), in the order they started.
+    const [moving, setMoving] = useState<ReadonlyMap<string, 'open' | 'close'>>(() => new Map());
+    // Each moving group's end; a newer toggle of the group replaces it.
+    const ends = useRef(new Map<string, () => void>());
 
     const isExpanded = useCallback((key: string) => toggled.has(key) !== defaultExpanded, [toggled, defaultExpanded]);
 
@@ -102,44 +102,44 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
         [defaultExpanded],
     );
 
+    /** Starts a group's motion in place of any it had; `end` runs once it's done, by `ms` at the latest. */
+    const move = (key: string, motion: 'open' | 'close', ms: number, end?: () => void) => {
+        setMoving((m) => {
+            const next = new Map(m);
+            next.delete(key);
+            return next.set(key, motion);
+        });
+        const finish = () => {
+            if (ends.current.get(key) !== finish) return;
+            ends.current.delete(key);
+            end?.();
+            setMoving((m) => {
+                const next = new Map(m);
+                next.delete(key);
+                return next;
+            });
+        };
+        ends.current.set(key, finish);
+        setTimeout(finish, ms);
+    };
+
     /** Opens or closes a row, animating its children. */
     const toggle = (key: string) => {
-        const grow = () => {
-            const at = Date.now();
-            setOpened({ key, at });
-            // Done animating: back to plain rows.
-            setTimeout(() => setOpened((o) => (o?.at === at ? null : o)), 320);
-        };
-        if (closing === key) {
-            // Opened again while still closing: stay open, and the rows grow back.
-            finishClose.current = null;
-            setClosing(null);
-            grow();
-        } else if (!isExpanded(key)) {
-            grow();
+        // Opened again while still closing: stay open, and the rows grow back.
+        if (moving.get(key) === 'close') move(key, 'open', 320);
+        else if (!isExpanded(key)) {
+            move(key, 'open', 320);
             setExpanded(key, true);
-        } else if (reducedMotion()) {
-            setExpanded(key, false);
-        } else {
-            // Collapses when the children's shrink animation ends (rowProps' onAnimationEnd);
-            // the timer is a fallback in case no animation event arrives.
-            setClosing(key);
-            const finish = () => {
-                // Opened again meanwhile (or already finished): nothing to do.
-                if (finishClose.current !== finish) return;
-                setExpanded(key, false);
-                setClosing((c) => (c === key ? null : c));
-                finishClose.current = null;
-            };
-            finishClose.current = finish;
-            setTimeout(finish, 500);
-        }
+        } else if (reducedMotion()) setExpanded(key, false);
+        // Collapses when the children's shrink animation ends (rowProps' onAnimationEnd);
+        // the timer is a fallback in case no animation event arrives.
+        else move(key, 'close', 500, () => setExpanded(key, false));
     };
 
     // The row the grid's one tab stop is on: the last one focused, while it's still shown.
     const [current, setCurrent] = useState<string | null>(null);
     const tabStop = rows.some((r) => r.key === current) ? current : (rows[0]?.key ?? null);
-    const open = (row: TreeRowData<T>) => row.expanded && closing !== row.key;
+    const open = (row: TreeRowData<T>) => row.expanded && moving.get(row.key) !== 'close';
 
     /** Keyboard for a focused row (keys pressed inside its cells, e.g. in an input, are left alone). */
     const onRowKeyDown = (row: TreeRowData<T>, e: KeyboardEvent<HTMLElement>) => {
@@ -170,6 +170,9 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
         for (let p = row.parentKey; p !== null; p = parentOf.get(p) ?? null) if (p === key) return true;
         return false;
     };
+    const growing = (row: TreeRowData<T>) => [...moving].some(([k, m]) => m === 'open' && under(row, k));
+    // The first group to start closing over a row: the row's shrink began with it.
+    const closingOver = (row: TreeRowData<T>) => [...moving].find(([k, m]) => m === 'close' && under(row, k))?.[0];
 
     /** Props for a row's <tr>: tree semantics, keyboard and the open/close animation. */
     const rowProps = (row: TreeRowData<T>) => ({
@@ -186,13 +189,14 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
         onKeyDown: (e: KeyboardEvent<HTMLElement>) => onRowKeyDown(row, e),
         className: cx(
             'outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring/60',
-            opened && under(row, opened.key) && 'zen__tree-row-enter',
-            closing && under(row, closing) && 'zen__tree-row-exit',
+            growing(row) && 'zen__tree-row-enter',
+            closingOver(row) !== undefined && 'zen__tree-row-exit',
         ),
         // Each cell's content box animates to this height (the row minus its 1px divider).
         style: { '--row-h': `${rowHeight - 1}px` } as CSSProperties,
         onAnimationEnd: (e: { animationName: string }) => {
-            if (e.animationName === 'zen-row-close' && closing && under(row, closing)) finishClose.current?.();
+            const key = e.animationName === 'zen-row-close' ? closingOver(row) : undefined;
+            if (key !== undefined) ends.current.get(key)?.();
         },
     });
 

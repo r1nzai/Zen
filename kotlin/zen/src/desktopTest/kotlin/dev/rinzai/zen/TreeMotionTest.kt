@@ -11,10 +11,14 @@ import dev.rinzai.zen.tree.Tree
 import dev.rinzai.zen.tree.TreeCell
 import dev.rinzai.zen.tree.TreeLabel
 import dev.rinzai.zen.tree.TreeRow
+import dev.rinzai.zen.tree.TreeRowData
 import dev.rinzai.zen.tree.rememberTree
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+private val TreeRowData<*>.entering get() = motion?.closing == false
+private val TreeRowData<*>.leaving get() = motion?.closing == true
 
 /** A group opens and closes with every row under it: none is left standing while its parent shrinks away. */
 @OptIn(ExperimentalTestApi::class)
