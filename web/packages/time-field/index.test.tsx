@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 
 import TimeField from './index';
 
@@ -62,6 +63,56 @@ describe('TimeField', () => {
         expect(part('Minute')).toHaveFocus();
         key('Minute', 'ArrowLeft');
         expect(part('Hour')).toHaveFocus();
+    });
+
+    it('leaves keys held with Ctrl, ⌘ or Alt to the browser', () => {
+        const onValueChange = vi.fn();
+        render(<TimeField aria-label="Starts" defaultValue="09:30" locale="en-US" onValueChange={onValueChange} />);
+        // fireEvent gives false when the key's default was prevented.
+        expect(fireEvent.keyDown(part('AM/PM'), { key: 'p', ctrlKey: true })).toBe(true);
+        expect(fireEvent.keyDown(part('Hour'), { key: '1', metaKey: true })).toBe(true);
+        expect(fireEvent.keyDown(part('Minute'), { key: 'ArrowUp', altKey: true })).toBe(true);
+        expect(fireEvent.keyDown(part('Minute'), { key: 'ArrowLeft', altKey: true })).toBe(true);
+        expect(fireEvent.keyDown(part('Hour'), { key: 'Backspace', ctrlKey: true })).toBe(true);
+        expect(onValueChange).not.toHaveBeenCalled();
+        expect(screen.getByRole('group', { name: 'Starts' })).toHaveTextContent(/^9:30\sAM$/);
+    });
+
+    it('shows a time set from outside, even after a part was cleared', () => {
+        function Owner() {
+            const [time, setTime] = useState<string | null>('09:30');
+            return (
+                <>
+                    <TimeField aria-label="Starts" locale="en-GB" value={time} onValueChange={setTime} />
+                    <button onClick={() => setTime('18:45')}>Evening</button>
+                </>
+            );
+        }
+        render(<Owner />);
+        key('Hour', 'Backspace');
+        expect(screen.getByRole('group', { name: 'Starts' })).toHaveTextContent('––:30');
+        fireEvent.click(screen.getByRole('button', { name: 'Evening' }));
+        expect(screen.getByRole('group', { name: 'Starts' })).toHaveTextContent('18:45');
+    });
+
+    it('a form reset shows the first time again, whatever parts were cleared or typed', () => {
+        render(
+            <form data-testid="form">
+                <TimeField aria-label="Starts" name="starts" defaultValue="09:30" locale="en-GB" />
+                <TimeField aria-label="Ends" name="ends" locale="en-GB" />
+            </form>,
+        );
+        const form = screen.getByTestId('form') as HTMLFormElement;
+        const starts = screen.getByRole('group', { name: 'Starts' });
+        const ends = screen.getByRole('group', { name: 'Ends' });
+        fireEvent.keyDown(within(starts).getByRole('spinbutton', { name: 'Hour' }), { key: 'Backspace' });
+        fireEvent.keyDown(within(ends).getByRole('spinbutton', { name: 'Hour' }), { key: '9' });
+        expect(starts).toHaveTextContent('––:30');
+        expect(ends).toHaveTextContent('09:––');
+        act(() => form.reset());
+        expect(starts).toHaveTextContent('09:30');
+        expect(new FormData(form).get('starts')).toBe('09:30');
+        expect(ends).toHaveTextContent('––:––');
     });
 
     it('submits "HH:MM" with a form', () => {
