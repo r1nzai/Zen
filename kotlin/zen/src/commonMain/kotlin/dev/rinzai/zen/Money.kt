@@ -17,28 +17,25 @@ private fun pow10(n: Int): Long {
     return p
 }
 
-private fun Money.toDecimal(digits: Int): Double = this.toDouble() / pow10(digits)
+/** Minor units as an exact decimal ("-1234.56"), so formatting never rounds them through a Double. */
+private fun decimal(amount: Money, digits: Int): String {
+    val units = abs(amount).toString().padStart(digits + 1, '0')
+    val at = units.length - digits
+    return (if (amount < 0) "-" else "") + units.substring(0, at) + (if (digits > 0) "." else "") + units.substring(at)
+}
 
 /** With symbol: en-IN gives lakh/crore grouping (₹1,52,000.00); en-US gives $152,000.00. */
 fun formatMoney(amount: Money, currency: String, locale: String, showDecimals: Boolean = true): String {
     val digits = currencyDigits(currency)
     val shown = if (showDecimals) digits else 0
-    return formatNumber(
-        amount.toDecimal(digits),
-        locale,
-        NumberOptions(NumberStyle.Currency, currency, minimumFractionDigits = shown, maximumFractionDigits = shown),
-    )
+    return platformFormatDecimal(decimal(amount, digits), locale, NumberStyle.Currency, currency, shown, shown)
 }
 
 /** Number without symbol, e.g. "1,52,000" or "32,740.50". Decimals only when non-zero. */
 fun formatAmount(amount: Money, currency: String, locale: String): String {
     val digits = currencyDigits(currency)
     val fraction = amount % pow10(digits) != 0L
-    return formatNumber(
-        amount.toDecimal(digits),
-        locale,
-        NumberOptions(minimumFractionDigits = if (fraction) digits else 0, maximumFractionDigits = digits),
-    )
+    return platformFormatDecimal(decimal(amount, digits), locale, NumberStyle.Decimal, null, if (fraction) digits else 0, digits)
 }
 
 class MoneyParseError(input: String) : IllegalArgumentException("Not an amount: $input")
@@ -51,13 +48,39 @@ private val LeadingSymbol = Regex("^([+-]?)[^\\d.+-]+")
 private val Plain = Regex("^([+-]?)(\\d*)(?:\\.(\\d*))?$")
 
 /**
- * Parses user input to minor units using string arithmetic (no float rounding). Accepts grouping
- * separators (commas, spaces, underscores), a leading sign or currency symbol, and at most the
- * currency's number of decimals.
+ * Parses user input to minor units using string arithmetic (no float rounding). Reads the locale's
+ * digits and decimal separator; accepts grouping separators (the locale's, spaces, commas,
+ * underscores), a leading sign (- or −) or currency symbol, and at most the currency's number of decimals.
  */
-fun parseMoney(input: String, currency: String): Money {
+fun parseMoney(input: String, currency: String, locale: String): Money = parsePlain(normalize(input, locale), currency, input)
+
+private val BidiMarks = setOf("\u200E", "\u200F", "\u061C")
+
+/**
+ * The text in ASCII digits with '.' for the locale's decimal and '-' for −, without the locale's
+ * grouping or bidi marks. Not idempotent (de reads "1.234,5" as "1234.5", then that as "12345"), so
+ * each input is normalized once, at the public entry.
+ */
+private fun normalize(input: String, locale: String): String {
+    val own = codePoints(formatNumber(9876543210.0, locale, NumberOptions(useGrouping = false)))
+    val digits = own.mapIndexed { i, d -> d to "${9 - i}" }.toMap()
+    val symbols = { n: Double -> codePoints(formatNumber(n, locale)).filter { it !in digits }.distinct().joinToString("") }
+    val group = symbols(1234567.0)
+    val point = symbols(1.5)
+    return codePoints(input).joinToString("") { c ->
+        when {
+            c == group || c in BidiMarks -> ""
+            c == point -> "."
+            c == "−" -> "-"
+            else -> digits[c] ?: c
+        }
+    }
+}
+
+/** One normalized amount, without shorthand. `input` is what was typed, for the error. */
+private fun parsePlain(text: String, currency: String, input: String): Money {
     val digits = currencyDigits(currency)
-    val cleaned = input.trim().replace(Separators, "").replace(LeadingSymbol, "$1")
+    val cleaned = text.trim().replace(Separators, "").replace(LeadingSymbol, "$1")
     val m = Plain.find(cleaned) ?: throw MoneyParseError(input)
     val (sign, whole, frac) = m.destructured
     if (whole.isEmpty() && frac.isEmpty()) throw MoneyParseError(input)
@@ -74,15 +97,15 @@ private val Suffixes = mapOf(
 )
 
 // An operator after the start of an amount; a leading sign belongs to the first amount.
-private val Operator = Regex("(?<=[\\d.a-z])\\s*([+\\-−*/×÷])\\s*", RegexOption.IGNORE_CASE)
+private val Operator = Regex("(?<=[\\d.a-z])\\s*([+\\-*/×÷])\\s*", RegexOption.IGNORE_CASE)
 
 /**
  * Like parseMoney, plus shorthand: "1.5L" (lakh), "2cr" (crore), "10k", "1.2m", and sums:
  * "120 + 45.50 - 10", "3 * 12.99", "1200 / 4" (× and ÷ too). Amounts add exactly; times and
  * divide take plain numbers and round to the currency's smallest unit (halves away from zero).
  */
-fun parseMoneyInput(input: String, currency: String): Money {
-    val text = input.trim()
+fun parseMoneyInput(input: String, currency: String, locale: String): Money {
+    val text = normalize(input, locale).trim()
     // As JS's split with a capture group: amounts and the operators between them, alternating.
     val parts = mutableListOf<String>()
     var from = 0
@@ -92,12 +115,12 @@ fun parseMoneyInput(input: String, currency: String): Money {
         from = op.range.last + 1
     }
     parts += text.substring(from)
-    if (parts.size == 1) return parseAmount(input, currency)
+    if (parts.size == 1) return parseAmount(text, currency, input)
     var total = 0L
     var i = 0
     while (i < parts.size) {
         val sign = if (i == 0 || parts[i - 1] == "+") 1 else -1
-        var term = parseAmount(parts[i], currency)
+        var term = parseAmount(parts[i], currency, input)
         i += 2
         while (i < parts.size && parts[i - 1] in setOf("*", "/", "×", "÷")) {
             term = scale(term, parts[i], parts[i - 1] == "*" || parts[i - 1] == "×", input)
@@ -134,10 +157,10 @@ private fun scale(minor: Money, by: String, times: Boolean, input: String): Mone
 private val Shorthand = Regex("^\\s*(.*?)\\s*([a-z]+)\\s*$", RegexOption.IGNORE_CASE)
 private val ShortAmount = Regex("^([+-]?)[^\\d.+-]*([\\d,\\s_]*)(?:\\.(\\d*))?$")
 
-/** One amount: parseMoney plus shorthand. */
-private fun parseAmount(input: String, currency: String): Money {
-    val m = Shorthand.find(input)
-    val power = m?.let { Suffixes[it.groupValues[2].lowercase()] } ?: return parseMoney(input, currency)
+/** One normalized amount, with shorthand. */
+private fun parseAmount(text: String, currency: String, input: String): Money {
+    val m = Shorthand.find(text)
+    val power = m?.let { Suffixes[it.groupValues[2].lowercase()] } ?: return parsePlain(text, currency, input)
     val digits = currencyDigits(currency)
     val n = ShortAmount.find(m.groupValues[1]) ?: throw MoneyParseError(input)
     val whole = n.groupValues[2].replace(Separators, "")

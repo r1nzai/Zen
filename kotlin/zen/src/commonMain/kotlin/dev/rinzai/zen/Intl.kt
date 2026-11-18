@@ -94,6 +94,16 @@ internal expect fun platformFormatNumber(
     grouping: Boolean,
 ): String
 
+/** An exact decimal ("-1234.56"), formatted as Intl.NumberFormat formats it given as a string: not rounded through a Double. */
+internal expect fun platformFormatDecimal(
+    decimal: String,
+    locale: String,
+    style: NumberStyle,
+    currency: String?,
+    minFraction: Int,
+    maxFraction: Int,
+): String
+
 /** A number with its unit, as Intl.NumberFormat's unit style writes it. */
 internal expect fun platformFormatUnit(
     value: Double,
@@ -108,3 +118,15 @@ internal expect fun platformFormatUnit(
 
 /** Thin and narrow no-break spaces as plain ones, as the web library shows formatted text in fields. */
 internal fun plainSpaces(text: String) = text.replace('\u2009', ' ').replace('\u202F', ' ')
+
+/** The text's characters as JavaScript's string iterator gives them: a digit past the BMP is one. */
+internal fun codePoints(text: String): List<String> {
+    val out = mutableListOf<String>()
+    var i = 0
+    while (i < text.length) {
+        val wide = text[i].isHighSurrogate() && i + 1 < text.length
+        out += text.substring(i, i + if (wide) 2 else 1)
+        i += if (wide) 2 else 1
+    }
+    return out
+}
