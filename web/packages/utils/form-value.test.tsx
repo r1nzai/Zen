@@ -6,6 +6,7 @@ import ColorPicker from '../color-picker';
 import DatePicker, { DateRangePicker } from '../date-picker';
 import MoneyInput from '../money-input';
 import MonthPicker from '../month-picker';
+import NumberField from '../number-field';
 import RangeSlider from '../range-slider';
 import RepeatPicker from '../repeat-picker';
 import Select, { SelectItem } from '../select';
@@ -75,5 +76,24 @@ describe('custom controls in a form', () => {
         expect(data().get('share')).toBe('40');
         expect(data().getAll('price')).toEqual(['10', '90']);
         expect(data().getAll('tags')).toEqual(['food', 'trip']);
+    });
+
+    it('go back to their first values when the form is reset, with no name too, and submit nothing', () => {
+        render(
+            <form aria-label="Entry">
+                <NumberField aria-label="Count" defaultValue={5} />
+                <TagInput aria-label="Tags" defaultValue={['food', 'trip']} />
+            </form>,
+        );
+        const count = screen.getByRole('spinbutton', { name: 'Count' }) as HTMLInputElement;
+        fireEvent.keyDown(count, { key: 'ArrowUp' });
+        fireEvent.keyDown(count, { key: 'ArrowUp' });
+        fireEvent.click(screen.getByRole('button', { name: 'Remove food' }));
+        expect(count.value).toBe('7');
+        expect(screen.queryByText('food')).not.toBeInTheDocument();
+        act(() => (screen.getByRole('form', { name: 'Entry' }) as HTMLFormElement).reset());
+        expect(count.value).toBe('5');
+        expect(screen.getByText('food')).toBeInTheDocument();
+        expect([...data().keys()]).toEqual([]);
     });
 });

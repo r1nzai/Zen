@@ -52,6 +52,38 @@ class TreeMotionTest {
     }
 
     @Test
+    fun closesEachGroupClosedHoweverCloseTogether() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        lateinit var tree: Tree<Node>
+        setContent { ZenTheme { tree = rememberTree(files, key = { it.name }, children = { it.children }) } }
+        runOnIdle { tree.toggle("packages") }
+        mainClock.advanceTimeBy(100)
+        runOnIdle { tree.toggle("docs") }
+        mainClock.advanceTimeBy(2000)
+        assertEquals(false, tree.isExpanded("packages"))
+        assertEquals(false, tree.isExpanded("docs"))
+        assertEquals(listOf("packages", "docs"), tree.rows.map { it.key })
+    }
+
+    @Test
+    fun shrinksEveryGroupClosingAndGrowsEveryGroupOpening() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        lateinit var tree: Tree<Node>
+        setContent { ZenTheme { tree = rememberTree(files, key = { it.name }, children = { it.children }) } }
+        runOnIdle { tree.toggle("packages") }
+        mainClock.advanceTimeBy(100)
+        runOnIdle { tree.toggle("docs") }
+        mainClock.advanceTimeByFrame()
+        assertEquals(listOf("button", "index.tsx", "table", "app"), tree.rows.filter { it.leaving }.map { it.key })
+        mainClock.advanceTimeBy(2000)
+        runOnIdle { tree.toggle("packages") }
+        mainClock.advanceTimeBy(100)
+        runOnIdle { tree.toggle("docs") }
+        mainClock.advanceTimeByFrame()
+        assertEquals(listOf("button", "index.tsx", "table", "app"), tree.rows.filter { it.entering }.map { it.key })
+    }
+
+    @Test
     fun aTableOfTheTreeClosesTheGroupWithNothingLeft() = runComposeUiTest {
         mainClock.autoAdvance = false
         lateinit var tree: Tree<Node>

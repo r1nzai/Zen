@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import Table, { TableBody } from '../table';
 
@@ -95,6 +95,50 @@ describe('Tree', () => {
         expect(row('button')).toHaveClass('zen__tree-row-exit');
         expect(row('index.tsx')).toHaveClass('zen__tree-row-exit');
         expect(row('docs')).not.toHaveClass('zen__tree-row-exit');
+    });
+
+    describe('with groups moving at once', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        const press = (name: string, key: string) => fireEvent.keyDown(row(name), { key });
+        const wait = (ms: number) =>
+            act(() => {
+                vi.advanceTimersByTime(ms);
+            });
+
+        const openBoth = () => {
+            render(<Files />);
+            press('docs', 'ArrowRight');
+            press('packages', 'ArrowRight');
+            wait(1000);
+        };
+
+        it('closes each group closed, however close together', () => {
+            openBoth();
+            press('docs', 'ArrowLeft');
+            wait(100);
+            press('packages', 'ArrowLeft');
+            wait(2000);
+            expect(row('docs')).toHaveAttribute('aria-expanded', 'false');
+            expect(row('packages')).toHaveAttribute('aria-expanded', 'false');
+            expect(screen.getAllByRole('row').map((r) => r.textContent)).toEqual(['docs', 'packages', 'README.md']);
+        });
+
+        it('shrinks every group closing, and grows every group opening', () => {
+            openBoth();
+            press('docs', 'ArrowLeft');
+            wait(100);
+            press('packages', 'ArrowLeft');
+            expect(row('app')).toHaveClass('zen__tree-row-exit');
+            expect(row('button')).toHaveClass('zen__tree-row-exit');
+            wait(2000);
+            press('docs', 'ArrowRight');
+            wait(100);
+            press('packages', 'ArrowRight');
+            expect(row('app')).toHaveClass('zen__tree-row-enter');
+            expect(row('button')).toHaveClass('zen__tree-row-enter');
+        });
     });
 
     it('leaves keys pressed inside a cell alone', () => {
