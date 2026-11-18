@@ -84,6 +84,28 @@ describe('date helpers', () => {
         expect(weekStart('not a locale!')).toBe(1);
     });
 
+    it('knows where weeks start without Intl week info, as CLDR does', () => {
+        const names = new Intl.DisplayNames('en', { type: 'region' });
+        const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+        // ZZ is "Unknown Region".
+        const regions = letters
+            .flatMap((a) => letters.map((b) => a + b))
+            .filter((r) => r !== 'ZZ' && names.of(r) !== r);
+        const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
+        const cldr = new Map(regions.map((r) => [r, weekStart(`und-${r}`)]));
+        const getWeekInfo = proto.getWeekInfo;
+        delete proto.getWeekInfo;
+        try {
+            expect(weekStart('und-AE')).toBe(1);
+            expect(weekStart('und-CN')).toBe(1);
+            expect(weekStart('und-IS')).toBe(0);
+            expect(weekStart('und-MV')).toBe(5);
+            expect(regions.filter((r) => weekStart(`und-${r}`) !== cldr.get(r))).toEqual([]);
+        } finally {
+            proto.getWeekInfo = getWeekInfo;
+        }
+    });
+
     it('gives the common ranges up to today', () => {
         const r = commonRanges('2026-03-04', 1); // a Wednesday
         expect(r.today).toEqual({ start: '2026-03-04', end: '2026-03-04' });
