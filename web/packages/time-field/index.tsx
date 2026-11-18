@@ -45,8 +45,9 @@ export default function TimeField({
     const locale = useLocale(localeProp);
     const clock = useMemo(() => new Clock(locale), [locale]);
     const [value, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
-    // Parts set so far while the time is incomplete (the value is null meanwhile).
+    // Parts set so far while the time is incomplete (the value is null meanwhile): a time from outside replaces them.
     const [draft, setDraft] = useState<Parts | null>(null);
+    if (draft && value !== null) setDraft(null);
     const parts = draft ?? clock.split(value);
     // Digits typed into the focused part, to read "1" then "2" as 12.
     const typed = useRef('');
@@ -58,6 +59,7 @@ export default function TimeField({
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>, segment: Segment) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const key = readingKey(e.key, e.currentTarget);
         const move = (by: number) => {
             const all = [...e.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[role=spinbutton]')];
@@ -153,7 +155,14 @@ export default function TimeField({
             )}
         >
             {segments}
-            <FormValue name={name} value={value ?? ''} onReset={reset} />
+            <FormValue
+                name={name}
+                value={value ?? ''}
+                onReset={() => {
+                    setDraft(null);
+                    reset();
+                }}
+            />
         </div>
     );
 }
