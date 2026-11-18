@@ -23,7 +23,14 @@ export function isDate(value: unknown): value is DateString {
 /** Days since 1970-01-01; lets date arithmetic be plain integer maths. */
 export function dayIndex(date: DateString): number {
     const [y, m, d] = date.split('-').map(Number);
-    return Date.UTC(y, m - 1, d) / 86400000;
+    return utc(y, m, d).getTime() / 86400000;
+}
+
+/** Midnight UTC on a date. Date.UTC would read years 0 to 99 as 1900 to 1999; setUTCFullYear doesn't. */
+function utc(year: number, month: number, day: number): Date {
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    return date;
 }
 
 export function fromDayIndex(index: number): DateString {
@@ -44,7 +51,7 @@ export function addMonthsToDate(date: DateString, n: number): DateString {
 
 export function daysInMonth(month: Month): number {
     const [y, m] = month.split('-').map(Number);
-    return new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return utc(y, m + 1, 0).getUTCDate();
 }
 
 /** 0 for Sunday … 6 for Saturday. */
