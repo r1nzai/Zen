@@ -100,3 +100,43 @@ describe('formatAmount', () => {
         expect(currencySymbol('EUR', 'de-DE')).toBe('€');
     });
 });
+
+describe('money in every locale', () => {
+    // Comma decimals, dot and apostrophe grouping, the U+2212 minus, Arabic, Persian and Devanagari digits, bidi marks.
+    const locales = ['fr', 'de', 'de-CH', 'fi', 'ar', 'ar-EG', 'fa', 'hi', 'mr'];
+    const currencies = ['JPY', 'EUR', 'KWD']; // 0, 2 and 3 decimals
+    const amounts = [0, 1, -1, 2000, -2000, 123456, -1234567, 9007199254740991, -9007199254740991];
+
+    it('reads back every amount it shows', () => {
+        const wrong: string[] = [];
+        for (const locale of locales)
+            for (const currency of currencies)
+                for (const amount of amounts) {
+                    const shown = formatAmount(amount, currency, locale);
+                    for (const parse of [parseMoney, parseMoneyInput]) {
+                        let read: number | string;
+                        try {
+                            read = parse(shown, currency, locale);
+                        } catch {
+                            read = 'not an amount';
+                        }
+                        if (read !== amount)
+                            wrong.push(`${parse.name} ${locale} ${currency}: ${amount} shown as ${JSON.stringify(shown)} reads ${read}`);
+                    }
+                }
+        expect(wrong).toEqual([]);
+    });
+
+    it('formats amounts past a double’s precision exactly', () => {
+        expect(formatAmount(9007199254740991, 'USD', 'en-US')).toBe('90,071,992,547,409.91');
+        expect(formatAmount(-9007199254740991, 'KWD', 'en-US')).toBe('-9,007,199,254,740.991');
+        expect(formatMoney(9007199254740991, 'USD', 'en-US')).toBe('$90,071,992,547,409.91');
+    });
+
+    it('reads what people type in a comma-decimal locale', () => {
+        expect(parseMoneyInput('1.234,56', 'EUR', 'de')).toBe(123456);
+        expect(parseMoneyInput('1,5k', 'EUR', 'de')).toBe(150000);
+        expect(parseMoneyInput('12,50 + 3', 'EUR', 'de')).toBe(1550);
+        expect(parseMoneyInput('1.234', 'KWD', 'de')).toBe(1234000);
+    });
+});

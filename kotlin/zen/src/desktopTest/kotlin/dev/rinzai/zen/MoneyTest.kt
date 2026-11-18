@@ -80,4 +80,41 @@ class MoneyTest {
         assertEquals("₹", currencySymbol("INR", "en-IN"))
         assertEquals("€", currencySymbol("EUR", "de-DE"))
     }
+
+    @Test
+    fun readsBackEveryAmountItShowsInEveryLocale() {
+        // Comma decimals, dot and apostrophe grouping, the U+2212 minus, Arabic, Persian and Devanagari digits, bidi marks.
+        val locales = listOf("fr", "de", "de-CH", "fi", "ar", "ar-EG", "fa", "hi", "mr")
+        val currencies = listOf("JPY", "EUR", "KWD") // 0, 2 and 3 decimals
+        val amounts = listOf(0L, 1, -1, 2000, -2000, 123456, -1234567, 9007199254740991, -9007199254740991)
+        val parsers = mapOf<String, (String, String, String) -> Money>("parseMoney" to ::parseMoney, "parseMoneyInput" to ::parseMoneyInput)
+        val wrong = mutableListOf<String>()
+        for (locale in locales) for (currency in currencies) for (amount in amounts) {
+            val shown = formatAmount(amount, currency, locale)
+            for ((name, parse) in parsers) {
+                val read = try {
+                    parse(shown, currency, locale).toString()
+                } catch (_: MoneyParseError) {
+                    "not an amount"
+                }
+                if (read != amount.toString()) wrong += "$name $locale $currency: $amount shown as \"$shown\" reads $read"
+            }
+        }
+        assertEquals(emptyList(), wrong)
+    }
+
+    @Test
+    fun formatsAmountsPastADoublesPrecisionExactly() {
+        assertEquals("90,071,992,547,409.91", formatAmount(9007199254740991, "USD", "en-US"))
+        assertEquals("-9,007,199,254,740.991", formatAmount(-9007199254740991, "KWD", "en-US"))
+        assertEquals("$90,071,992,547,409.91", formatMoney(9007199254740991, "USD", "en-US"))
+    }
+
+    @Test
+    fun readsWhatPeopleTypeInACommaDecimalLocale() {
+        assertEquals(123456, parseMoneyInput("1.234,56", "EUR", "de"))
+        assertEquals(150000, parseMoneyInput("1,5k", "EUR", "de"))
+        assertEquals(1550, parseMoneyInput("12,50 + 3", "EUR", "de"))
+        assertEquals(1234000, parseMoneyInput("1.234", "KWD", "de"))
+    }
 }
