@@ -35,7 +35,7 @@ export function describeRepeat(
     const what = m.repeatEvery(every, m.repeatUnit(unit, every));
     if (unit === 'week' && repeat.weekdays?.length) {
         const names = weekdayNames(locale);
-        const days = [...repeat.weekdays].sort((a, b) => a - b).map((d) => names[d]);
+        const days = repeat.weekdays.toSorted((a, b) => a - b).map((d) => names[d]);
         return m.repeatOn(what, new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(days));
     }
     if (unit === 'month' && repeat.day !== undefined) {

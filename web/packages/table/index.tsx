@@ -308,7 +308,7 @@ export function useSort<T, K extends string>(
     const sorted = useMemo(() => {
         if (!sort) return rows;
         const by = compare[sort.key];
-        const out = [...rows].sort(by);
+        const out = rows.toSorted(by);
         return sort.direction === 'desc' ? out.reverse() : out;
     }, [rows, sort, compare]);
 

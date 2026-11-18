@@ -171,7 +171,7 @@ const EDGE = 8; // the tooltip is kept this far inside the viewport
 function shares(items: DonutChartProps['items'], least: number): number[] {
     const full = Math.PI * 2;
     const values = items.map((it) => it.value).filter((v) => v > 0);
-    const sorted = [...values].sort((a, b) => a - b);
+    const sorted = values.toSorted((a, b) => a - b);
     const floor = Math.min(least, full / values.length);
     let rest = values.reduce((s, v) => s + v, 0);
     let raised = 0;
