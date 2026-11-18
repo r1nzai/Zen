@@ -36,7 +36,6 @@ export default function CodeInput({
                 autoComplete="one-time-code"
                 inputMode={digits ? 'numeric' : 'text'}
                 spellCheck={false}
-                maxLength={length}
                 {...rest}
                 {...field}
                 ref={ref}
@@ -49,6 +48,7 @@ export default function CodeInput({
                         .join('')
                         .slice(0, length);
                     rest.onChange?.(e);
+                    if (next === value) return;
                     setValue(next);
                     if (next.length === length && value.length !== length) onComplete?.(next);
                 }}

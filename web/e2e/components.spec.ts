@@ -697,4 +697,7 @@ test('code input: a code pasted with a separator fills every box, and is checked
     await page.keyboard.press('ControlOrMeta+V');
     await expect(input).toHaveValue('123456');
     await expect(page.getByText('Checking 123456…')).toBeVisible();
+    // Full, it takes no more.
+    await page.keyboard.type('7');
+    await expect(input).toHaveValue('123456');
 });
