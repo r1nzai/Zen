@@ -26,6 +26,14 @@ describe('nextOccurrences', () => {
         ]);
     });
 
+    it('steps weeks from a start before 1970', () => {
+        // 1965-03-01 is a Monday.
+        expect(nextOccurrences({ every: 1, unit: 'week', weekdays: [1] }, '1965-03-01', 2)).toEqual([
+            '1965-03-01',
+            '1965-03-08',
+        ]);
+    });
+
     it('keeps a monthly day inside short months, and can mean the last day', () => {
         expect(nextOccurrences({ every: 1, unit: 'month' }, '2026-01-31', 3)).toEqual([
             '2026-01-31',

@@ -40,6 +40,10 @@ describe('date helpers', () => {
         expect(dayOfWeek('2026-09-30')).toBe(3); // Wednesday
         expect(dayOfWeek('1970-01-01')).toBe(4);
         expect(dayOfWeek('1969-12-28')).toBe(0);
+        // Before 1970 too.
+        expect(dayOfWeek('1969-12-27')).toBe(6);
+        expect(dayOfWeek('1965-03-01')).toBe(1);
+        expect(dayOfWeek('1950-06-15')).toBe(4);
     });
 
     it('today is the local date', () => {

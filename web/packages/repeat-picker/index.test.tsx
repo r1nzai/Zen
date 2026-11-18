@@ -46,4 +46,10 @@ describe('RepeatPicker', () => {
         expect(onChange).toHaveBeenLastCalledWith({ every: 1, unit: 'week', weekdays: [3, 5] });
         expect(screen.getByText(/Every week on Wed, Fri/)).toBeInTheDocument();
     });
+
+    it('starts a weekly rule on the start date’s weekday, before 1970 too', () => {
+        // 1965-03-01 is a Monday.
+        render(<RepeatPicker locale="en-US" start="1965-03-01" defaultValue={{ every: 1, unit: 'week' }} />);
+        expect(screen.getByRole('button', { name: 'Mon' })).toHaveAttribute('aria-pressed', 'true');
+    });
 });

@@ -16,6 +16,22 @@ describe('Calendar', () => {
         expect(screen.getAllByRole('columnheader')[7]).toHaveAttribute('abbr', 'Monday');
     });
 
+    it('lays out months before 1970 from the week start', () => {
+        render(<Calendar defaultMonth="1965-01" locale="en-US" weekStartsOn={6} />);
+        // 1 January 1965 was a Friday: the last day of the first Saturday-first week.
+        const firstWeek = screen.getByRole('grid', { name: 'January 1965' }).querySelectorAll('tbody tr')[0];
+        expect([...firstWeek.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+            '26',
+            '27',
+            '28',
+            '29',
+            '30',
+            '31',
+            '1',
+        ]);
+        expect(day('Friday, January 1, 1965')).toBeInTheDocument();
+    });
+
     it('picks a day', () => {
         const onChange = vi.fn();
         render(<Calendar value="2026-09-30" onValueChange={onChange} locale="en-US" />);
