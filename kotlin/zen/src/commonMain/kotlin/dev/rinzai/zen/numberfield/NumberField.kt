@@ -60,6 +60,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sign
 
 /** How a NumberField's number changed: a step (with what it adds), typing, or Home/End. */
 sealed interface NumberFieldChange {
@@ -127,9 +128,14 @@ fun NumberField(
         val from = current ?: if (delta > 0) (min ?: 0.0) - delta else (max ?: 0.0) - delta
         // In whole steps from `min` (or 0), without float drift: 0.1 + 0.2 is 0.3.
         val base = min ?: 0.0
-        val next = clamp(base + jsRound((from + delta - base) / step) * step)
-        val decimals = max(places(step), places(base))
-        set(fixed(next, decimals), NumberFieldChange.Step(delta))
+        val digits = max(places(step), places(base))
+        val onStep = { k: Double -> fixed(base + k * step, digits) }
+        // At the steps' and `from`'s places, the sum is exact even when `delta` drifts (0.57 * 10 is 5.699999999999999).
+        val target = fixed(from + delta, max(digits, places(from)))
+        // The step nearest the target, or the one before it when that's past it: 2.5 goes up to 3, not 4.
+        val k = jsRound((target - base) / step)
+        val past = if (delta > 0) onStep(k) > target else onStep(k) < target
+        set(clamp(onStep(if (past) k - sign(delta) else k)), NumberFieldChange.Step(delta))
     }
     val shown = draft ?: current?.let { reader.format(it) } ?: ""
 
@@ -250,8 +256,8 @@ private class NumberReader(private val locale: String, private val options: Numb
         }
         if (plain.isEmpty() && text.isBlank()) return null
         if (!Plain.matches(plain)) return Double.NaN
-        val n = plain.toDouble()
-        return if (options.style == NumberStyle.Percent) n / 100 else n
+        // Hundredths in decimal, so 33.3% is 0.333, not 33.3 / 100 (0.33299999999999996).
+        return (if (options.style == NumberStyle.Percent) "${plain}e-2" else plain).toDouble()
     }
 }
 

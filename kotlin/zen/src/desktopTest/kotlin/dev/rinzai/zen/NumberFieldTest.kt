@@ -66,4 +66,16 @@ class NumberFieldTest {
         // Page Up lands on the furthest step within its ten.
         assertEquals(12.0, after(2.5, Key.PageUp))
     }
+
+    @Test
+    fun tenStepsAreExactThoughTheirProductDrifts() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var value by mutableStateOf<Double?>(0.0)
+        setContent { ZenTheme { NumberField(value, { n, _ -> value = n }, step = 0.57, label = "n") } }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        // 0.57 * 10 is 5.699999999999999.
+        field.performKeyInput { pressKey(Key.PageUp) }
+        assertEquals(5.7, runOnIdle { value })
+    }
 }

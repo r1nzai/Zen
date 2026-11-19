@@ -88,6 +88,10 @@ describe('NumberField', () => {
         expect(after(-2.5, 'ArrowUp')).toBe('-2');
         // Page Up lands on the furthest step within its ten.
         expect(after(2.5, 'PageUp')).toBe('12');
+        // Ten steps of 0.57 are 5.7, though 0.57 * 10 is 5.699999999999999.
+        render(<NumberField aria-label="n" defaultValue={0} step={0.57} />);
+        fireEvent.keyDown(field(), { key: 'PageUp' });
+        expect(field()).toHaveAttribute('aria-valuenow', '5.7');
     });
 
     it('− and + step, and stop at the ends', () => {

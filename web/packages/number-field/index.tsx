@@ -77,9 +77,14 @@ export default function NumberField({
         const from = value ?? (delta > 0 ? (min ?? 0) - delta : (max ?? 0) - delta);
         // In whole steps from `min` (or 0), without float drift: 0.1 + 0.2 is 0.3.
         const base = min ?? 0;
-        const next = clamp(base + Math.round((from + delta - base) / step) * step);
-        const decimals = Math.max(places(step), places(base));
-        set(Number(next.toFixed(decimals)), { reason: 'step', delta });
+        const digits = Math.max(places(step), places(base));
+        const onStep = (k: number) => decimal(base + k * step, digits);
+        // At the steps' and `from`'s places, the sum is exact even when `delta` drifts (0.57 * 10 is 5.699999999999999).
+        const target = decimal(from + delta, Math.max(digits, places(from)));
+        // The step nearest the target, or the one before it when that's past it: 2.5 goes up to 3, not 4.
+        const k = Math.round((target - base) / step);
+        const past = delta > 0 ? onStep(k) > target : onStep(k) < target;
+        set(clamp(onStep(past ? k - Math.sign(delta) : k)), { reason: 'step', delta });
     };
     const shown = draft ?? (value === null ? '' : number.format(value));
 
@@ -184,6 +189,8 @@ function Step({
 }
 
 const places = (n: number) => (String(n).split('.')[1] ?? '').length;
+/** `n` rounded to `digits` decimal places: the decimal a float sum meant. */
+const decimal = (n: number, digits: number) => Number(n.toFixed(digits));
 
 /** Formats numbers for a locale, and reads them back from text typed that way. */
 class NumberReader {
@@ -216,8 +223,8 @@ class NumberReader {
         }
         if (plain === '' && text.trim() === '') return null;
         if (!/^-?\d+(\.\d+)?$/.test(plain)) return undefined;
-        const n = Number(plain);
-        return this.percent ? n / 100 : n;
+        // Hundredths in decimal, so 33.3% is 0.333, not 33.3 / 100 (0.33299999999999996).
+        return Number(this.percent ? `${plain}e-2` : plain);
     }
 }
 
