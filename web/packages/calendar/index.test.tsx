@@ -55,6 +55,19 @@ describe('Calendar', () => {
         expect(document.activeElement).toBe(day('Saturday, October 4, 2025'));
     });
 
+    it('a day clicked outside the month keeps the tab stop, and the arrows step from it', () => {
+        const onChange = vi.fn();
+        render(<Calendar locale="en-US" defaultMonth="2026-11" onValueChange={onChange} />);
+        const dec3 = day('Thursday, December 3, 2026');
+        dec3.focus();
+        fireEvent.click(dec3);
+        expect(onChange).toHaveBeenLastCalledWith('2026-12-03');
+        expect(dec3).toHaveAttribute('tabindex', '0');
+        fireEvent.keyDown(dec3, { key: 'ArrowRight' });
+        expect(screen.getByRole('grid', { name: 'December 2026' })).toBeInTheDocument();
+        expect(document.activeElement).toBe(day('Friday, December 4, 2026'));
+    });
+
     it('the arrows change month; blocked days can’t be picked', () => {
         const onChange = vi.fn();
         render(
