@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -281,7 +284,8 @@ private fun CalendarGrid(
             Modifier
                 .popupRow()
                 .onKeyEvent { e ->
-                    if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    // With Alt, Ctrl or Meta, they're the app's.
+                    if (e.type != KeyEventType.KeyDown || e.isAltPressed || e.isCtrlPressed || e.isMetaPressed) return@onKeyEvent false
                     val dow = (dayOfWeek(tabStop) - weekStartsOn).mod(7)
                     val back = if (rtl) Key.DirectionRight else Key.DirectionLeft
                     val forward = if (rtl) Key.DirectionLeft else Key.DirectionRight
