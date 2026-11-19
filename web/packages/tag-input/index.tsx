@@ -11,7 +11,8 @@ import { ClipboardEvent, ComponentProps, KeyboardEvent, useLayoutEffect, useRef,
  * A field of short values (tags, emails, labels): typing one and pressing
  * Enter or a comma adds it, pasting a list adds each, Backspace in the empty
  * field takes the last one back. Each is removed with its ×. Values are
- * trimmed and kept once. Past about three rows the tags scroll, under a
+ * trimmed and kept once; what `validate` refuses stays in the field, to be
+ * put right. Past about three rows the tags scroll, under a
  * typing line that stays in view (a max-h-* class sets the field's height).
  */
 export default function TagInput({
@@ -39,13 +40,19 @@ export default function TagInput({
         if (el?.parentElement?.contains(document.activeElement)) el.scrollTop = el.scrollHeight;
     }, [count]);
 
+    /** Adds each entry it may, and gives back those validate refuses, to be put right. */
     const add = (entries: string[]) => {
         const next = [...value];
+        const refused: string[] = [];
         for (const entry of entries.map((e) => e.trim())) {
-            if (entry && !next.includes(entry) && (validate?.(entry) ?? true)) next.push(entry);
+            if (!entry || next.includes(entry) || refused.includes(entry)) continue;
+            if (validate?.(entry) ?? true) next.push(entry);
+            else refused.push(entry);
         }
         if (next.length !== value.length) set(next);
+        return refused.join(', ');
     };
+    const commit = () => setText(add(text.split(SEPARATORS)));
 
     return (
         <div
@@ -91,8 +98,7 @@ export default function TagInput({
                     if (e.defaultPrevented || e.nativeEvent.isComposing) return;
                     if ((e.key === 'Enter' || e.key === ',') && text.trim()) {
                         e.preventDefault();
-                        add([text]);
-                        setText('');
+                        commit();
                     } else if (e.key === 'Backspace' && !text && value.length) {
                         e.preventDefault();
                         setText(value[value.length - 1]);
@@ -101,17 +107,16 @@ export default function TagInput({
                 }}
                 onBlur={(e) => {
                     rest.onBlur?.(e);
-                    if (text.trim()) {
-                        add([text]);
-                        setText('');
-                    }
+                    if (text.trim()) commit();
                 }}
                 onPaste={(e: ClipboardEvent<HTMLInputElement>) => {
                     rest.onPaste?.(e);
                     const pasted = e.clipboardData.getData('text');
-                    if (e.defaultPrevented || !/[,\n]/.test(pasted)) return;
+                    if (e.defaultPrevented || !SEPARATORS.test(pasted)) return;
                     e.preventDefault();
-                    add(pasted.split(/[,\n]/));
+                    const refused = add(pasted.split(SEPARATORS));
+                    const { selectionStart: from, selectionEnd: to } = e.currentTarget;
+                    if (refused) setText(text.slice(0, from ?? text.length) + refused + text.slice(to ?? text.length));
                 }}
                 className="h-7 w-full shrink-0 bg-transparent outline-hidden placeholder:text-[color:oklch(var(--muted-foreground)/var(--zen-placeholder))]"
             />
@@ -119,6 +124,8 @@ export default function TagInput({
         </div>
     );
 }
+
+const SEPARATORS = /[,\n]/;
 
 export interface TagInputProps extends Omit<ComponentProps<'input'>, 'value' | 'defaultValue'> {
     value?: string[];
