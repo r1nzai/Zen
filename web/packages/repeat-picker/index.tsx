@@ -54,7 +54,7 @@ export default function RepeatPicker({
 
     return (
         <fieldset className={cx('zen__repeat-picker flex flex-col gap-3', className)} {...rest}>
-            <FormValue name={name} value={JSON.stringify(value)} onReset={reset} />
+            <FormValue name={name} value={JSON.stringify(rule)} onReset={reset} />
             <legend className="sr-only">{label}</legend>
             <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">{m.every}</span>

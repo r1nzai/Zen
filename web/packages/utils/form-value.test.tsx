@@ -59,7 +59,7 @@ describe('custom controls in a form', () => {
         expect(form.get('colour')).toBe('#ff0000');
         expect(form.getAll('tags')).toEqual(['food', 'trip']);
         expect(form.getAll('fruit')).toEqual(['pear']);
-        expect(JSON.parse(form.get('repeat') as string)).toEqual({ every: 2, unit: 'week' });
+        expect(JSON.parse(form.get('repeat') as string)).toEqual({ every: 2, unit: 'week', weekStartsOn: 0 });
         expect(form.get('share')).toBe('40');
         expect(form.getAll('price')).toEqual(['10', '90']);
     });
