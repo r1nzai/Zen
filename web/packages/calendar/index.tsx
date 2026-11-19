@@ -174,7 +174,8 @@ export default function Calendar(props: CalendarProps) {
 
     const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
         const from = tabStop;
-        if (!from) return;
+        // With Alt, Ctrl or Meta, they're the browser's (Alt+Left is Back).
+        if (!from || e.altKey || e.ctrlKey || e.metaKey) return;
         const dow = (dayOfWeek(from) - weekStartsOn + 7) % 7;
         const next: DateString | undefined = {
             ArrowLeft: addDays(from, -1),
