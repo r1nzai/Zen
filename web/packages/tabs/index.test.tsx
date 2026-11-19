@@ -64,6 +64,18 @@ describe('Tabs', () => {
         expect(month).toHaveFocus();
     });
 
+    it('leaves arrows with Alt, Ctrl or ⌘ to the browser (back, forward…)', () => {
+        render(<Example />);
+        const month = screen.getByRole('tab', { name: 'Month' });
+        month.focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+                expect(fireEvent.keyDown(month, { key, [modifier]: true })).toBe(true);
+                expect(month).toHaveFocus();
+            }
+        }
+    });
+
     it('can be controlled', () => {
         const { rerender } = render(<Example value="year" />);
         expect(screen.getByText('Year panel')).toBeInTheDocument();
