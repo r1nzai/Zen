@@ -17,6 +17,7 @@ import {
     useState,
 } from 'react';
 import { readingKey } from '@zen/utils/direction';
+import { isShortcut } from '@zen/utils/keys';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -82,6 +83,7 @@ export function TabList({ variant = 'underline', className, children, ...rest }:
 
     // Arrow keys move between tabs (and select them), Home/End jump to the ends.
     const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        if (isShortcut(e)) return;
         const tabs = Array.from(
             listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? [],
         );
