@@ -1,6 +1,7 @@
 package dev.rinzai.zen
 
-import kotlin.math.floor
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /** Exchange rates: units of each currency per 1 unit of `base` (e.g. as the ECB publishes them). */
 data class RateTable(
@@ -35,12 +36,14 @@ fun rateBetween(table: RateTable, from: String, to: String): Double {
 
 /**
  * Converts minor units between currencies (with different decimal places,
- * e.g. JPY has none). Rounded once, to the nearest minor unit of `to`.
+ * e.g. JPY has none). Rounded once, to the nearest minor unit of `to`
+ * (halves away from zero, so a refund mirrors its charge).
  */
 fun convertMinor(amount: Money, rate: Double, from: String, to: String): Money {
     val shift = currencyDigits(to) - currencyDigits(from)
     var scale = 1.0
-    repeat(kotlin.math.abs(shift)) { scale *= 10 }
-    // Math.round: halves toward +∞.
-    return floor(amount * rate * (if (shift >= 0) scale else 1 / scale) + 0.5).toLong()
+    repeat(abs(shift)) { scale *= 10 }
+    val exact = amount * rate * (if (shift >= 0) scale else 1 / scale)
+    val minor = abs(exact).roundToLong()
+    return if (exact < 0) -minor else minor
 }
