@@ -30,12 +30,13 @@ export function FormValue({
     value: string | readonly string[];
     onReset?: () => void;
 }) {
-    // A nameless, disabled input: never submitted, but always there to find the form by.
+    // A nameless input: never submitted, but always there to find the form by. Not `disabled`:
+    // InputGroup (and any :has(:disabled) style) would read the whole control as disabled.
     const anchor = useRef<HTMLInputElement>(null);
     useFormReset(anchor, onReset);
     return (
         <>
-            <input ref={anchor} type="hidden" disabled />
+            <input ref={anchor} type="hidden" />
             {name &&
                 (typeof value === 'string' ? [value] : value).map((v, i) => (
                     <input key={i} type="hidden" name={name} value={v} />
