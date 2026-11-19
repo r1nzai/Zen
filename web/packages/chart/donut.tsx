@@ -1,3 +1,4 @@
+import { useLocale } from '@zen/locale-provider';
 import { useSeen } from '@zen/utils/useSeen';
 import { cx } from '@zen/utils/cx';
 import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
@@ -21,11 +22,14 @@ export default function DonutChart({
     thickness = 0.32,
     palette = 'chart',
     formatValue = String,
+    locale: localeProp,
     children,
     className,
 }: DonutChartProps) {
     const [active, setActive] = useState<number | null>(null);
     const total = items.reduce((s, it) => s + Math.max(0, it.value), 0);
+    const percent = new Intl.NumberFormat(useLocale(localeProp), { style: 'percent', maximumFractionDigits: 0 });
+    const percentOf = (value: number) => percent.format(total ? value / total : 0);
     const r = size / 2;
     const inner = r * (1 - thickness);
     const corner = Math.min(4, (r - inner) / 4);
@@ -106,13 +110,12 @@ export default function DonutChart({
                     const d = whole ? sector(inner, r, a.start, a.end) : segment(r0, r1, a.start, a.end, inset, corner);
                     const mid = (a.start + a.end) / 2;
                     const lift = active === i && !whole ? 4 : 0;
-                    const pct = total ? Math.round((items[i].value / total) * 100) : 0;
                     return (
                         <path
                             key={items[i].key}
                             role="listitem"
                             tabIndex={0}
-                            aria-label={`${items[i].label}: ${formatValue(items[i].value)} (${pct}%)`}
+                            aria-label={`${items[i].label}: ${formatValue(items[i].value)} (${percentOf(items[i].value)})`}
                             d={d}
                             onPointerEnter={() => setActive(i)}
                             onPointerLeave={() => setActive(null)}
@@ -148,7 +151,7 @@ export default function DonutChart({
                         title={tip.label}
                         rows={[
                             {
-                                label: `${total ? Math.round((tip.value / total) * 100) : 0}%`,
+                                label: percentOf(tip.value),
                                 value: formatValue(tip.value),
                                 color: arcs[active].color,
                             },
@@ -264,6 +267,8 @@ export interface DonutChartProps {
     thickness?: number;
     /** Values in the tooltip and for screen readers. */
     formatValue?: (value: number) => string;
+    /** For the shares' percent format. Defaults to the LocaleProvider's. */
+    locale?: string;
     /** Colours for items that don't give their own: the categorical palette (default), or shades of the theme's glow. */
     palette?: ChartPalette;
     /** Content in the middle, e.g. the total. */

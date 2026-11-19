@@ -42,10 +42,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.Ease
 import dev.rinzai.zen.LocalPage
+import dev.rinzai.zen.NumberOptions
+import dev.rinzai.zen.NumberStyle
 import dev.rinzai.zen.Portal
 import dev.rinzai.zen.ProvideText
 import dev.rinzai.zen.Shadow
 import dev.rinzai.zen.filterDropShadow
+import dev.rinzai.zen.formatNumber
+import dev.rinzai.zen.locale
 import dev.rinzai.zen.rememberSeen
 import dev.rinzai.zen.seen
 import dev.rinzai.zen.transition
@@ -72,7 +76,8 @@ private const val EDGE = 8f // the tooltip is kept this far inside the window, d
  * focusing it) lifts it and shows its value. A part too small to show at its share is drawn as a
  * pill, the narrowest segment, taking the room from the larger parts in proportion. Best for a
  * handful of parts: past about six, use bars. Colours default to the chart palette in order.
- * `size` is its diameter; `thickness` the ring's, as a share of the radius.
+ * `size` is its diameter; `thickness` the ring's, as a share of the radius. `locale` is for the
+ * shares' percent format.
  */
 @Composable
 fun DonutChart(
@@ -83,10 +88,13 @@ fun DonutChart(
     thickness: Float = 0.32f,
     palette: ChartPalette = ChartPalette.Chart,
     formatValue: (Double) -> String = { it.toString() },
+    locale: String? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     var active by remember { mutableStateOf<Int?>(null) }
     val total = items.sumOf { max(0.0, it.value) }
+    val loc = locale(locale)
+    fun percentOf(v: Double) = formatNumber(if (total > 0) v / total else 0.0, loc, NumberOptions(NumberStyle.Percent, maximumFractionDigits = 0))
     val r = size.value / 2
     val inner = r * (1 - thickness)
     val corner = min(4f, (r - inner) / 4)
@@ -149,10 +157,9 @@ fun DonutChart(
     ) {
         for (i in items.indices) {
             val path = paths[i] ?: continue
-            val pct = if (total > 0) (items[i].value / total * 100).roundToInt() else 0
             val whole = sweeps[i] >= PI * 2 - 1e-6
             key(items[i].key) {
-                Segment(path, colors[i], i, arcs[i], active, seen.seen, "${items[i].label}: ${formatValue(items[i].value)} ($pct%)", whole, r) {
+                Segment(path, colors[i], i, arcs[i], active, seen.seen, "${items[i].label}: ${formatValue(items[i].value)} (${percentOf(items[i].value)})", whole, r) {
                     active = if (it) i else if (active == i) null else active
                 }
             }
@@ -168,9 +175,8 @@ fun DonutChart(
     val a = active
     if (a != null) {
         val angle = (arcs[a].first + arcs[a].second) / 2
-        val pct = if (total > 0) (items[a].value / total * 100).roundToInt() else 0
         DonutTooltip(bounds, r, angle) {
-            ChartTooltipCard(items[a].label, listOf(ChartTooltipRow("$pct%", formatValue(items[a].value), colors[a])))
+            ChartTooltipCard(items[a].label, listOf(ChartTooltipRow(percentOf(items[a].value), formatValue(items[a].value), colors[a])))
         }
     }
 }
