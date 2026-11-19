@@ -67,6 +67,23 @@ describe('RepeatPicker', () => {
         expect(nextOccurrences(rule, '2026-11-16', 3)).toEqual(['2026-11-16', '2026-11-18', '2026-11-22']);
     });
 
+    it('submits the rule it shows, week start and all', () => {
+        render(
+            <form aria-label="Bill">
+                <RepeatPicker
+                    name="repeat"
+                    locale="en-GB"
+                    start="2026-11-16"
+                    defaultValue={{ every: 2, unit: 'week', weekdays: [1, 0] }}
+                />
+            </form>,
+        );
+        const rule = JSON.parse(
+            new FormData(screen.getByRole('form', { name: 'Bill' }) as HTMLFormElement).get('repeat') as string,
+        );
+        expect(nextOccurrences(rule, '2026-11-16', 3)).toEqual(['2026-11-16', '2026-11-22', '2026-11-30']);
+    });
+
     it('starts a weekly rule on the start date’s weekday, before 1970 too', () => {
         // 1965-03-01 is a Monday.
         render(<RepeatPicker locale="en-US" start="1965-03-01" defaultValue={{ every: 1, unit: 'week' }} />);
