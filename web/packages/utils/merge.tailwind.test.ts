@@ -135,6 +135,7 @@ async function compileAll() {
     // One class per (properties, value shape): bg-red-500 stands for every palette colour.
     const shape = (name: string) => {
         const c = ds.parseCandidate(name)[0];
+        if (c.kind === 'arbitrary') return c.property;
         if (c.kind !== 'functional' || !c.value) return c.root;
         const mod = c.modifier ? '/' : '';
         if (c.value.kind === 'arbitrary')

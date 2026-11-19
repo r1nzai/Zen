@@ -1,4 +1,4 @@
-import { describeRepeat, nextOccurrences } from './repeat';
+import { describeRepeat, nextOccurrences, type Repeat } from './repeat';
 
 describe('describeRepeat', () => {
     it('says it plainly', () => {
@@ -10,7 +10,7 @@ describe('describeRepeat', () => {
     });
 
     it('lists weekdays in the order of the rule’s week, else the locale’s', () => {
-        const rule = { every: 2, unit: 'week', weekdays: [0, 1] } as const;
+        const rule: Repeat = { every: 2, unit: 'week', weekdays: [0, 1] };
         expect(describeRepeat(rule, 'en-US')).toBe('Every 2 weeks on Sun, Mon');
         expect(describeRepeat(rule, 'en-GB')).toBe('Every 2 weeks on Mon, Sun');
         expect(describeRepeat({ ...rule, weekStartsOn: 1 }, 'en-US')).toBe('Every 2 weeks on Mon, Sun');
@@ -35,7 +35,7 @@ describe('nextOccurrences', () => {
 
     it('counts weeks from the rule’s first day of the week, Sunday unless it names one', () => {
         // 2026-11-16 is a Monday. Every 2 weeks on Monday and Sunday:
-        const rule = { every: 2, unit: 'week', weekdays: [1, 0] } as const;
+        const rule: Repeat = { every: 2, unit: 'week', weekdays: [1, 0] };
         // weeks from Monday, so the Sunday six days on is in the same week;
         expect(nextOccurrences({ ...rule, weekStartsOn: 1 }, '2026-11-16', 3)).toEqual([
             '2026-11-16',
