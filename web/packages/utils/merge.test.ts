@@ -24,6 +24,41 @@ describe('mergeClasses', () => {
         expect(m('outline-hidden outline-2 outline-ring')).toBe('outline-hidden outline-2 outline-ring');
     });
 
+    it('keeps classes that share a prefix but set other properties', () => {
+        const kept = [
+            'text-foreground text-shadow-lg',
+            'inset-0 inset-shadow-sm',
+            'inset-0 inset-ring-2',
+            'bg-primary bg-blend-multiply',
+            'stroke-[1.5] stroke-current',
+            'bg-primary bg-size-[200%]',
+            'bg-primary bg-position-[center_top]',
+            'bg-violet-500 bg-[length:200%_100%]',
+            'bg-violet-500 bg-[position:center]',
+            'font-sans font-stretch-condensed',
+            'border border-[50%]',
+            'ring-2 ring-[1.5]',
+            'outline-2 outline-[size:2px]',
+            'font-sans font-[length:2px]',
+            'translate-x-2 translate-z-4',
+            'rotate-45 rotate-x-12',
+            'break-all break-words',
+            'truncate text-clip',
+        ];
+        for (const classes of kept) expect(m(classes)).toBe(classes);
+    });
+
+    it('reads arbitrary values the way Tailwind does', () => {
+        // A bare number is a stroke width; a percentage pair is a background position.
+        expect(m('stroke-1 stroke-[1.5]')).toBe('stroke-[1.5]');
+        expect(m('bg-top bg-[200%_100%]')).toBe('bg-[200%_100%]');
+        expect(m('bg-auto bg-[length:2px]')).toBe('bg-[length:2px]');
+        expect(m('shadow-sm shadow-[0_0_8px_red]')).toBe('shadow-[0_0_8px_red]');
+        expect(m('shadow-primary shadow-[red]')).toBe('shadow-[red]');
+        expect(m('font-bold font-(--weight)')).toBe('font-(--weight)');
+        expect(m('border-tint border-(--edge)')).toBe('border-(--edge)');
+    });
+
     it('lets a broader class override narrower ones before it, not after', () => {
         expect(m('px-3 py-1 p-2')).toBe('p-2');
         expect(m('p-2 px-3')).toBe('p-2 px-3');
@@ -44,8 +79,10 @@ describe('mergeClasses', () => {
     it('handles arbitrary values and properties', () => {
         expect(m('text-[0.65rem] text-xs')).toBe('text-xs');
         expect(m('text-[0.65rem] text-[oklch(var(--x)/0.5)]')).toBe('text-[0.65rem] text-[oklch(var(--x)/0.5)]');
-        // A type hint says what it is, whatever the value: a size, not a colour.
-        expect(m('text-sm text-[length:inherit] text-primary')).toBe('text-[length:inherit] text-primary');
+        // A type hint says what it is, whatever the value: a size, not a colour. It sets no
+        // line-height, so text-sm's stays.
+        expect(m('text-sm text-[length:inherit] text-primary')).toBe('text-sm text-[length:inherit] text-primary');
+        expect(m('text-[length:inherit] text-sm text-primary')).toBe('text-sm text-primary');
         expect(m('w-[28rem] w-[60rem]')).toBe('w-[60rem]');
         expect(m('[mask:none] [mask:url(x)] [color:red]')).toBe('[mask:url(x)] [color:red]');
         expect(m('group-hover:[background-image:none] group-hover:[background-image:x]')).toBe(
