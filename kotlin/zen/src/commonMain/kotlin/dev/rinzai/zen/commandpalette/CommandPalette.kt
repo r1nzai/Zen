@@ -57,6 +57,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import dev.rinzai.zen.locale
+import dev.rinzai.zen.fold
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.LocalPage
 import dev.rinzai.zen.Portal
@@ -94,17 +96,20 @@ class CommandItem(
     val hint: (@Composable () -> Unit)? = null,
 )
 
-/** The items matching `query`: each of its words is in the label, keywords or group. Labels starting with it come first. */
-fun search(items: List<CommandItem>, query: String): List<CommandItem> {
-    val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+/**
+ * The items matching `query`: each of its words is in the label, keywords or group, whatever the
+ * case and accents (by `locale`'s rules). Labels starting with it come first.
+ */
+fun search(items: List<CommandItem>, query: String, locale: String = "en-US"): List<CommandItem> {
+    val q = fold(query.trim(), locale)
+    val words = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (words.isEmpty()) return items
-    val q = query.trim().lowercase()
     return items
         .filter { item ->
-            val text = (listOf(item.label) + item.keywords + (item.group ?: "")).joinToString(" ").lowercase()
+            val text = fold((listOf(item.label) + item.keywords + (item.group ?: "")).joinToString(" "), locale)
             words.all { it in text }
         }
-        .sortedBy { if (it.label.lowercase().startsWith(q)) 0 else 1 }
+        .sortedBy { if (fold(it.label, locale).startsWith(q)) 0 else 1 }
 }
 
 /** Calls `open` on ⌘K or Ctrl+K, anywhere on the page, while this is in the composition. */
@@ -164,7 +169,8 @@ fun CommandPalette(
     }
     if (!state.mounted) return
 
-    val shown = remember(items, query) { search(items, query) }
+    val locale = locale()
+    val shown = remember(items, query, locale) { search(items, query, locale) }
     val rows = remember(shown) {
         buildList {
             shown.withIndex().groupBy { it.value.group ?: "" }.entries.forEachIndexed { g, (group, entries) ->

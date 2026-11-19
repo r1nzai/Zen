@@ -62,6 +62,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.locale
+import dev.rinzai.zen.fold
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.AnchoredPopup
 import dev.rinzai.zen.Chevron
@@ -163,8 +165,8 @@ fun <T> Combobox(
     onValueChange: (String) -> Unit,
     itemText: (T) -> String = { it.toString() },
     itemKey: (T) -> String = itemText,
-    /** Whether an item matches the search (default: its text contains it, any case). */
-    filter: (T, String) -> Boolean = { item, query -> itemText(item).contains(query, ignoreCase = true) },
+    /** Whether an item matches the search (default: its text contains it, whatever the case and accents, by the locale's rules). */
+    filter: (T, String) -> Boolean = containsSearch(itemText),
     /** Chosen items that aren't in `items` (e.g. just created), so the field can still show them. */
     selectedItems: List<T> = emptyList(),
     content: @Composable () -> Unit,
@@ -181,13 +183,20 @@ fun <T> Combobox(
     onValueChange: (List<String>) -> Unit,
     itemText: (T) -> String = { it.toString() },
     itemKey: (T) -> String = itemText,
-    filter: (T, String) -> Boolean = { item, query -> itemText(item).contains(query, ignoreCase = true) },
+    filter: (T, String) -> Boolean = containsSearch(itemText),
     selectedItems: List<T> = emptyList(),
     content: @Composable () -> Unit,
 ) {
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
     ComboboxRoot(items, value, true, { key -> change(if (key in current) current - key else current + key) }, itemText, itemKey, filter, selectedItems, content)
+}
+
+/** Whether an item's text contains the search, whatever the case and accents, by the locale's rules. */
+@Composable
+private fun <T> containsSearch(itemText: (T) -> String): (T, String) -> Boolean {
+    val locale = locale()
+    return { item, query -> fold(query, locale) in fold(itemText(item), locale) }
 }
 
 @Composable
