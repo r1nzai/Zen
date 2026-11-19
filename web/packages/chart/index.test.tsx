@@ -205,6 +205,18 @@ describe('DonutChart', () => {
         expect(screen.getByText('Total')).toBeInTheDocument();
     });
 
+    it('writes shares in the LocaleProvider’s locale', () => {
+        render(
+            <LocaleProvider locale="ar-EG">
+                <DonutChart items={ITEMS} label="Spending" />
+            </LocaleProvider>,
+        );
+        const percent = new Intl.NumberFormat('ar-EG', { style: 'percent' });
+        expect(screen.getByRole('listitem', { name: /Home/ })).toHaveAccessibleName(
+            `Home: 60 (${percent.format(0.6)})`,
+        );
+    });
+
     it('one part is a whole ring, with no notch where its ends would meet', () => {
         render(<DonutChart items={[{ key: 'emi', label: 'EMI', value: 32748 }]} label="Planned" />);
         const ring = screen.getByRole('listitem', { name: /EMI/ });
