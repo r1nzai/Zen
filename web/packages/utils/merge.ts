@@ -147,7 +147,10 @@ const TYPES = {
     },
     position: (v: string) => {
         const parts = split(v, ' ').filter(notVar);
-        return parts.length > 0 && parts.every((p) => /^(center|top|right|bottom|left)$/.test(p) || isLength(p) || isPercentage(p));
+        return (
+            parts.length > 0 &&
+            parts.every((p) => /^(center|top|right|bottom|left)$/.test(p) || isLength(p) || isPercentage(p))
+        );
     },
     'bg-size': (v: string) => {
         let sizes = 0;
@@ -162,7 +165,8 @@ const TYPES = {
         }
         return sizes > 0;
     },
-    'line-width': (v: string) => split(v, ' ').every((p) => isLength(p) || isNumber(p) || /^(thin|medium|thick)$/.test(p)),
+    'line-width': (v: string) =>
+        split(v, ' ').every((p) => isLength(p) || isNumber(p) || /^(thin|medium|thick)$/.test(p)),
     'family-name': (v: string) => {
         const names = split(v, ',');
         return !names.some((n) => /^\d/.test(n)) && names.some(notVar);
@@ -359,7 +363,8 @@ const PREFIXES: Record<string, Resolve> = {
     'text-shadow': shadowOrColor('text-shadow', /^(2xs|xs|sm|md|lg|none)$/),
     font: (v) => {
         const type = typeOf(v, ['number', 'generic-name', 'family-name']);
-        if (type !== undefined) return type === 'generic-name' || type === 'family-name' ? 'font-family' : 'font-weight';
+        if (type !== undefined)
+            return type === 'generic-name' || type === 'family-name' ? 'font-family' : 'font-weight';
         return /^(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/.test(v)
             ? 'font-weight'
             : 'font-family';
@@ -409,7 +414,12 @@ const PREFIXES: Record<string, Resolve> = {
     'translate-z': 'translate-z',
     origin: 'transform-origin',
     fill: 'fill',
-    stroke: widthOrColor('stroke-w', 'stroke-color', ['color', 'number', 'length', 'percentage'], ['number', 'length', 'percentage']),
+    stroke: widthOrColor(
+        'stroke-w',
+        'stroke-color',
+        ['color', 'number', 'length', 'percentage'],
+        ['number', 'length', 'percentage'],
+    ),
     aspect: 'aspect',
     object: (v) => (['contain', 'cover', 'fill', 'none', 'scale-down'].includes(v) ? 'object-fit' : 'object-position'),
     blur: 'blur',
