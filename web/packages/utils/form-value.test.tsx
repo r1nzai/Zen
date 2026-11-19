@@ -96,4 +96,15 @@ describe('custom controls in a form', () => {
         expect(screen.getByText('food')).toBeInTheDocument();
         expect([...data().keys()]).toEqual([]);
     });
+
+    it("don't look disabled: what they add to the form is never :disabled, named or not", () => {
+        const { container } = render(
+            <form>
+                <NumberField aria-label="Count" defaultValue={5} />
+                <NumberField aria-label="Total" name="total" defaultValue={5} />
+            </form>,
+        );
+        expect(container.querySelectorAll(':disabled')).toHaveLength(0);
+        expect(container.querySelectorAll('.zen__input-group:has(:disabled)')).toHaveLength(0);
+    });
 });
