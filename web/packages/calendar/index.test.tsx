@@ -57,6 +57,26 @@ describe('Calendar', () => {
         expect(document.activeElement).toBe(day('Saturday, October 4, 2025'));
     });
 
+    it('leaves keys held with Alt, Ctrl or Meta to the browser (Alt+Left is Back); Shift+Page Up is a year', () => {
+        render(<Calendar defaultValue="2026-10-06" locale="en-US" />);
+        const chosen = day('Tuesday, October 6, 2026');
+        chosen.focus();
+        for (const [key, modifier] of [
+            ['ArrowLeft', 'altKey'],
+            ['ArrowRight', 'metaKey'],
+            ['PageUp', 'ctrlKey'],
+            ['Home', 'ctrlKey'],
+            ['ArrowDown', 'altKey'],
+        ]) {
+            const press = new KeyboardEvent('keydown', { key, [modifier]: true, bubbles: true, cancelable: true });
+            chosen.dispatchEvent(press);
+            expect(press.defaultPrevented).toBe(false);
+            expect(document.activeElement).toBe(chosen);
+        }
+        expect(fireEvent.keyDown(chosen, { key: 'PageUp', shiftKey: true })).toBe(false);
+        expect(document.activeElement).toBe(day('Monday, October 6, 2025'));
+    });
+
     it('a day clicked outside the month keeps the tab stop, and the arrows step from it', () => {
         const onChange = vi.fn();
         render(<Calendar locale="en-US" defaultMonth="2026-11" onValueChange={onChange} />);
