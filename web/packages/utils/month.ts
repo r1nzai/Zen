@@ -1,3 +1,5 @@
+import { dayIndex } from './date';
+
 /** Calendar month as "YYYY-MM". Compares correctly as a string. */
 export type Month = string;
 
@@ -40,9 +42,8 @@ export function currentMonth(now: Date = new Date()): Month {
 
 /** "Sep 2026" (or the locale's equivalent); "September 2026" with style "long". */
 export function formatMonth(month: Month, locale: string, style: 'short' | 'long' = 'short'): string {
-    const [y, m] = month.split('-').map(Number);
     return new Intl.DateTimeFormat(locale, { month: style, year: 'numeric', timeZone: 'UTC' }).format(
-        Date.UTC(y, m - 1, 1),
+        dayIndex(`${month}-01`) * 86400000,
     );
 }
 
