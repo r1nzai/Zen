@@ -10,9 +10,9 @@ const ease = (t: number) => 1 - (1 - t) ** 3;
 /**
  * A number that counts smoothly to each new value (and up from zero when it
  * first appears). Rounds to whole numbers while moving, so money in minor
- * units never shows fractions. With `roll`, each digit rolls to its new one
- * instead, like an odometer: easier to read when a total changes. Instant
- * with reduced motion.
+ * units never shows fractions, and lands on the value itself. With `roll`,
+ * each digit rolls to its new one instead, like an odometer: easier to read
+ * when a total changes. Instant with reduced motion.
  */
 export default function AnimatedNumber({
     value,
@@ -43,7 +43,7 @@ export default function AnimatedNumber({
         const start = performance.now();
         let frame = requestAnimationFrame(function tick(now) {
             const t = Math.min(1, (now - start) / duration);
-            const v = Math.round(from + (value - from) * ease(t));
+            const v = t < 1 ? Math.round(from + (value - from) * ease(t)) : value;
             current.current = v;
             setShown(v);
             if (t < 1) frame = requestAnimationFrame(tick);
@@ -112,7 +112,7 @@ export function AnimatedMoney({
 
 export interface AnimatedNumberProps {
     value: number;
-    /** Turns the (whole) number into text, e.g. with Intl.NumberFormat. */
+    /** Turns the number (whole while it counts, then the value) into text, e.g. with Intl.NumberFormat. */
     format?: (value: number) => string;
     /** Milliseconds per change. */
     duration?: number;

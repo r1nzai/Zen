@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import LocaleProvider from '@zen/locale-provider';
 
 import Chart, {
     AllocationBar,
@@ -53,6 +54,18 @@ describe('Chart', () => {
         const rows = within(table).getAllByRole('row');
         expect(rows[0]).toHaveTextContent('monthIncomeSpending');
         expect(rows[4]).toHaveTextContent('Apr14070');
+    });
+
+    it('writes its numbers in the LocaleProvider’s locale by default', () => {
+        render(
+            <LocaleProvider locale="de-DE">
+                <Chart data={[{ month: 'Jan', spend: 1_500_000 }]} x="month" label="Spend">
+                    <ChartLine dataKey="spend" label="Spend" />
+                </Chart>
+            </LocaleProvider>,
+        );
+        const rows = within(screen.getByRole('table', { name: 'Spend' })).getAllByRole('row');
+        expect(rows[1]).toHaveTextContent('Jan1,5 Mio.');
     });
 
     it('a legend for two or more series (keyed by mark), none for one', () => {
@@ -278,6 +291,18 @@ describe('AllocationBar', () => {
         const parts = container.querySelectorAll<HTMLElement>('[role=img] > span');
         expect([...parts].map((p) => p.style.flexGrow)).toEqual(['300', '100']);
         expect(screen.getByText('Gifts')).toBeInTheDocument();
+    });
+
+    it('writes shares in the LocaleProvider’s locale', () => {
+        render(
+            <LocaleProvider locale="ar-EG">
+                <AllocationBar label="Income" items={items} />
+            </LocaleProvider>,
+        );
+        const percent = new Intl.NumberFormat('ar-EG', { style: 'percent' });
+        expect(screen.getByRole('img')).toHaveAccessibleName(
+            `Income. Bills: 300, ${percent.format(0.75)}; Savings: 100, ${percent.format(0.25)}`,
+        );
     });
 
     it('picks out the part pointed at, in the bar or the legend', () => {

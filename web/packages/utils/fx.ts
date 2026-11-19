@@ -33,11 +33,15 @@ export function rateBetween(table: RateTable, from: string, to: string): number 
 
 /**
  * Converts minor units between currencies (with different decimal places,
- * e.g. JPY has none). Rounded once, to the nearest minor unit of `to`.
+ * e.g. JPY has none). Rounded once, to the nearest minor unit of `to`
+ * (halves away from zero, so a refund mirrors its charge).
  */
 export function convertMinor(amount: Money, rate: number, from: string, to: string): Money {
     const shift = minorDigits(to) - minorDigits(from);
-    return Math.round(amount * rate * 10 ** shift);
+    const exact = amount * rate * 10 ** shift;
+    const minor = Math.round(Math.abs(exact));
+    // 0 - minor: a refund too small to convert is 0, not -0 ("-$0.00").
+    return exact < 0 ? 0 - minor : minor;
 }
 
 /** Whether a value (e.g. a fetched response) is a well-formed RateTable. */

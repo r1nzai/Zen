@@ -28,6 +28,13 @@ describe('convertMinor', () => {
         // €10.00 → whole yen.
         expect(convertMinor(1000, 179.7, 'EUR', 'JPY')).toBe(1797);
     });
+
+    it('rounds halves away from zero, so a refund mirrors its charge', () => {
+        expect(convertMinor(250, 0.01, 'USD', 'USD')).toBe(3);
+        expect(convertMinor(-250, 0.01, 'USD', 'USD')).toBe(-3);
+        // Too small to convert is zero, not minus zero ("-$0.00").
+        expect(convertMinor(-30, 0.01, 'USD', 'USD')).toBe(0);
+    });
 });
 
 describe('isRateTable', () => {

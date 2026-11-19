@@ -42,8 +42,9 @@ import dev.rinzai.zen.transition
 import kotlin.math.roundToInt
 
 /**
- * Circular progress, 0–1 (clamped), with optional content in the middle; `label` names it, e.g.
- * "Savings goal". Reaching 1 while shown sends out a ring of glow, once.
+ * Circular progress, 0–1 (clamped; NaN, as in 0 of 0, is empty), with optional content in the
+ * middle; `label` names it, e.g. "Savings goal". Reaching 1 while shown sends out a ring of glow,
+ * once.
  */
 @Composable
 fun ProgressRing(
@@ -55,7 +56,7 @@ fun ProgressRing(
     content: (@Composable () -> Unit)? = null,
 ) {
     val t = Zen.tokens
-    val v = value.coerceIn(0f, 1f)
+    val v = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
     val shown by animateFloatAsState(v, transition(700, Ease.Out))
     var bursts by remember { mutableIntStateOf(0) }
     val last = remember { floatArrayOf(v) }
