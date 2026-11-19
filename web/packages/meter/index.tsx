@@ -31,7 +31,7 @@ export default function Meter({
             aria-labelledby={label ? labelId : rest['aria-labelledby']}
             aria-valuemin={0}
             aria-valuemax={max}
-            aria-valuenow={Math.min(value, max)}
+            aria-valuenow={Math.min(Math.max(value, 0), max)}
             aria-valuetext={valueText}
             className={cx('zen__meter grid grid-cols-2 gap-y-1.5', className)}
         >

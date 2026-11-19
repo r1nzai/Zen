@@ -16,7 +16,7 @@ export default function ProgressRing({
 }: ProgressRingProps) {
     const r = (size - stroke) / 2;
     const c = 2 * Math.PI * r;
-    const v = Math.min(Math.max(value, 0), 1);
+    const v = Number.isNaN(value) ? 0 : Math.min(Math.max(value, 0), 1);
     const [prev, setPrev] = useState(v);
     const [bursts, setBursts] = useState(0);
     if (v !== prev) {
@@ -71,7 +71,7 @@ export default function ProgressRing({
 
 /** Other props (data-*, an id) go on the progressbar. */
 export interface ProgressRingProps extends ComponentProps<'div'> {
-    /** Progress from 0 to 1; values outside are clamped. */
+    /** Progress from 0 to 1; values outside are clamped, and NaN (0 of 0) is empty. */
     value: number;
     size?: number;
     stroke?: number;

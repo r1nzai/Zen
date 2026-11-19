@@ -76,7 +76,7 @@ fun Meter(
     val pill = RoundedCornerShape(50)
     Column(
         modifier.semantics(mergeDescendants = true) {
-            progressBarRangeInfo = ProgressBarRangeInfo(minOf(value, max).toFloat(), 0f..max.toFloat())
+            progressBarRangeInfo = ProgressBarRangeInfo(minOf(maxOf(value, 0.0), max).toFloat(), 0f..max.toFloat())
             if (valueText != null) stateDescription = valueText
         },
         verticalArrangement = Arrangement.spacedBy(6.dp),
