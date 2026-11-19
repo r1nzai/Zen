@@ -682,6 +682,56 @@ test('navigation menu: hover opens a panel under its label, which moves on to th
     await expect(plan).toBeFocused();
 });
 
+test('range slider: thumbs that have met are dragged apart the way the drag goes', async ({ page }) => {
+    errors = await open(page, '/components/range-slider/');
+    const low = page.getByRole('slider', { name: 'Minimum' });
+    const high = page.getByRole('slider', { name: 'Maximum' });
+    const values = async () => [Number(await low.inputValue()), Number(await high.inputValue())];
+    const box = (await low.boundingBox())!;
+    const y = box.y + box.height / 2;
+    // From the met thumbs' centre (their value's share of the track) by `dx` pixels.
+    const drag = async (dx: number) => {
+        const x = box.x + 10 + ((box.width - 20) * Number(await low.inputValue())) / 1000;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y, { steps: 10 });
+        await page.mouse.up();
+    };
+    const meet = async () => {
+        await high.focus();
+        await page.keyboard.press('Home');
+        const [a, b] = await values();
+        expect(a).toBe(b);
+        return a;
+    };
+    // Met low on the track, where the high thumb is on top: left moves the low one, right the high one.
+    let at = await meet();
+    expect(at).toBe(50);
+    await drag(-40);
+    let [a, b] = await values();
+    expect([a < at, b]).toEqual([true, at]);
+    await expect(low).toBeFocused();
+    at = await meet();
+    await drag(40);
+    [a, b] = await values();
+    expect([a, b > at]).toEqual([at, true]);
+    // Met high on it, where the low one is on top: the same.
+    await page.keyboard.press('End');
+    await low.focus();
+    await page.keyboard.press('End');
+    await drag(-40);
+    at = await meet();
+    expect(at).toBeGreaterThan(500);
+    await drag(40);
+    [a, b] = await values();
+    expect([a, b > at]).toEqual([at, true]);
+    await expect(high).toBeFocused();
+    at = await meet();
+    await drag(-40);
+    [a, b] = await values();
+    expect([a < at, b]).toEqual([true, at]);
+});
+
 test('code input: a code pasted with a separator fills every box, and is checked', async ({ page }) => {
     errors = await open(page, '/components/code-input/');
     const input = page.getByRole('textbox', { name: 'Sign-in code' });
