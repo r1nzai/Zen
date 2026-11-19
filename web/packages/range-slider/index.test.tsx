@@ -110,7 +110,12 @@ describe('RangeSlider', () => {
         const onValueChange = vi.fn();
         const onValueCommit = vi.fn();
         render(
-            <RangeSlider label="Amount" defaultValue={[30, 30]} onValueChange={onValueChange} onValueCommit={onValueCommit} />,
+            <RangeSlider
+                label="Amount"
+                defaultValue={[30, 30]}
+                onValueChange={onValueChange}
+                onValueCommit={onValueCommit}
+            />,
         );
         // Whichever thumb the press lands on, left moves the low one…
         for (const pressed of ['Minimum', 'Maximum']) {
