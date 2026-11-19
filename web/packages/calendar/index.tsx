@@ -74,9 +74,17 @@ export default function Calendar(props: CalendarProps) {
     const lastView = addMonths(view, months - 1);
     const shown = (d: DateString) => d.slice(0, 7) >= view && d.slice(0, 7) <= lastView;
     const blocked = (d: DateString) => (!!min && d < min) || (!!max && d > max) || !!isDisabled?.(d);
+    // The first day of a month's six weeks.
+    const gridStart = (month: Month) => {
+        const first = `${month}-01`;
+        return addDays(first, -((dayOfWeek(first) - weekStartsOn + 7) % 7));
+    };
+    // One month shows the days either side of it too.
+    const inSight = (d: DateString) =>
+        shown(d) || (months === 1 && d >= gridStart(view) && d <= addDays(gridStart(view), 41));
 
     // The tab stop follows the view: after the arrows change month, it's on a day in sight.
-    const tabStop = shown(active) ? active : addMonthsToDate(active, monthsBetween(active.slice(0, 7), view));
+    const tabStop = inSight(active) ? active : addMonthsToDate(active, monthsBetween(active.slice(0, 7), view));
 
     // Focus follows the keyboard (and lands on the tab stop when opened with autoFocus).
     useEffect(() => {
@@ -216,7 +224,7 @@ export default function Calendar(props: CalendarProps) {
                     const month = addMonths(view, k);
                     const first = `${month}-01`;
                     const last = `${month}-${daysInMonth(month)}`;
-                    const start = addDays(first, -((dayOfWeek(first) - weekStartsOn + 7) % 7));
+                    const start = gridStart(month);
                     return (
                         <table
                             key={month}
