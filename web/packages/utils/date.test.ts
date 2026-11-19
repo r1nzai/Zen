@@ -86,7 +86,7 @@ describe('date helpers', () => {
 
     it('knows where weeks start without Intl week info, as CLDR does', () => {
         const names = new Intl.DisplayNames('en', { type: 'region' });
-        const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
         // ZZ is "Unknown Region".
         const regions = letters
             .flatMap((a) => letters.map((b) => a + b))

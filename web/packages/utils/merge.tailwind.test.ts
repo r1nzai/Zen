@@ -181,7 +181,7 @@ describe('mergeClasses against compiled Tailwind', () => {
                     const lost = [...classes.get(a)!].filter((p) => !covers.get(b)!.has(p));
                     if (!lost.length) continue;
                     // One example per kind of mistake.
-                    const kind = `${[...classes.get(a)!].sort()} -> ${[...classes.get(b)!].sort()}`;
+                    const kind = `${[...classes.get(a)!].sort().join()} -> ${[...classes.get(b)!].sort().join()}`;
                     if (!wrong.has(kind)) wrong.set(kind, `"${a} ${b}" drops ${a}, losing ${lost.join(', ')}`);
                 }
         }
