@@ -225,7 +225,8 @@ export function MenuContent({ align, offset, sheet, ref, className, style, child
     const onKeyDown = useMenuKeys();
     // In a menubar, the arrows across go to the menu beside this one, open at its first item.
     const nextInBar = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.defaultPrevented || isShortcut(e) || (e.target as Element).closest('[role="menu"]') !== e.currentTarget) return;
+        if (e.defaultPrevented || isShortcut(e) || (e.target as Element).closest('[role="menu"]') !== e.currentTarget)
+            return;
         const key = readingKey(e.key, e.currentTarget);
         if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
         const trigger = document.getElementById(triggerId);

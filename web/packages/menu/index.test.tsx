@@ -108,7 +108,7 @@ describe('Menu', () => {
             vi.restoreAllMocks();
         });
         const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
-        const type = (text: string) => [...text].map(press);
+        const type = (text: string) => text.split('').map(press);
         const List = ({ items }: { items: string[] }) => (
             <Menu>
                 <MenuTrigger>Pick</MenuTrigger>

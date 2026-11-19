@@ -32,10 +32,11 @@ export function useTypeahead(
  * may stay on the current label. Case and accents don't count.
  */
 function find(text: string, labels: readonly string[], current: number, locale: string): number {
-    const chars = [...fold(text, locale)];
-    if (!chars.length) return current;
-    const again = chars.every((c) => c === chars[0]);
-    const prefix = again ? chars[0] : chars.join('');
+    const typed = fold(text, locale);
+    if (!typed) return current;
+    const first = String.fromCodePoint(typed.codePointAt(0)!);
+    const again = typed.replaceAll(first, '') === '';
+    const prefix = again ? first : typed;
     const start = again ? current + 1 : Math.max(current, 0);
     for (let n = 0; n < labels.length; n++) {
         const i = (start + n) % labels.length;

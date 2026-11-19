@@ -86,8 +86,9 @@ describe('Select', () => {
         afterEach(() => {
             vi.restoreAllMocks();
         });
-        const active = () => document.getElementById(listbox().getAttribute('aria-activedescendant') ?? '')?.textContent;
-        const type = (text: string) => [...text].forEach((key) => fireEvent.keyDown(listbox(), { key }));
+        const active = () =>
+            document.getElementById(listbox().getAttribute('aria-activedescendant') ?? '')?.textContent;
+        const type = (text: string) => text.split('').forEach((key) => fireEvent.keyDown(listbox(), { key }));
 
         it('the same letter again moves on to the next option starting with it, round to the first', () => {
             render(

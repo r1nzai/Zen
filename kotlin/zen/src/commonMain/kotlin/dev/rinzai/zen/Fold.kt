@@ -1,7 +1,7 @@
 package dev.rinzai.zen
 
 // Only the accents Latin, Greek and Cyrillic letters take: other scripts' marks (Devanagari's vowel signs) spell the word.
-private val Accents = Regex("[̀-ͯ]")
+private val Accents = Regex("[\u0300-\u036f]")
 
 /**
  * `text` as a search compares it: lower case by `locale`'s rules, accents dropped. So "istanbul"

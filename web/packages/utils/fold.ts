@@ -4,5 +4,8 @@
  */
 export function fold(text: string, locale: string): string {
     // Only the accents Latin, Greek and Cyrillic letters take: other scripts' marks (Devanagari's vowel signs) spell the word.
-    return text.toLocaleLowerCase(locale).normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return text
+        .toLocaleLowerCase(locale)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
 }
