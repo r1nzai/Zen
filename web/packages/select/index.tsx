@@ -1,4 +1,4 @@
-import { useMessages } from '@zen/locale-provider';
+import { useLocale, useMessages } from '@zen/locale-provider';
 import { useFieldProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
@@ -67,7 +67,7 @@ export default function Select<V extends string>({
     const triggerId = id ?? generatedId;
     const field = useFieldProps({ ...rest, id });
     const [active, setActive] = useState<string | null>(null);
-    const typeahead = useTypeahead();
+    const typeahead = useTypeahead(useLocale());
     // Labels of items rendered inside your own components (read once they mount).
     const [registered, setRegistered] = useState<ReadonlyMap<string, string>>(new Map());
 
@@ -124,6 +124,17 @@ export default function Select<V extends string>({
     };
 
     const onListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        const choices = items().filter((o) => !o.disabled);
+        const to = typeahead(
+            e,
+            choices.map((o) => o.label),
+            choices.findIndex((o) => o.value === active),
+        );
+        if (to !== null) {
+            e.preventDefault();
+            if (choices[to]) setActive(choices[to].value);
+            return;
+        }
         const keys: Record<string, () => void> = {
             ArrowDown: () => setActive((a) => move(a, 1)),
             ArrowUp: () => setActive((a) => move(a, -1)),
@@ -133,16 +144,9 @@ export default function Select<V extends string>({
             ' ': () => active !== null && choose(active),
             Tab: () => popup.setOpen(false),
         };
-        if (keys[e.key]) {
-            if (e.key !== 'Tab') e.preventDefault();
-            keys[e.key]();
-            return;
-        }
-        const text = typeahead(e);
-        if (text) {
-            const match = items().find((o) => !o.disabled && o.label.toLowerCase().startsWith(text));
-            if (match) setActive(match.value);
-        }
+        if (!keys[e.key]) return;
+        if (e.key !== 'Tab') e.preventDefault();
+        keys[e.key]();
     };
 
     const optionId = (v: string) => `${popup.id}-option-${v}`;

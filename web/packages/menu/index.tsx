@@ -1,4 +1,4 @@
-import { useMessages } from '@zen/locale-provider';
+import { useLocale, useMessages } from '@zen/locale-provider';
 import CheckMicro from '@zen/icons/micro/check';
 import ChevronRightMicro from '@zen/icons/micro/chevron-right';
 import { cx } from '@zen/utils/cx';
@@ -392,17 +392,22 @@ function itemsOf(menu: HTMLElement) {
 
 /** Arrow keys, Home, End and typing move between a menu's own items; a submenu's keys are its own. */
 function useMenuKeys() {
-    const typeahead = useTypeahead();
+    const typeahead = useTypeahead(useLocale());
     return (e: KeyboardEvent<HTMLDivElement>) => {
         const menu = e.currentTarget;
         if ((e.target as Element).closest('[role="menu"]') !== menu) return;
         const items = itemsOf(menu);
         const i = items.indexOf(document.activeElement as HTMLElement);
         const last = items.length - 1;
-        // Type to jump to the first item whose label starts with what's typed.
-        const text = typeahead(e);
-        if (text) {
-            items.find((item) => item.textContent?.trim().toLowerCase().startsWith(text))?.focus();
+        const to = typeahead(
+            e,
+            items.map((item) => item.textContent ?? ''),
+            i,
+        );
+        if (to !== null) {
+            // A space while typing is part of the search, not a press of the item.
+            e.preventDefault();
+            items[to]?.focus();
             return;
         }
         // Nothing focused yet (just opened): Down starts at the top, Up at the bottom.

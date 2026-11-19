@@ -1,22 +1,45 @@
 import { useRef } from 'react';
 
+import { fold } from './fold';
+import { isShortcut } from './keys';
+
 /**
- * Type to jump, as in a native list: keys typed quickly in a row search
- * together. Returns what's been typed so far (lower case) when the key is a
- * letter or digit, else null; match it against the start of each item's label.
+ * Type to jump, as in a native list: keys typed within 700ms of each other search together. Give
+ * each key the items' labels and the index of the one you're on (-1 for none). Returns the index
+ * to move to (the current one when nothing matches), or null when the key isn't typing, so it's
+ * yours. Space is typing only while a search goes on.
  */
-export function useTypeahead(): (e: {
-    key: string;
-    ctrlKey: boolean;
-    metaKey: boolean;
-    altKey: boolean;
-}) => string | null {
+export function useTypeahead(
+    locale: string,
+): (
+    e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean },
+    labels: readonly string[],
+    current: number,
+) => number | null {
     const typed = useRef({ text: '', at: 0 });
-    return (e) => {
-        if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return null;
+    return (e, labels, current) => {
         const now = Date.now();
-        const text = (now - typed.current.at < 700 ? typed.current.text : '') + e.key.toLowerCase();
+        const going = typed.current.text !== '' && now - typed.current.at < 700;
+        if (e.key.length !== 1 || isShortcut(e) || (e.key === ' ' && !going)) return null;
+        const text = (going ? typed.current.text : '') + e.key;
         typed.current = { text, at: now };
-        return text;
+        return find(text, labels, current, locale);
     };
+}
+
+/**
+ * A letter, or the same one again, moves on to the next label starting with it; more letters
+ * may stay on the current label. Case and accents don't count.
+ */
+function find(text: string, labels: readonly string[], current: number, locale: string): number {
+    const chars = [...fold(text, locale)];
+    if (!chars.length) return current;
+    const again = chars.every((c) => c === chars[0]);
+    const prefix = again ? chars[0] : chars.join('');
+    const start = again ? current + 1 : Math.max(current, 0);
+    for (let n = 0; n < labels.length; n++) {
+        const i = (start + n) % labels.length;
+        if (fold(labels[i].trimStart(), locale).startsWith(prefix)) return i;
+    }
+    return current;
 }

@@ -67,6 +67,7 @@ import dev.rinzai.zen.ProvideText
 import dev.rinzai.zen.Text
 import dev.rinzai.zen.TextStyles
 import dev.rinzai.zen.Typeahead
+import dev.rinzai.zen.locale
 import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.control
@@ -141,6 +142,7 @@ fun Select(
     val listFocus = remember { FocusRequester() }
     var inside by remember { mutableStateOf(false) }
     val typeahead = remember { Typeahead() }
+    val locale = locale()
 
     // Open, it starts on the chosen option or the first that can be chosen, and takes focus so the
     // keys work; shut from inside, focus goes back to the trigger.
@@ -205,6 +207,11 @@ fun Select(
                     .focusable()
                     .onKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                        val choices = select.ordered().filter { it.value.enabled }
+                        typeahead.find(e, choices.map { it.value.label }, choices.indexOfFirst { it.key == select.active }, locale)?.let { to ->
+                            choices.getOrNull(to)?.let { select.active = it.key }
+                            return@onKeyEvent true
+                        }
                         when (e.key) {
                             Key.DirectionDown -> select.active = select.move(select.active, 1)
                             Key.DirectionUp -> select.active = select.move(select.active, -1)
@@ -217,12 +224,7 @@ fun Select(
                                 popup.hide()
                                 return@onKeyEvent false
                             }
-                            else -> {
-                                val typed = typeahead.typed(e) ?: return@onKeyEvent false
-                                select.ordered()
-                                    .firstOrNull { it.value.enabled && it.value.label.lowercase().startsWith(typed) }
-                                    ?.let { select.active = it.key }
-                            }
+                            else -> return@onKeyEvent false
                         }
                         true
                     },

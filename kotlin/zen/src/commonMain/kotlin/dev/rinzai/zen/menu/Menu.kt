@@ -104,6 +104,7 @@ import dev.rinzai.zen.PopupState
 import dev.rinzai.zen.Portal
 import dev.rinzai.zen.ProvideText
 import dev.rinzai.zen.Typeahead
+import dev.rinzai.zen.locale
 import dev.rinzai.zen.SheetSide
 import dev.rinzai.zen.SheetSwipe
 import dev.rinzai.zen.Shadow
@@ -221,8 +222,17 @@ private val LocalClose = compositionLocalOf<() -> Unit> { {} }
 private val LocalItems = compositionLocalOf<Items?> { null }
 private val LocalSheet = compositionLocalOf { false }
 
-/** Arrow keys, Home and End move through the items (round from end to end); typing jumps to one. */
-private fun Modifier.menuKeys(items: Items, menu: MenuState? = null, rtl: Boolean = false): Modifier = onKeyEvent { e ->
+/**
+ * Arrow keys, Home and End move through the items (round from end to end); typing jumps to one,
+ * ahead of the items, so a space while typing is part of the search, not a press of the item.
+ */
+private fun Modifier.menuKeys(items: Items, locale: String, menu: MenuState? = null, rtl: Boolean = false): Modifier = onPreviewKeyEvent { e ->
+    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    val list = items.ordered()
+    val to = items.typeahead.find(e, list.map { it.label }, list.indexOf(items.focused), locale) ?: return@onPreviewKeyEvent false
+    list.getOrNull(to)?.focus?.requestFocus()
+    true
+}.onKeyEvent { e ->
     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
     // In a menubar, the arrows across go to the menu beside this one.
     val bar = menu?.bar
@@ -233,10 +243,6 @@ private fun Modifier.menuKeys(items: Items, menu: MenuState? = null, rtl: Boolea
     val list = items.ordered()
     if (list.isEmpty()) return@onKeyEvent false
     val i = list.indexOf(items.focused)
-    items.typeahead.typed(e)?.let { typed ->
-        list.firstOrNull { it.label.trim().lowercase().startsWith(typed) }?.focus?.requestFocus()
-        return@onKeyEvent true
-    }
     val next = when (e.key) {
         Key.DirectionDown -> i + 1
         Key.DirectionUp -> if (i == -1) list.size - 1 else i - 1
@@ -277,6 +283,7 @@ fun MenuContent(
     val align = align ?: if (point != null || bar != null) PopupAlign.Start else PopupAlign.End
     val offset = offset ?: if (point != null) 2.dp else 6.dp
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val locale = locale()
     val page = LocalPage.current
     val items = remember { Items() }
     items.bounds = { menu.popup.bounds }
@@ -310,7 +317,7 @@ fun MenuContent(
                         .onFocusChanged { inside = it.hasFocus }
                         .activeElement()
                         .focusable()
-                        .menuKeys(items, menu, rtl)
+                        .menuKeys(items, locale, menu, rtl)
                         .semantics {
                             paneTitle = label ?: ""
                             if (label != null) contentDescription = label
@@ -790,6 +797,7 @@ fun MenuSubContent(
     val focus = remember { FocusRequester() }
     var inside by remember { mutableStateOf(false) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val locale = locale()
     val over = sheet && sub.popup.open
     DisposableEffect(parent, over) {
         if (over && parent != null) parent.covered++
@@ -819,7 +827,7 @@ fun MenuSubContent(
                         val backKey = if (rtl) Key.DirectionRight else Key.DirectionLeft
                         if (e.type == KeyEventType.KeyDown && e.key == backKey) { back(); true } else false
                     }
-                    .menuKeys(items)
+                    .menuKeys(items, locale)
                     .pointerInput(sub) {
                         awaitPointerEventScope {
                             while (true) {
