@@ -105,6 +105,7 @@ import dev.rinzai.zen.Portal
 import dev.rinzai.zen.ProvideText
 import dev.rinzai.zen.Typeahead
 import dev.rinzai.zen.locale
+import dev.rinzai.zen.isShortcut
 import dev.rinzai.zen.SheetSide
 import dev.rinzai.zen.SheetSwipe
 import dev.rinzai.zen.Shadow
@@ -236,7 +237,7 @@ private fun Modifier.menuKeys(items: Items, locale: String, menu: MenuState? = n
     if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
     // In a menubar, the arrows across go to the menu beside this one.
     val bar = menu?.bar
-    if (bar != null && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) {
+    if (bar != null && !e.isShortcut && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) {
         bar.step(menu, if ((e.key == Key.DirectionRight) != rtl) 1 else -1)
         return@onKeyEvent true
     }
@@ -756,7 +757,7 @@ fun MenuSubTrigger(
         lit = sub.popup.open,
         keys = Modifier.onPreviewKeyEvent { e ->
             val forward = if (rtl) Key.DirectionLeft else Key.DirectionRight
-            if (e.type == KeyEventType.KeyDown && (e.key == forward || e.key == Key.Enter || e.key == Key.Spacebar || e.key == Key.NumPadEnter)) {
+            if (e.type == KeyEventType.KeyDown && ((e.key == forward && !e.isShortcut) || e.key == Key.Enter || e.key == Key.Spacebar || e.key == Key.NumPadEnter)) {
                 show(true)
                 true
             } else false
@@ -825,7 +826,7 @@ fun MenuSubContent(
                     .focusable()
                     .onKeyEvent { e ->
                         val backKey = if (rtl) Key.DirectionRight else Key.DirectionLeft
-                        if (e.type == KeyEventType.KeyDown && e.key == backKey) { back(); true } else false
+                        if (e.type == KeyEventType.KeyDown && e.key == backKey && !e.isShortcut) { back(); true } else false
                     }
                     .menuKeys(items, locale)
                     .pointerInput(sub) {

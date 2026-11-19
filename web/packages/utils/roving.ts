@@ -1,6 +1,7 @@
 import { KeyboardEvent, RefObject, useEffect, useLayoutEffect } from 'react';
 
 import { readingKey } from './direction';
+import { isShortcut } from './keys';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -13,14 +14,15 @@ export function rovingItems(root: HTMLElement, selector: string): HTMLElement[] 
 
 /**
  * Moves focus between a row's items with the arrow keys (in reading order;
- * ↑↓ for a column), Home and End, wrapping. Returns whether it took the key.
+ * ↑↓ for a column), Home and End, wrapping; with Alt, Ctrl or ⌘ held they're the browser's, as
+ * in a radio group. Returns whether it took the key.
  */
 export function moveFocus(
     e: KeyboardEvent<HTMLElement>,
     selector: string,
     orientation: 'horizontal' | 'vertical' = 'horizontal',
 ): boolean {
-    if (e.defaultPrevented) return false;
+    if (e.defaultPrevented || isShortcut(e)) return false;
     const items = rovingItems(e.currentTarget, selector);
     const i = items.indexOf(e.target as HTMLElement);
     if (i === -1) return false;

@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { useTypeahead } from '@zen/utils/typeahead';
 import { useGraphicsMode } from '@zen/utils/graphics';
 import { useMergedRefs } from '@zen/utils/refs';
+import { isShortcut } from '@zen/utils/keys';
 import { moveFocus, rovingItems, useRovingTabIndex } from '@zen/utils/roving';
 import { Slot } from '@zen/utils/slot';
 import { useSheetSwipe } from '@zen/utils/swipe';
@@ -224,7 +225,7 @@ export function MenuContent({ align, offset, sheet, ref, className, style, child
     const onKeyDown = useMenuKeys();
     // In a menubar, the arrows across go to the menu beside this one, open at its first item.
     const nextInBar = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.defaultPrevented || (e.target as Element).closest('[role="menu"]') !== e.currentTarget) return;
+        if (e.defaultPrevented || isShortcut(e) || (e.target as Element).closest('[role="menu"]') !== e.currentTarget) return;
         const key = readingKey(e.key, e.currentTarget);
         if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
         const trigger = document.getElementById(triggerId);
@@ -668,7 +669,7 @@ export function MenuSubTrigger({
             }}
             onKeyDown={(e) => {
                 onKeyDown?.(e);
-                if (e.defaultPrevented || readingKey(e.key, e.currentTarget) !== 'ArrowRight') return;
+                if (e.defaultPrevented || isShortcut(e) || readingKey(e.key, e.currentTarget) !== 'ArrowRight') return;
                 e.preventDefault();
                 sub.show(true);
             }}
@@ -732,6 +733,7 @@ export function MenuSubContent({
                 keys(e);
                 if (
                     (e.target as Element).closest('[role="menu"]') === e.currentTarget &&
+                    !isShortcut(e) &&
                     readingKey(e.key, e.currentTarget) === 'ArrowLeft'
                 ) {
                     e.preventDefault();

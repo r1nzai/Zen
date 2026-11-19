@@ -2,6 +2,7 @@ import { useMessages } from '@zen/locale-provider';
 import Slider, { SliderProps } from '@zen/slider';
 import { cx } from '@zen/utils/cx';
 import { formatDuration } from '@zen/utils/duration';
+import { isShortcut } from '@zen/utils/keys';
 import { KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 
 // Seconds an arrow key moves, as video players do.
@@ -69,7 +70,7 @@ export default function SeekBar({
 
     const keys = (e: KeyboardEvent<HTMLInputElement>) => {
         onKeyDown?.(e);
-        if (e.defaultPrevented) return;
+        if (e.defaultPrevented || isShortcut(e)) return;
         const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
         const by = { ArrowUp: 1, ArrowDown: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
         if (!by) return;

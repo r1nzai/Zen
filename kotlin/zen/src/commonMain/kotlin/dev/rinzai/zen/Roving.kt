@@ -124,5 +124,5 @@ internal fun Modifier.rovingItem(enabled: Boolean = true, preferred: Boolean = f
         .focusRequester(item.focus)
         .focusProperties { canFocus = roving.isStop(item) }
         .onFocusChanged { if (it.isFocused) roving.last = item }
-        .onKeyEvent { it.type == KeyEventType.KeyDown && roving.key(item, it.key) }
+        .onKeyEvent { it.type == KeyEventType.KeyDown && !it.isShortcut && roving.key(item, it.key) }
 }

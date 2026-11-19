@@ -46,6 +46,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.isShortcut
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.LocalTextStyle
 import dev.rinzai.zen.Shadow
@@ -110,7 +111,7 @@ fun SeekBar(
                 .height(20.dp)
                 .then(if (off) Modifier.alpha(0.5f) else Modifier)
                 .onPreviewKeyEvent { e ->
-                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (e.type != KeyEventType.KeyDown || e.isShortcut) return@onPreviewKeyEvent false
                     val by = when (e.key) {
                         Key.DirectionUp -> 1
                         Key.DirectionDown -> -1
