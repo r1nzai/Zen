@@ -79,8 +79,10 @@ describe('mergeClasses', () => {
     it('handles arbitrary values and properties', () => {
         expect(m('text-[0.65rem] text-xs')).toBe('text-xs');
         expect(m('text-[0.65rem] text-[oklch(var(--x)/0.5)]')).toBe('text-[0.65rem] text-[oklch(var(--x)/0.5)]');
-        // A type hint says what it is, whatever the value: a size, not a colour.
-        expect(m('text-sm text-[length:inherit] text-primary')).toBe('text-[length:inherit] text-primary');
+        // A type hint says what it is, whatever the value: a size, not a colour. It sets no
+        // line-height, so text-sm's stays.
+        expect(m('text-sm text-[length:inherit] text-primary')).toBe('text-sm text-[length:inherit] text-primary');
+        expect(m('text-[length:inherit] text-sm text-primary')).toBe('text-sm text-primary');
         expect(m('w-[28rem] w-[60rem]')).toBe('w-[60rem]');
         expect(m('[mask:none] [mask:url(x)] [color:red]')).toBe('[mask:url(x)] [color:red]');
         expect(m('group-hover:[background-image:none] group-hover:[background-image:x]')).toBe(
