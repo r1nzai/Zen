@@ -30,6 +30,9 @@ import dev.rinzai.zen.commandpalette.CommandItem
 import dev.rinzai.zen.commandpalette.CommandPalette
 import dev.rinzai.zen.menu.MenuContent
 import dev.rinzai.zen.menu.MenuItem
+import dev.rinzai.zen.menu.MenuSub
+import dev.rinzai.zen.menu.MenuSubContent
+import dev.rinzai.zen.menu.MenuSubTrigger
 import dev.rinzai.zen.menu.Menubar
 import dev.rinzai.zen.menu.MenubarTrigger
 import dev.rinzai.zen.menu.menuTrigger
@@ -290,6 +293,42 @@ class TypeaheadSearchKeysTest {
             mainClock.advanceTimeBy(400)
             onNodeWithText("New entry").assertIsFocused()
             onNodeWithText("Undo").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun submenuLeavesArrowsWithAltCtrlOrMetaAlone() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent {
+            ZenTheme {
+                val menu = rememberMenuState()
+                Button({ menu.toggle() }, Modifier.menuTrigger(menu)) { Text("Actions") }
+                MenuContent(menu) {
+                    MenuItem({}, label = "Edit") { Text("Edit") }
+                    MenuSub {
+                        MenuSubTrigger(label = "Share")
+                        MenuSubContent { MenuItem({}, label = "Email") { Text("Email") } }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        onNodeWithText("Actions").requestFocus()
+        onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        mainClock.advanceTimeBy(500)
+        onNodeWithText("Share").assertIsFocused()
+        for (modifier in listOf(Key.AltLeft, Key.CtrlLeft, Key.MetaLeft)) {
+            onRoot().performKeyInput { withKeyDown(modifier) { pressKey(Key.DirectionRight) } }
+            mainClock.advanceTimeBy(500)
+            onNodeWithText("Email").assertDoesNotExist()
+        }
+        onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        mainClock.advanceTimeBy(500)
+        onNodeWithText("Email").assertIsFocused()
+        for (modifier in listOf(Key.AltLeft, Key.CtrlLeft, Key.MetaLeft)) {
+            onRoot().performKeyInput { withKeyDown(modifier) { pressKey(Key.DirectionLeft) } }
+            mainClock.advanceTimeBy(500)
+            onNodeWithText("Email").assertIsFocused()
         }
     }
 

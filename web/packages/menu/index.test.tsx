@@ -353,6 +353,21 @@ describe('MenuSub', () => {
         expect(item('Share')).toHaveFocus();
     });
 
+    it('leaves the arrows with Alt, Ctrl or ⌘ to the browser (Back, Forward)', () => {
+        render(<Share />);
+        item('Share').focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(item('Share'), { key: 'ArrowRight', [modifier]: true })).toBe(true);
+            expect(item('Share')).toHaveAttribute('aria-expanded', 'false');
+        }
+        fireEvent.keyDown(item('Share'), { key: 'ArrowRight' });
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(item('Email'), { key: 'ArrowLeft', [modifier]: true })).toBe(true);
+            expect(item('Email')).toHaveFocus();
+        }
+        expect(item('Share')).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('opens on hover without taking focus, and closes once the pointer settles elsewhere in the menu', () => {
         vi.useFakeTimers();
         render(<Share />);
