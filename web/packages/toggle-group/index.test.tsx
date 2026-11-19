@@ -17,6 +17,17 @@ function Example(props: Partial<ToggleGroupProps>) {
 const item = (name: string) => screen.getByRole('button', { name });
 
 describe('ToggleGroup', () => {
+    it('leaves arrows with Alt, Ctrl or ⌘ to the browser', () => {
+        render(<Example />);
+        item('A').focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(item('A'), { key: 'ArrowRight', [modifier]: true })).toBe(true);
+            expect(item('A')).toHaveFocus();
+        }
+        fireEvent.keyDown(item('A'), { key: 'ArrowRight' });
+        expect(item('B')).toHaveFocus();
+    });
+
     it('is a named group of toggle buttons', () => {
         render(<Example defaultValue="b" />);
         expect(screen.getByRole('group', { name: 'Show' })).toBeInTheDocument();

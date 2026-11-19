@@ -1,4 +1,4 @@
-import { useMessages } from '@zen/locale-provider';
+import { useLocale, useMessages } from '@zen/locale-provider';
 import CheckMicro from '@zen/icons/micro/check';
 import ChevronRightMicro from '@zen/icons/micro/chevron-right';
 import { cx } from '@zen/utils/cx';
@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { useTypeahead } from '@zen/utils/typeahead';
 import { useGraphicsMode } from '@zen/utils/graphics';
 import { useMergedRefs } from '@zen/utils/refs';
+import { isShortcut } from '@zen/utils/keys';
 import { moveFocus, rovingItems, useRovingTabIndex } from '@zen/utils/roving';
 import { Slot } from '@zen/utils/slot';
 import { useSheetSwipe } from '@zen/utils/swipe';
@@ -224,7 +225,8 @@ export function MenuContent({ align, offset, sheet, ref, className, style, child
     const onKeyDown = useMenuKeys();
     // In a menubar, the arrows across go to the menu beside this one, open at its first item.
     const nextInBar = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.defaultPrevented || (e.target as Element).closest('[role="menu"]') !== e.currentTarget) return;
+        if (e.defaultPrevented || isShortcut(e) || (e.target as Element).closest('[role="menu"]') !== e.currentTarget)
+            return;
         const key = readingKey(e.key, e.currentTarget);
         if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
         const trigger = document.getElementById(triggerId);
@@ -392,17 +394,22 @@ function itemsOf(menu: HTMLElement) {
 
 /** Arrow keys, Home, End and typing move between a menu's own items; a submenu's keys are its own. */
 function useMenuKeys() {
-    const typeahead = useTypeahead();
+    const typeahead = useTypeahead(useLocale());
     return (e: KeyboardEvent<HTMLDivElement>) => {
         const menu = e.currentTarget;
         if ((e.target as Element).closest('[role="menu"]') !== menu) return;
         const items = itemsOf(menu);
         const i = items.indexOf(document.activeElement as HTMLElement);
         const last = items.length - 1;
-        // Type to jump to the first item whose label starts with what's typed.
-        const text = typeahead(e);
-        if (text) {
-            items.find((item) => item.textContent?.trim().toLowerCase().startsWith(text))?.focus();
+        const to = typeahead(
+            e,
+            items.map((item) => item.textContent ?? ''),
+            i,
+        );
+        if (to !== null) {
+            // A space while typing is part of the search, not a press of the item.
+            e.preventDefault();
+            items[to]?.focus();
             return;
         }
         // Nothing focused yet (just opened): Down starts at the top, Up at the bottom.
@@ -663,7 +670,7 @@ export function MenuSubTrigger({
             }}
             onKeyDown={(e) => {
                 onKeyDown?.(e);
-                if (e.defaultPrevented || readingKey(e.key, e.currentTarget) !== 'ArrowRight') return;
+                if (e.defaultPrevented || isShortcut(e) || readingKey(e.key, e.currentTarget) !== 'ArrowRight') return;
                 e.preventDefault();
                 sub.show(true);
             }}
@@ -727,6 +734,7 @@ export function MenuSubContent({
                 keys(e);
                 if (
                     (e.target as Element).closest('[role="menu"]') === e.currentTarget &&
+                    !isShortcut(e) &&
                     readingKey(e.key, e.currentTarget) === 'ArrowLeft'
                 ) {
                     e.preventDefault();

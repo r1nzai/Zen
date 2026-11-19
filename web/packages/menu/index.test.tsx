@@ -99,6 +99,54 @@ describe('Menu', () => {
         expect(item('Settings')).toHaveFocus();
     });
 
+    describe('typing to jump, as a native list does', () => {
+        let now = 1_000_000;
+        beforeEach(() => {
+            vi.spyOn(Date, 'now').mockImplementation(() => now);
+        });
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+        const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+        const type = (text: string) => text.split('').map(press);
+        const List = ({ items }: { items: string[] }) => (
+            <Menu>
+                <MenuTrigger>Pick</MenuTrigger>
+                <MenuContent>
+                    {items.map((name) => (
+                        <MenuItem key={name}>{name}</MenuItem>
+                    ))}
+                </MenuContent>
+            </Menu>
+        );
+
+        it('the same letter again moves on to the next item starting with it, round to the first', () => {
+            render(<List items={['Apple', 'Banana', 'Blueberry', 'Cherry']} />);
+            screen.getByRole('menu', { hidden: true }).focus();
+            type('b');
+            expect(document.activeElement).toHaveTextContent('Banana');
+            type('b');
+            expect(document.activeElement).toHaveTextContent('Blueberry');
+            type('b');
+            expect(document.activeElement).toHaveTextContent('Banana');
+            now += 1000;
+            type('b');
+            expect(document.activeElement).toHaveTextContent('Blueberry');
+        });
+
+        it("a space while typing is part of what is searched for, so it doesn't press the item", () => {
+            render(<List items={['United Arab Emirates', 'United Kingdom', 'United States']} />);
+            screen.getByRole('menu', { hidden: true }).focus();
+            const handled = type('united k');
+            // Space on a button presses it, unless its keydown is prevented.
+            expect(handled[6]).toBe(false);
+            expect(document.activeElement).toHaveTextContent('United Kingdom');
+            // Once the typing has stopped, Space is the item's own again.
+            now += 1000;
+            expect(press(' ')).toBe(true);
+        });
+    });
+
     it('asChild puts the item on your own element, e.g. a link', () => {
         const onSelect = vi.fn();
         render(
@@ -305,6 +353,21 @@ describe('MenuSub', () => {
         expect(item('Share')).toHaveFocus();
     });
 
+    it('leaves the arrows with Alt, Ctrl or ⌘ to the browser (Back, Forward)', () => {
+        render(<Share />);
+        item('Share').focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(item('Share'), { key: 'ArrowRight', [modifier]: true })).toBe(true);
+            expect(item('Share')).toHaveAttribute('aria-expanded', 'false');
+        }
+        fireEvent.keyDown(item('Share'), { key: 'ArrowRight' });
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(item('Email'), { key: 'ArrowLeft', [modifier]: true })).toBe(true);
+            expect(item('Email')).toHaveFocus();
+        }
+        expect(item('Share')).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('opens on hover without taking focus, and closes once the pointer settles elsewhere in the menu', () => {
         vi.useFakeTimers();
         render(<Share />);
@@ -496,6 +559,22 @@ describe('Menubar', () => {
         expect(label('Edit')).toHaveFocus();
         fireEvent.keyDown(label('Edit'), { key: 'ArrowRight' });
         expect(label('File')).toHaveFocus();
+    });
+
+    it('leaves arrows with Alt, Ctrl or ⌘ to the browser, menus open or not', () => {
+        render(<Bar />);
+        label('File').focus();
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(label('File'), { key: 'ArrowRight', [modifier]: true })).toBe(true);
+            expect(label('File')).toHaveFocus();
+        }
+        fireEvent.keyDown(label('File'), { key: 'ArrowDown' });
+        const item = screen.getByRole('menuitem', { name: 'New', hidden: true });
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            expect(fireEvent.keyDown(item, { key: 'ArrowRight', [modifier]: true })).toBe(true);
+            expect(item).toHaveFocus();
+            expect(label('Edit')).toHaveAttribute('aria-expanded', 'false');
+        }
     });
 
     it('↓ opens a menu at its first item; ↑ at its last', () => {

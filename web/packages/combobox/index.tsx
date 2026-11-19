@@ -1,4 +1,4 @@
-import { useMessages } from '@zen/locale-provider';
+import { useLocale, useMessages } from '@zen/locale-provider';
 import Badge from '@zen/badge';
 import Button from '@zen/button';
 import Collapse from '@zen/collapse';
@@ -7,6 +7,7 @@ import Search from '@zen/icons/search';
 import XMark from '@zen/icons/x-mark';
 import { InputGroupAddon, InputGroupInput } from '@zen/input-group';
 import { cx } from '@zen/utils/cx';
+import { fold } from '@zen/utils/fold';
 import { FormValue } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
 import { FieldChevron } from '@zen/utils/field-chevron';
@@ -73,11 +74,12 @@ const useCombobox = <T,>() => {
  * text from one with `itemKey` and `itemText`.
  */
 export default function Combobox<T>(props: ComboboxProps<T>) {
+    const locale = useLocale();
     const {
         items,
         itemKey = (item: T) => (item as { key: string }).key,
         itemText = (item: T) => (item as { text: string }).text,
-        filter = (item: T, query: string) => itemText(item).toLowerCase().includes(query.toLowerCase()),
+        filter = (item: T, query: string) => fold(itemText(item), locale).includes(fold(query, locale)),
         selectedItems = [],
         name,
         children,
@@ -473,7 +475,7 @@ interface ComboboxBaseProps<T> {
     itemKey?: (item: T) => string;
     /** How to read an item's text, shown and searched (default: its `text`). */
     itemText?: (item: T) => string;
-    /** Whether an item matches the search (default: its text contains it, any case). */
+    /** Whether an item matches the search (default: its text contains it, whatever the case and accents, by the locale's rules). */
     filter?: (item: T, query: string) => boolean;
     /** Chosen items that aren't in `items` (e.g. just created), so the field can still show them. */
     selectedItems?: readonly T[];

@@ -1,6 +1,7 @@
-import { useMessages } from '@zen/locale-provider';
+import { useLocale, useMessages } from '@zen/locale-provider';
 import { useModal } from '@zen/dialog';
 import { cx } from '@zen/utils/cx';
+import { fold } from '@zen/utils/fold';
 import { useMergedRefs } from '@zen/utils/refs';
 import { ComponentProps, KeyboardEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 
@@ -22,6 +23,7 @@ export default function CommandPalette({
     ...rest
 }: CommandPaletteProps) {
     const m = useMessages();
+    const locale = useLocale();
     const placeholder = placeholderProp ?? m.search;
     const empty = emptyProp ?? m.noResults;
     const label = labelProp ?? m.commands;
@@ -44,7 +46,7 @@ export default function CommandPalette({
         }
     }
 
-    const shown = useMemo(() => search(items, query), [items, query]);
+    const shown = useMemo(() => search(items, query, locale), [items, query, locale]);
     const groups = useMemo(() => {
         const out = new Map<string, { item: CommandItem; index: number }[]>();
         shown.forEach((item, index) => {
@@ -160,16 +162,19 @@ export default function CommandPalette({
     );
 }
 
-/** The items matching `query`: each of its words is in the label or keywords. Labels starting with it come first. */
-export function search(items: CommandItem[], query: string): CommandItem[] {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+/**
+ * The items matching `query`: each of its words is in the label or keywords, whatever the case
+ * and accents (by `locale`'s rules). Labels starting with it come first.
+ */
+export function search(items: CommandItem[], query: string, locale = 'en-US'): CommandItem[] {
+    const q = fold(query.trim(), locale);
+    const words = q.split(/\s+/).filter(Boolean);
     if (!words.length) return items;
-    const q = query.trim().toLowerCase();
     const matches = items.filter((item) => {
-        const text = [item.label, ...(item.keywords ?? []), item.group ?? ''].join(' ').toLowerCase();
+        const text = fold([item.label, ...(item.keywords ?? []), item.group ?? ''].join(' '), locale);
         return words.every((w) => text.includes(w));
     });
-    const starts = (item: CommandItem) => (item.label.toLowerCase().startsWith(q) ? 0 : 1);
+    const starts = (item: CommandItem) => (fold(item.label, locale).startsWith(q) ? 0 : 1);
     return matches.sort((a, b) => starts(a) - starts(b));
 }
 
