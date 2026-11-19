@@ -50,7 +50,7 @@ internal actual fun platformClock(locale: String): ClockPattern {
     return ClockPattern(parts, lines[0] == "1", plainSpaces(lines[1]) to plainSpaces(lines[2]))
 }
 
-// Intl counts Monday 1 … Sunday 7; where a browser has no week info, the regions whose weeks start on Sunday or Saturday.
+// Intl counts Monday 1 … Sunday 7; where a browser has no week info, CLDR's first day for the regions where it isn't Monday.
 internal actual fun platformWeekStart(locale: String): Int = js(
     """{
     try {
@@ -58,9 +58,13 @@ internal actual fun platformWeekStart(locale: String): Int = js(
         const info = loc.getWeekInfo?.() ?? loc.weekInfo;
         if (info) return info.firstDay % 7;
         const region = loc.maximize().region ?? '';
-        const sunday = 'AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(' ');
-        const saturday = 'AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' ');
-        return sunday.includes(region) ? 0 : saturday.includes(region) ? 6 : 1;
+        const firstDay = {
+            0: 'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW',
+            5: 'MV',
+            6: 'AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY',
+        };
+        const day = Object.keys(firstDay).find((d) => firstDay[d].split(' ').includes(region));
+        return day === undefined ? 1 : Number(day);
     } catch {
         return 1;
     }

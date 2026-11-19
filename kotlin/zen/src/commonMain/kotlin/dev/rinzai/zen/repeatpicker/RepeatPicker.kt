@@ -44,7 +44,8 @@ import dev.rinzai.zen.word
  * How often something recurs, e.g. a bill: every n days, weeks, months or years, on chosen
  * weekdays or a day of the month. Says what it means in words, and with a `start` date, the next
  * few dates it falls on. `start` also gives the weekday and day of the month a rule starts on;
- * `locale` and `weekStartsOn` default to the LocaleProvider's; `label` names the group ("Repeats").
+ * `weekStartsOn` is the chips' order and the rule's `weekStartsOn`; it and `locale` default to the
+ * LocaleProvider's; `label` names the group ("Repeats").
  */
 @Composable
 fun RepeatPicker(
@@ -59,6 +60,8 @@ fun RepeatPicker(
     val m = LocalMessages.current
     val locale = locale(locale)
     val first = weekStartsOn ?: weekStart(locale)
+    // A weekly rule counts its weeks from the first day the chips show, unless it names its own.
+    val rule = if (value.unit == RepeatUnit.Week) value.copy(weekStartsOn = value.weekStartsOn ?: first) else value
     var count by remember { mutableStateOf(value.every.toString()) }
     if (count.toIntOrNull() != value.every && count.isNotEmpty()) count = value.every.toString()
     val names = weekdayNames(locale)
@@ -72,6 +75,7 @@ fun RepeatPicker(
             unit,
             weekdays = if (unit == RepeatUnit.Week && start != null) listOf(dayOfWeek(start)) else null,
             day = if (unit == RepeatUnit.Month) start?.substring(8)?.toInt() ?: 1 else null,
+            weekStartsOn = if (unit == RepeatUnit.Week) first else null,
         ),
     )
 
@@ -100,7 +104,7 @@ fun RepeatPicker(
                     val d = (first + i) % 7
                     val on = d in weekdays
                     // At least one day.
-                    Chip({ if (!(on && weekdays.size == 1)) onValueChange(value.copy(weekdays = if (on) weekdays - d else weekdays + d)) }, pressed = on) {
+                    Chip({ if (!(on && weekdays.size == 1)) onValueChange(rule.copy(weekdays = if (on) weekdays - d else weekdays + d)) }, pressed = on) {
                         Text(names[d])
                     }
                 }
@@ -113,7 +117,7 @@ fun RepeatPicker(
                 SelectItem("-1", m.lastDay)
             }
         }
-        val next = start?.let { "\n${m.next} " + nextOccurrences(value, it, 3).joinToString(", ") { d -> formatDate(d, locale) } } ?: ""
-        Text(describeRepeat(value, locale, start, m) + next, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = muted, style = TextStyles.sm)
+        val next = start?.let { "\n${m.next} " + nextOccurrences(rule, it, 3).joinToString(", ") { d -> formatDate(d, locale) } } ?: ""
+        Text(describeRepeat(rule, locale, start, m) + next, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = muted, style = TextStyles.sm)
     }
 }

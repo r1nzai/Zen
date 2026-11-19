@@ -15,6 +15,15 @@ describe('CalendarHeatmap', () => {
         expect(firstWeek[1]).toHaveTextContent('1');
     });
 
+    it('lays out months before 1970', () => {
+        render(<CalendarHeatmap month="1965-01" values={{}} locale="en-US" weekStartsOn={6} />);
+        // 1 January 1965 was a Friday: six blanks before it in a Saturday-first week.
+        const firstWeek = screen.getByRole('table', { name: 'January 1965' }).querySelectorAll('tbody tr')[0];
+        const cells = firstWeek.querySelectorAll('td');
+        expect(cells[5]).toBeEmptyDOMElement();
+        expect(cells[6]).toHaveTextContent('1');
+    });
+
     it('shades days by value, the biggest day fullest, days without one plain', () => {
         const { container } = render(<CalendarHeatmap month="2026-09" values={values} locale="en-US" />);
         const shade = (day: string) =>

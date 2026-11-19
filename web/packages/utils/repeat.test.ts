@@ -8,6 +8,13 @@ describe('describeRepeat', () => {
         expect(describeRepeat({ every: 3, unit: 'month', day: -1 }, 'en-US')).toBe('Every 3 months on the last day');
         expect(describeRepeat({ every: 1, unit: 'year' }, 'en-US', '2026-09-03')).toBe('Every year on Sep 3');
     });
+
+    it('lists weekdays in the order of the rule’s week, else the locale’s', () => {
+        const rule = { every: 2, unit: 'week', weekdays: [0, 1] } as const;
+        expect(describeRepeat(rule, 'en-US')).toBe('Every 2 weeks on Sun, Mon');
+        expect(describeRepeat(rule, 'en-GB')).toBe('Every 2 weeks on Mon, Sun');
+        expect(describeRepeat({ ...rule, weekStartsOn: 1 }, 'en-US')).toBe('Every 2 weeks on Mon, Sun');
+    });
 });
 
 describe('nextOccurrences', () => {
@@ -23,6 +30,32 @@ describe('nextOccurrences', () => {
             '2026-03-16',
             '2026-03-19',
             '2026-03-30',
+        ]);
+    });
+
+    it('counts weeks from the rule’s first day of the week, Sunday unless it names one', () => {
+        // 2026-11-16 is a Monday. Every 2 weeks on Monday and Sunday:
+        const rule = { every: 2, unit: 'week', weekdays: [1, 0] } as const;
+        // weeks from Monday, so the Sunday six days on is in the same week;
+        expect(nextOccurrences({ ...rule, weekStartsOn: 1 }, '2026-11-16', 3)).toEqual([
+            '2026-11-16',
+            '2026-11-22',
+            '2026-11-30',
+        ]);
+        // weeks from Sunday, so it's the next week's, which is skipped.
+        expect(nextOccurrences(rule, '2026-11-16', 3)).toEqual(['2026-11-16', '2026-11-29', '2026-11-30']);
+        expect(nextOccurrences({ ...rule, weekStartsOn: 0 }, '2026-11-16', 3)).toEqual([
+            '2026-11-16',
+            '2026-11-29',
+            '2026-11-30',
+        ]);
+    });
+
+    it('steps weeks from a start before 1970', () => {
+        // 1965-03-01 is a Monday.
+        expect(nextOccurrences({ every: 1, unit: 'week', weekdays: [1] }, '1965-03-01', 2)).toEqual([
+            '1965-03-01',
+            '1965-03-08',
         ]);
     });
 

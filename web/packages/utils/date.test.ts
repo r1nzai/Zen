@@ -2,11 +2,13 @@ import {
     addDays,
     addMonthsToDate,
     commonRanges,
+    dayIndex,
     dayOfWeek,
     daysBetween,
     daysInMonth,
     formatDate,
     formatDateRange,
+    fromDayIndex,
     isDate,
     today,
     weekdayNames,
@@ -40,6 +42,24 @@ describe('date helpers', () => {
         expect(dayOfWeek('2026-09-30')).toBe(3); // Wednesday
         expect(dayOfWeek('1970-01-01')).toBe(4);
         expect(dayOfWeek('1969-12-28')).toBe(0);
+        // Before 1970 too.
+        expect(dayOfWeek('1969-12-27')).toBe(6);
+        expect(dayOfWeek('1965-03-01')).toBe(1);
+        expect(dayOfWeek('1950-06-15')).toBe(4);
+    });
+
+    it('counts years 0 to 99 as themselves, not as 1900 to 1999', () => {
+        expect(dayIndex('0050-03-01')).toBe(-701206);
+        expect(fromDayIndex(-701206)).toBe('0050-03-01');
+        expect(addDays('0050-03-01', 1)).toBe('0050-03-02');
+        expect(addDays('0100-01-01', -1)).toBe('0099-12-31');
+        expect(daysBetween('0099-12-31', '0100-01-01')).toBe(1);
+        // Year 0 is a leap year; 1900 isn't.
+        expect(daysInMonth('0000-02')).toBe(29);
+        expect(isDate('0000-02-29')).toBe(true);
+        expect(dayOfWeek('0001-01-01')).toBe(1);
+        expect(dayOfWeek('0050-03-01')).toBe(2);
+        expect(formatDate('0050-03-01', 'en-US', 'full')).toBe('Tuesday, March 1, 50');
     });
 
     it('today is the local date', () => {
@@ -62,6 +82,28 @@ describe('date helpers', () => {
         expect(weekStart('en-GB')).toBe(1);
         expect(weekStart('de-DE')).toBe(1);
         expect(weekStart('not a locale!')).toBe(1);
+    });
+
+    it('knows where weeks start without Intl week info, as CLDR does', () => {
+        const names = new Intl.DisplayNames('en', { type: 'region' });
+        const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+        // ZZ is "Unknown Region".
+        const regions = letters
+            .flatMap((a) => letters.map((b) => a + b))
+            .filter((r) => r !== 'ZZ' && names.of(r) !== r);
+        const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
+        const cldr = new Map(regions.map((r) => [r, weekStart(`und-${r}`)]));
+        const getWeekInfo = proto.getWeekInfo;
+        delete proto.getWeekInfo;
+        try {
+            expect(weekStart('und-AE')).toBe(1);
+            expect(weekStart('und-CN')).toBe(1);
+            expect(weekStart('und-IS')).toBe(0);
+            expect(weekStart('und-MV')).toBe(5);
+            expect(regions.filter((r) => weekStart(`und-${r}`) !== cldr.get(r))).toEqual([]);
+        } finally {
+            proto.getWeekInfo = getWeekInfo;
+        }
     });
 
     it('gives the common ranges up to today', () => {

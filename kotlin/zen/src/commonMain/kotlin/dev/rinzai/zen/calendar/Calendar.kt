@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -179,9 +182,13 @@ private fun CalendarGrid(
     val lastView = addMonths(view, months - 1)
     fun shown(d: DateString) = d.take(7) in view..lastView
     fun blocked(d: DateString) = (min != null && d < min) || (max != null && d > max) || isDisabled?.invoke(d) == true
+    // The first day of a month's six weeks.
+    fun gridStart(month: Month) = addDays("$month-01", -(dayOfWeek("$month-01") - weekStartsOn).mod(7))
+    // One month shows the days either side of it too.
+    fun inSight(d: DateString) = shown(d) || (months == 1 && d >= gridStart(view) && d <= addDays(gridStart(view), 41))
 
     // The tab stop follows the view: after the arrows change month, it's on a day in sight.
-    val tabStop = if (shown(active)) active else addMonthsToDate(active, monthsBetween(active.take(7), view))
+    val tabStop = if (inSight(active)) active else addMonthsToDate(active, monthsBetween(active.take(7), view))
 
     // Focus follows the keyboard (and lands on the tab stop when opened with autoFocus).
     LaunchedEffect(tabStop, pickingMonths) {
@@ -277,7 +284,8 @@ private fun CalendarGrid(
             Modifier
                 .popupRow()
                 .onKeyEvent { e ->
-                    if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    // With Alt, Ctrl or Meta, they're the app's.
+                    if (e.type != KeyEventType.KeyDown || e.isAltPressed || e.isCtrlPressed || e.isMetaPressed) return@onKeyEvent false
                     val dow = (dayOfWeek(tabStop) - weekStartsOn).mod(7)
                     val back = if (rtl) Key.DirectionRight else Key.DirectionLeft
                     val forward = if (rtl) Key.DirectionLeft else Key.DirectionRight
@@ -318,7 +326,7 @@ private fun CalendarGrid(
                 val month = addMonths(view, k)
                 val first = "$month-01"
                 val last = "$month-${daysInMonth(month)}"
-                val start = addDays(first, -lead(month))
+                val start = gridStart(month)
                 val extra = cell * (weeksOf.max() - weeksOf[k]) / weeksOf[k]
                 Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (months > 1) Text(
