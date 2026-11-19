@@ -79,6 +79,7 @@ import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.focusRing
 import dev.rinzai.zen.formatNumber
+import dev.rinzai.zen.locale
 import dev.rinzai.zen.radii
 import dev.rinzai.zen.transition
 import dev.rinzai.zen.rememberControlState
@@ -163,7 +164,7 @@ private const val TICK = 11f
 
 private val Draw = CubicBezierEasing(0.3f, 0.7f, 0.2f, 1f)
 
-private fun defaultFormatY(v: Double) = formatNumber(v, "en", NumberOptions(maximumFractionDigits = 1, notation = Notation.Compact))
+private fun compact(locale: String): (Double) -> String = { formatNumber(it, locale, NumberOptions(maximumFractionDigits = 1, notation = Notation.Compact)) }
 
 internal fun <T> Series<T>.at(row: T): Double? = value(row)?.toDouble()?.takeIf { it.isFinite() }
 
@@ -186,7 +187,7 @@ fun <T, X> Chart(
     height: Dp = 240.dp,
     formatX: (X) -> String = { it.toString() },
     formatTooltipX: ((X) -> String)? = null,
-    formatY: (Double) -> String = ::defaultFormatY,
+    formatY: (Double) -> String = compact(locale()),
     tooltip: (@Composable (row: T, index: Int) -> Unit)? = null,
     palette: ChartPalette = ChartPalette.Chart,
     legend: Boolean? = null,

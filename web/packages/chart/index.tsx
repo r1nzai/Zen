@@ -1,4 +1,4 @@
-import { useMessages } from '@zen/locale-provider';
+import { useLocale, useMessages } from '@zen/locale-provider';
 import { useSeen } from '@zen/utils/useSeen';
 import { cx } from '@zen/utils/cx';
 
@@ -74,7 +74,7 @@ export default function Chart<T extends Row, X extends keyof T & string = keyof 
     summary,
     height = 240,
     formatX = String,
-    formatY = compact,
+    formatY: formatYProp,
     formatTooltipX,
     renderTooltip,
     legend,
@@ -84,6 +84,8 @@ export default function Chart<T extends Row, X extends keyof T & string = keyof 
     ...rest
 }: ChartProps<T, X>) {
     const m = useMessages();
+    const locale = useLocale();
+    const formatY = useMemo(() => formatYProp ?? compact(locale), [formatYProp, locale]);
     const id = useId().replace(/[^\w-]/g, '');
     const wrap = useRef<HTMLDivElement>(null);
     const width = useWidth(wrap);
@@ -558,8 +560,10 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
     return Array.from({ length: hi - lo + 1 }, (_, i) => Number(((lo + i) * step).toPrecision(12)));
 }
 
-const compactFormat = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const compact = (n: number) => compactFormat.format(n);
+const compact = (locale: string) => {
+    const format = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+    return (n: number) => format.format(n);
+};
 
 type Point = readonly [number, number];
 
@@ -667,7 +671,7 @@ export interface ChartProps<T extends Row, X extends keyof T & string = keyof T 
     formatX?: (value: T[X]) => string;
     /** The tooltip's title for an x value (defaults to formatX). */
     formatTooltipX?: (value: T[X]) => string;
-    /** Axis ticks and tooltip values (defaults to compact numbers: 1.2K). */
+    /** Axis ticks and tooltip values (defaults to compact numbers in the LocaleProvider's locale: 1.2K). */
     formatY?: (value: number) => string;
     /** Your own tooltip for a row (build it from ChartTooltipCard). */
     renderTooltip?: (row: T, index: number) => ReactNode;

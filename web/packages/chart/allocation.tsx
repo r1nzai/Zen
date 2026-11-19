@@ -1,3 +1,4 @@
+import { useLocale } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { useSeen } from '@zen/utils/useSeen';
 import { CSSProperties, useRef, useState } from 'react';
@@ -17,13 +18,14 @@ export default function AllocationBar({
     label,
     palette = 'chart',
     formatValue = String,
-    locale,
+    locale: localeProp,
     legend = true,
     className,
 }: AllocationBarProps) {
     const [active, setActive] = useState<string | null>(null);
     const root = useRef<HTMLDivElement>(null);
     const seen = useSeen(root);
+    const locale = useLocale(localeProp);
     const parts = items.filter((it) => it.value > 0);
     const total = parts.reduce((s, it) => s + it.value, 0);
     const color = (key: string) => {
@@ -107,7 +109,7 @@ export interface AllocationBarProps {
     /** Colours for items that don't give their own: the categorical palette (default), or shades of the theme's glow. */
     palette?: ChartPalette;
     formatValue?: (value: number) => string;
-    /** For the shares' percent format. */
+    /** For the shares' percent format. Defaults to the LocaleProvider's. */
     locale?: string;
     /** The list of parts under the bar (default on). */
     legend?: boolean;
