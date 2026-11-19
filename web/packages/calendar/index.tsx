@@ -57,19 +57,85 @@ export default function Calendar(props: CalendarProps) {
     const range = mode === 'range' ? (value as DateRange | null) : null;
     const single = mode === 'range' ? null : (value as DateString | null);
     const selected = single ?? range?.start ?? null;
-    const now = todayDate();
-    // The server's today may not be the reader's (another time zone, or just past midnight): marked once hydrated.
-    const today = useHydrated() ? now : null;
+    // The server's today may not be the reader's (another time zone, or just past midnight): it's known once hydrated.
+    const today = useHydrated() ? todayDate() : null;
 
-    const [view, setView] = useState<Month>(() => defaultMonth ?? (selected ?? now).slice(0, 7));
-    // The date that has keyboard focus (the grid's one tab stop).
-    const [active, setActive] = useState<DateString>(() => selected ?? now);
+    // Till moved, the chosen date's month, or today's.
+    const [shownMonth, setView] = useState(() => defaultMonth ?? selected?.slice(0, 7));
+    const view = shownMonth ?? today?.slice(0, 7);
+    // The date that has keyboard focus (the grid's one tab stop): till moved, the chosen date, or today.
+    const [activeDate, setActive] = useState(selected);
+    const active = activeDate ?? today;
     const [hover, setHover] = useState<DateString | null>(null);
     const [picking, setPicking] = useState<'days' | 'months'>('days');
-    const [year, setYear] = useState(() => Number(view.slice(0, 4)));
+    const [year, setYear] = useState(0);
     const grid = useRef<HTMLDivElement>(null);
     const moved = useRef(autoFocus ?? false);
     const titleId = useId();
+
+    // Focus follows the keyboard (and lands on the tab stop when opened with autoFocus).
+    useEffect(() => {
+        const stop = grid.current?.querySelector<HTMLElement>('[data-date][tabindex="0"]');
+        if (!moved.current || !stop) return;
+        moved.current = false;
+        stop.focus();
+    }, [active, view, picking]);
+
+    const weekdays = weekdayNames(locale, 'narrow');
+    const weekdaysLong = weekdayNames(locale, 'long');
+    const order = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7);
+    const weekdayRow = (
+        <thead>
+            <tr>
+                {order.map((d) => (
+                    <th
+                        key={d}
+                        scope="col"
+                        abbr={weekdaysLong[d]}
+                        className="text-muted-foreground size-9 text-xs font-medium"
+                    >
+                        {weekdays[d]}
+                    </th>
+                ))}
+            </tr>
+        </thead>
+    );
+
+    // Opening on today's month, which the server can't know: till hydrated, the frame of one.
+    if (!view)
+        return (
+            <div className={cx('zen__calendar w-fit', className)} {...rest}>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                    <button type="button" aria-label={m.previousMonth} className={PICKER_NAV}>
+                        <ChevronLeft className="size-4 rtl:-scale-x-100" />
+                    </button>
+                    <button type="button" aria-label={m.nextMonth} className={PICKER_NAV}>
+                        <ChevronRight className="size-4 rtl:-scale-x-100" />
+                    </button>
+                </div>
+                <div className="flex gap-4">
+                    {Array.from({ length: months }, (_, k) => (
+                        <table key={k} className="border-separate border-spacing-x-0 border-spacing-y-0.5">
+                            {months > 1 && (
+                                <caption className="text-muted-foreground pb-1 text-xs font-medium">{'\u00a0'}</caption>
+                            )}
+                            {weekdayRow}
+                            <tbody>
+                                {Array.from({ length: 6 }, (_, w) => (
+                                    <tr key={w}>
+                                        {Array.from({ length: 7 }, (_, i) => (
+                                            <td key={i} className="p-0">
+                                                <span className="block size-9" />
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    ))}
+                </div>
+            </div>
+        );
 
     const lastView = addMonths(view, months - 1);
     const shown = (d: DateString) => d.slice(0, 7) >= view && d.slice(0, 7) <= lastView;
@@ -84,14 +150,8 @@ export default function Calendar(props: CalendarProps) {
         shown(d) || (months === 1 && d >= gridStart(view) && d <= addDays(gridStart(view), 41));
 
     // The tab stop follows the view: after the arrows change month, it's on a day in sight.
-    const tabStop = inSight(active) ? active : addMonthsToDate(active, monthsBetween(active.slice(0, 7), view));
-
-    // Focus follows the keyboard (and lands on the tab stop when opened with autoFocus).
-    useEffect(() => {
-        if (!moved.current) return;
-        moved.current = false;
-        grid.current?.querySelector<HTMLElement>(`[data-date="${tabStop}"]`)?.focus();
-    }, [tabStop, picking]);
+    const tabStop =
+        active && (inSight(active) ? active : addMonthsToDate(active, monthsBetween(active.slice(0, 7), view)));
 
     const moveTo = (d: DateString) => {
         if (min && d < min) d = min;
@@ -114,6 +174,7 @@ export default function Calendar(props: CalendarProps) {
 
     const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
         const from = tabStop;
+        if (!from) return;
         const dow = (dayOfWeek(from) - weekStartsOn + 7) % 7;
         const next: DateString | undefined = {
             ArrowLeft: addDays(from, -1),
@@ -136,7 +197,7 @@ export default function Calendar(props: CalendarProps) {
     const [from, to] = range?.end ? [range.start, range.end] : (preview ?? [null, null]);
 
     const step = (n: number) => {
-        setView((v) => addMonths(v, n));
+        setView(addMonths(view, n));
     };
 
     const header = (
@@ -198,7 +259,9 @@ export default function Calendar(props: CalendarProps) {
                                 onClick={() => {
                                     setView(month);
                                     moved.current = true;
-                                    setActive(addMonthsToDate(active, monthsBetween(active.slice(0, 7), month)));
+                                    setActive(
+                                        active && addMonthsToDate(active, monthsBetween(active.slice(0, 7), month)),
+                                    );
                                     setPicking('days');
                                 }}
                                 className={cx(PICKER_MONTH, month === view && PICKER_MONTH_ON)}
@@ -211,10 +274,6 @@ export default function Calendar(props: CalendarProps) {
             </div>
         );
     }
-
-    const weekdays = weekdayNames(locale, 'narrow');
-    const weekdaysLong = weekdayNames(locale, 'long');
-    const order = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7);
 
     return (
         <div className={cx('zen__calendar w-fit', className)} {...rest}>
@@ -237,20 +296,7 @@ export default function Calendar(props: CalendarProps) {
                                     {formatMonth(month, locale, 'long')}
                                 </caption>
                             )}
-                            <thead>
-                                <tr>
-                                    {order.map((d) => (
-                                        <th
-                                            key={d}
-                                            scope="col"
-                                            abbr={weekdaysLong[d]}
-                                            className="text-muted-foreground size-9 text-xs font-medium"
-                                        >
-                                            {weekdays[d]}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
+                            {weekdayRow}
                             <tbody>
                                 {Array.from({ length: 6 }, (_, w) => (
                                     <tr key={w}>
@@ -345,7 +391,7 @@ interface CalendarBaseProps extends Omit<ComponentProps<'div'>, 'defaultValue' |
     weekStartsOn?: number;
     /** Months shown side by side (e.g. 2 for ranges). */
     months?: number;
-    /** Month shown first ("YYYY-MM"). Defaults to the chosen date's, or this month. */
+    /** Month shown first ("YYYY-MM"). Defaults to the chosen date's, or this month: the reader's, so rendered on a server without either, the days show once hydrated. */
     defaultMonth?: Month;
     /** Focus the chosen date (or today) when shown, e.g. in a popup. */
     autoFocus?: boolean;
