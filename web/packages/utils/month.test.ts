@@ -36,4 +36,8 @@ describe('month', () => {
         expect(monthNames('de-DE')[2]).toBe('Mär');
         expect(currentMonth(new Date(2026, 8, 29))).toBe('2026-09');
     });
+
+    it('formats years 0 to 99 as themselves, not as 1900 to 1999', () => {
+        expect(formatMonth('0050-03', 'en-US', 'long')).toBe('March 50');
+    });
 });
