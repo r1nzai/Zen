@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import CodeInput from './index';
 
@@ -16,6 +17,30 @@ describe('CodeInput', () => {
         // A box per character, showing it.
         expect(input.parentElement?.querySelectorAll('span[aria-hidden]')).toHaveLength(4);
         expect(input.parentElement).toHaveTextContent('1234');
+    });
+
+    it.each(['123-456', '123 456'])('takes a code pasted as %s whole, and reports it complete', async (pasted) => {
+        const onComplete = vi.fn();
+        render(<CodeInput aria-label="Code" onComplete={onComplete} />);
+        const input = screen.getByRole('textbox', { name: 'Code' });
+        const user = userEvent.setup();
+        await user.click(input);
+        await user.paste(pasted);
+        expect(input).toHaveValue('123456');
+        expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+    });
+
+    it('reports a change only when the code changes', async () => {
+        const onValueChange = vi.fn();
+        render(<CodeInput aria-label="Code" length={4} defaultValue="12" onValueChange={onValueChange} />);
+        const input = screen.getByRole('textbox', { name: 'Code' });
+        const user = userEvent.setup();
+        await user.click(input);
+        await user.keyboard('a-');
+        expect(onValueChange).not.toHaveBeenCalled();
+        await user.keyboard('3456');
+        expect(onValueChange.mock.calls).toEqual([['123'], ['1234']]);
+        expect(input).toHaveValue('1234');
     });
 
     it('takes other characters when allowed', () => {

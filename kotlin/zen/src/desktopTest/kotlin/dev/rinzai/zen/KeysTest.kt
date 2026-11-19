@@ -652,13 +652,14 @@ class KeysTest {
         input.performKeyInput { pressKey(Key.Enter) }
         mainClock.advanceTimeBy(300)
         assertEquals(listOf("groceries", "weekly"), tags)
-        // A comma adds what's typed; a pasted list adds each, kept once and only if valid.
+        // A comma adds what's typed; a pasted list adds each, kept once, and what isn't valid stays to be put right.
         input.performTextInput("food")
         input.performTextInput(",")
         input.performTextInput("weekly, home,xmas\nwork")
         mainClock.advanceTimeBy(300)
         assertEquals(listOf("groceries", "weekly", "food", "home", "work"), tags)
-        input.assertTextEquals("")
+        input.assertTextEquals("xmas")
+        input.performTextReplacement("")
         // Backspace in the empty field takes the last back to edit.
         input.performKeyInput { pressKey(Key.Backspace) }
         mainClock.advanceTimeBy(300)

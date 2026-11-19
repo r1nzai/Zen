@@ -76,8 +76,9 @@ import dev.rinzai.zen.selection
 /**
  * A field of short values (tags, emails, labels): typing one and pressing Enter or a comma adds
  * it, pasting a list adds each, Backspace in the empty field takes the last one back. Each is
- * removed with its ×. Values are trimmed and kept once. Past about three rows the tags scroll,
- * under a typing line that stays in view.
+ * removed with its ×. Values are trimmed and kept once; what `validate` refuses stays in the
+ * field, to be put right. Past about three rows the tags scroll, under a typing line that stays
+ * in view.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -106,17 +107,21 @@ fun TagInput(
     val focused by source.collectIsFocusedAsState()
     val scroll = rememberScrollState()
 
-    fun add(entries: List<String>) {
+    /** Adds each entry it may, and gives back those validate refuses, to be put right. */
+    fun add(entries: List<String>): String {
         val next = current.toMutableList()
+        val refused = mutableListOf<String>()
         for (entry in entries.map { it.trim() }) {
-            if (entry.isNotEmpty() && entry !in next && validate?.invoke(entry) != false) next += entry
+            if (entry.isEmpty() || entry in next || entry in refused) continue
+            if (validate?.invoke(entry) != false) next += entry else refused += entry
         }
         if (next.size != current.size) change(next)
+        return refused.joinToString(", ")
     }
-    fun commit(): Boolean {
-        if (field.text.isBlank()) return false
-        add(listOf(field.text))
-        field = TextFieldValue()
+    fun commit(text: String = field.text): Boolean {
+        if (text.isBlank()) return false
+        val refused = add(text.split(',', '\n'))
+        field = TextFieldValue(refused, TextRange(refused.length))
         return true
     }
 
@@ -158,11 +163,11 @@ fun TagInput(
                         next.text.substring(before.length, next.text.length - after.length)
                     } else null
                     when {
-                        inserted == "," && old.text.isNotBlank() -> {
-                            add(listOf(old.text))
-                            field = TextFieldValue()
+                        inserted == "," && old.text.isNotBlank() -> commit(old.text)
+                        inserted != null && inserted.length > 1 && inserted.any { it == ',' || it == '\n' } -> {
+                            val refused = add(inserted.split(',', '\n'))
+                            if (refused.isNotEmpty()) field = TextFieldValue(before + refused + after, TextRange(before.length + refused.length))
                         }
-                        inserted != null && inserted.length > 1 && inserted.any { it == ',' || it == '\n' } -> add(inserted.split(',', '\n'))
                         else -> field = next
                     }
                 },

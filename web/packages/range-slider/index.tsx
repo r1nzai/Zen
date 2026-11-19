@@ -8,7 +8,8 @@ import { ComponentProps, CSSProperties, useRef } from 'react';
 /**
  * Two thumbs on one track, for a span such as an amount from $50 to $500:
  * two native range inputs (keyboard, forms and screen readers work as on
- * Slider), the span between them filled. The thumbs can meet but not cross.
+ * Slider), the span between them filled. The thumbs can meet but not cross;
+ * once met, a drag moves the low one left and the high one right.
  */
 export default function RangeSlider({
     value: valueProp,
@@ -35,13 +36,21 @@ export default function RangeSlider({
         defaultValue ?? [min, max],
         onValueChange,
     );
-    const first = useRef<HTMLInputElement>(null);
-    useFormReset(first, reset);
+    const lowInput = useRef<HTMLInputElement>(null);
+    const highInput = useRef<HTMLInputElement>(null);
+    useFormReset(lowInput, reset);
+    // The press or key under way: the span when it began (to commit only a change) and, for a
+    // drag of thumbs that had met, the thumb it moves (null until it goes one way).
+    const gesture = useRef<{ from: readonly [number, number]; thumb?: 0 | 1 | null } | null>(null);
+    const end = () => {
+        const drag = gesture.current;
+        gesture.current = null;
+        if (!drag) return;
+        // Focus goes to the thumb that moved once let go: Firefox drops a drag whose input loses focus.
+        if (drag.thumb != null) (drag.thumb === 0 ? lowInput : highInput).current?.focus();
+        if (drag.from[0] !== low || drag.from[1] !== high) onValueCommit?.([low, high]);
+    };
     const at = (v: number) => (max > min ? ((v - min) / (max - min)) * 100 : 0);
-    const thumbs = [
-        { value: low, set: (v: number) => [Math.min(v, high), high] as const },
-        { value: high, set: (v: number) => [low, Math.max(v, low)] as const },
-    ];
     return (
         <div
             role="group"
@@ -60,26 +69,40 @@ export default function RangeSlider({
                     background: `linear-gradient(to var(--zen-end), oklch(var(--muted)) ${at(low)}%, oklch(var(--primary)) ${at(low)}% ${at(high)}%, oklch(var(--muted)) ${at(high)}%)`,
                 }}
             />
-            {thumbs.map((thumb, i) => (
+            {([low, high] as const).map((value, i) => (
                 <input
                     key={i}
-                    ref={i === 0 ? first : undefined}
+                    ref={i === 0 ? lowInput : highInput}
                     type="range"
                     name={name}
                     min={min}
                     max={max}
                     step={step}
-                    value={thumb.value}
+                    value={value}
                     disabled={disabled}
                     aria-label={thumbLabels[i]}
-                    aria-valuetext={valueText?.(thumb.value)}
+                    aria-valuetext={valueText?.(value)}
                     onChange={(e) => {
-                        const [a, b] = thumb.set(Number(e.target.value));
-                        setValue([a, b]);
+                        const v = Number(e.target.value);
+                        const drag = gesture.current;
+                        if (drag?.thumb === null) {
+                            if (v === low) return;
+                            drag.thumb = v < low ? 0 : 1;
+                        }
+                        const next: [number, number] =
+                            (drag?.thumb ?? i) === 0 ? [Math.min(v, high), high] : [low, Math.max(v, low)];
+                        if (next[0] !== low || next[1] !== high) setValue(next);
                     }}
-                    onPointerUp={() => onValueCommit?.([low, high])}
-                    onKeyUp={() => onValueCommit?.([low, high])}
-                    // Both thumbs at the top end: the low one goes on top, or it couldn't be moved back.
+                    onPointerDown={() => {
+                        gesture.current = low === high ? { from: [low, high], thumb: null } : { from: [low, high] };
+                    }}
+                    onKeyDown={(e) => {
+                        if (!e.repeat) gesture.current = { from: [low, high] };
+                    }}
+                    onPointerUp={end}
+                    onPointerCancel={end}
+                    onKeyUp={end}
+                    // Thumbs that overlap: the one with more of the track to move into goes on top.
                     style={{ zIndex: i === 0 && low > (min + max) / 2 ? 2 : 1 }}
                     className={cx(
                         'pointer-events-none absolute inset-0 h-5 w-full cursor-pointer appearance-none bg-transparent outline-hidden disabled:cursor-not-allowed',

@@ -52,4 +52,32 @@ describe('TagInput', () => {
         fireEvent.keyDown(input, { key: 'Enter' });
         expect(onValueChange).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ['Enter', (input: HTMLElement) => fireEvent.keyDown(input, { key: 'Enter' })],
+        ['a comma', (input: HTMLElement) => fireEvent.keyDown(input, { key: ',' })],
+        ['leaving the field', (input: HTMLElement) => fireEvent.blur(input)],
+    ])('keeps what validate refuses on %s, to be put right', (_, commit) => {
+        const { input, onValueChange } = setup({ validate: (e) => /^\S+@\S+\.\S+$/.test(e) });
+        fireEvent.change(input, { target: { value: 'ann@example' } });
+        commit(input);
+        expect(input).toHaveValue('ann@example');
+        expect(onValueChange).not.toHaveBeenCalled();
+        fireEvent.change(input, { target: { value: 'ann@example.com' } });
+        commit(input);
+        expect(input).toHaveValue('');
+        expect(onValueChange).toHaveBeenLastCalledWith(['food', 'ann@example.com']);
+    });
+
+    it('adds what it may of a pasted list, and keeps what validate refuses in the field', () => {
+        const { input, onValueChange } = setup({ validate: (e) => e.includes('@') });
+        fireEvent.paste(input, { clipboardData: { getData: () => 'a@x.co, nope\nb@x.co, never' } });
+        expect(onValueChange).toHaveBeenLastCalledWith(['food', 'a@x.co', 'b@x.co']);
+        expect(input).toHaveValue('nope, never');
+        // Put right, each goes in.
+        fireEvent.change(input, { target: { value: 'nope@x.co, never@x.co' } });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        expect(onValueChange).toHaveBeenLastCalledWith(['food', 'a@x.co', 'b@x.co', 'nope@x.co', 'never@x.co']);
+        expect(input).toHaveValue('');
+    });
 });

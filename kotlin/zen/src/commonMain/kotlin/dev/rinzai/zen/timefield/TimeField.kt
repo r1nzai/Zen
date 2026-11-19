@@ -106,8 +106,9 @@ fun TimeField(
     val m = LocalMessages.current
     val loc = locale(locale)
     val clock = remember(loc) { Clock(loc) }
-    // Parts set so far while the time is incomplete (the value is null meanwhile).
+    // Parts set so far while the time is incomplete (the value is null meanwhile): a time from outside replaces them.
     var draft by remember { mutableStateOf<Parts?>(null) }
+    if (value != null) draft = null
     val parts = draft ?: clock.split(value)
     // Digits typed into the focused part, to read "1" then "2" as 12.
     val typed = remember { StringBuilder() }
@@ -180,7 +181,7 @@ fun TimeField(
                                     }
                                 }
                                 .onKeyEvent { e ->
-                                    if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                                    if (e.type != KeyEventType.KeyDown || e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) return@onKeyEvent false
                                     val forward = if (rtl) Key.DirectionLeft else Key.DirectionRight
                                     val back = if (rtl) Key.DirectionRight else Key.DirectionLeft
                                     when (e.key) {
@@ -195,7 +196,7 @@ fun TimeField(
                                         }
                                         else -> {
                                             val code = e.utf16CodePoint
-                                            if (code <= 32 || e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) return@onKeyEvent false
+                                            if (code <= 32) return@onKeyEvent false
                                             val key = if (code > 0xFFFF) charArrayOf(Char(0xD7C0 + (code shr 10)), Char(0xDC00 + (code and 0x3FF))).concatToString() else Char(code).toString()
                                             if (segment == ClockSegment.DayPeriod) {
                                                 val period = clock.periodFor(key) ?: return@onKeyEvent false
