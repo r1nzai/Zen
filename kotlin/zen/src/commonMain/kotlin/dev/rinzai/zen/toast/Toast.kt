@@ -99,10 +99,14 @@ class ToastAction(val label: String, val onClick: () -> Unit)
 
 /**
  * Shows a toast: `title`, an optional `description`, a `tone`, an `action`. It goes after
- * `timeout` ms (5s, 10s with an action; 0 keeps it), waiting while the deck is pointed at or
- * focused. Returns its id.
+ * `timeout` ms (5s, or 10s with an action to give time to take it; 0 keeps it), waiting while the
+ * deck is pointed at or focused. Returns its id, which updates or dismisses it.
  */
-class Toaster internal constructor(private val show: (String, String?, ToastTone, ToastAction?, Long?) -> Int) {
+class Toaster internal constructor(
+    private val show: (String, String?, ToastTone, ToastAction?, Long?) -> Int,
+    private val change: (Int, String, String?, ToastTone, ToastAction?, Long?) -> Unit,
+    private val remove: (Int) -> Unit,
+) {
     operator fun invoke(
         title: String,
         description: String? = null,
@@ -110,9 +114,27 @@ class Toaster internal constructor(private val show: (String, String?, ToastTone
         action: ToastAction? = null,
         timeout: Long? = null,
     ): Int = show(title, description, tone, action, timeout)
+
+    /**
+     * Says something else on toast `id`: what's given replaces all it said, and its countdown
+     * starts afresh ("Uploading…", then "Uploaded"). Nothing once it's gone.
+     */
+    fun update(
+        id: Int,
+        title: String,
+        description: String? = null,
+        tone: ToastTone = ToastTone.Default,
+        action: ToastAction? = null,
+        timeout: Long? = null,
+    ) = change(id, title, description, tone, action, timeout)
+
+    /** Takes toast `id` away, as its close button does. Nothing once it's gone. */
+    fun dismiss(id: Int) = remove(id)
 }
 
 val LocalToaster = staticCompositionLocalOf<Toaster> { error("Toasts need a ToastProvider above them") }
+
+private fun timeoutOf(timeout: Long?, action: ToastAction?) = timeout ?: if (action != null) 10_000L else 5_000L
 
 private const val LIMIT = 3
 private const val EXIT_MS = 300L
@@ -123,16 +145,26 @@ private const val SWIPE_DISTANCE = 60f
 private const val SWIPE_SPEED = 0.45f
 
 @Stable
-private class ToastItem(
-    val id: Int,
-    val title: String,
-    val description: String?,
-    val tone: ToastTone,
-    val action: ToastAction?,
-    val timeout: Long,
-) {
+private class ToastItem(val id: Int, title: String, description: String?, tone: ToastTone, action: ToastAction?, timeout: Long?) {
+    var title by mutableStateOf(title)
+    var description by mutableStateOf(description)
+    var tone by mutableStateOf(tone)
+    var action by mutableStateOf(action)
+    var timeout by mutableStateOf(timeoutOf(timeout, action))
+    /** Counts its updates: each one starts the countdown afresh. */
+    var round by mutableIntStateOf(0)
     var leaving by mutableStateOf<Boolean?>(null) // false: fading, true: swiped
     var spent = 0L
+    var spentRound = 0
+
+    fun update(title: String, description: String?, tone: ToastTone, action: ToastAction?, timeout: Long?) {
+        this.title = title
+        this.description = description
+        this.tone = tone
+        this.action = action
+        this.timeout = timeoutOf(timeout, action)
+        round++
+    }
     var height by mutableIntStateOf(0)
     val swipe = Animatable(0f)
     var swiping by mutableStateOf(false)
@@ -165,11 +197,17 @@ fun ToastProvider(offset: Dp = 16.dp, content: @Composable () -> Unit) {
         }
     }
     val toaster = remember {
-        Toaster { title, description, tone, action, timeout ->
-            val id = next++
-            toasts.add(ToastItem(id, title, description, tone, action, timeout ?: if (action != null) 10_000 else 5_000))
-            id
-        }
+        Toaster(
+            show = { title, description, tone, action, timeout ->
+                val id = next++
+                toasts.add(ToastItem(id, title, description, tone, action, timeout))
+                id
+            },
+            change = { id, title, description, tone, action, timeout ->
+                toasts.find { it.id == id && it.leaving == null }?.update(title, description, tone, action, timeout)
+            },
+            remove = { id -> toasts.find { it.id == id }?.let { dismiss(it) } },
+        )
     }
     // F8 takes focus to the toasts, wherever it is.
     DisposableEffect(page) {
@@ -282,7 +320,12 @@ private fun ToastCard(
     val clampHeight by animateFloatAsState((frontHeight ?: t.height).toFloat(), spec)
     // Time left: runs down while it's showing, waits while the deck is open.
     val left = remember { Animatable(1f) }
-    LaunchedEffect(paused, t.leaving) {
+    LaunchedEffect(paused, t.leaving, t.round) {
+        if (t.spentRound != t.round) {
+            t.spentRound = t.round
+            t.spent = 0
+            left.snapTo(1f)
+        }
         if (t.timeout <= 0 || paused || t.leaving != null) return@LaunchedEffect
         val mark = TimeSource.Monotonic.markNow()
         val already = t.spent
@@ -356,19 +399,19 @@ private fun ToastCard(
             }
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(t.title, style = TextStyles.sm.merge(TextStyles.semibold))
-                if (t.description != null) Text(t.description, style = TextStyles.sm.copy(lineHeight = 20.sp), color = tokens.mutedForeground.color())
-                if (t.action != null) {
+                t.description?.let { Text(it, style = TextStyles.sm.copy(lineHeight = 20.sp), color = tokens.mutedForeground.color()) }
+                t.action?.let { action ->
                     val a = rememberControlState()
                     Box(
                         Modifier
                             .padding(top = 8.dp)
                             .box(Zen.radii.lg, fill = SolidColor(tokens.tint.color(if (a.hovered) 0.12f else 0.06f)), border = SolidColor(tokens.tint.color(0.1f)), shadows = focusRing(a.focusVisible))
-                            .control(a, label = t.action.label) {
-                                t.action.onClick()
+                            .control(a, label = action.label) {
+                                action.onClick()
                                 onDismiss(false)
                             }
                             .padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) { Text(t.action.label, style = TextStyles.xs.merge(TextStyles.medium)) }
+                    ) { Text(action.label, style = TextStyles.xs.merge(TextStyles.medium)) }
                 }
             }
         }
