@@ -751,3 +751,22 @@ test('code input: a code pasted with a separator fills every box, and is checked
     await page.keyboard.type('7');
     await expect(input).toHaveValue('123456');
 });
+
+test('field: every control in a Field with an error has a red border', async ({ page }) => {
+    errors = await open(page, '/components/field/');
+    const fields = await example(page, 'Errors').evaluate((section) => {
+        const probe = section.appendChild(document.createElement('i'));
+        probe.style.color = 'oklch(var(--destructive))';
+        const red = getComputedStyle(probe).color;
+        probe.remove();
+        return [...section.querySelectorAll('.zen__field')].map((field) => {
+            const box = field.querySelector('.glow-border')!;
+            return {
+                field: field.querySelector('label')!.textContent,
+                red: getComputedStyle(box).borderTopColor === red,
+            };
+        });
+    });
+    expect(fields).toHaveLength(11);
+    expect(fields.filter((f) => !f.red).map((f) => f.field)).toEqual([]);
+});
