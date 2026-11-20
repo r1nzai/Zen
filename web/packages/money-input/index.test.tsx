@@ -258,6 +258,27 @@ describe('MoneyInput convert', () => {
         expect(screen.getByRole('alert')).toHaveTextContent("Couldn't get today's exchange rate.");
     });
 
+    it.each([
+        ['a rate of 0', { ...TABLE, rates: { INR: 100, USD: 0 } }],
+        ['a rate that isn’t a number', { ...TABLE, rates: { INR: 100, USD: '1.25' } }],
+        ['a date that isn’t one', { ...TABLE, date: '2026-02-31' }],
+        ['no rates', { base: 'EUR', date: '2026-09-29' }],
+    ])('takes rates with %s as none, and says so', async (_, table) => {
+        const onValue = vi.fn();
+        render(<Converting onValue={onValue} load={() => Promise.resolve(table)} />);
+        await pick('USD');
+        await screen.findByText(/Couldn’t get exchange rates/);
+        type('10');
+        fireEvent.blur(input());
+        expect(onValue).not.toHaveBeenCalled();
+    });
+
+    it('shows the rate’s day as the locale writes it', async () => {
+        render(<Converting locale="de-DE" load={() => ({ ...TABLE, date: '2026-9-3' })} />);
+        await pick('USD');
+        expect(await screen.findByText(/\(ECB, 3\. Sept\.\)/)).toBeInTheDocument();
+    });
+
     it('Escape goes back to the home currency', async () => {
         render(<Converting value={5000} />);
         await pick('USD');
