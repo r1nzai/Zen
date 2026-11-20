@@ -740,7 +740,7 @@ function EntryTable({
                                                         value={e.amount}
                                                         currency={CURRENCY}
                                                         locale={LOCALE}
-                                                        onValueChange={(v) => {
+                                                        onValueCommit={(v) => {
                                                             if (v !== null && v > 0) onAmount(e.id, v);
                                                             close();
                                                         }}
