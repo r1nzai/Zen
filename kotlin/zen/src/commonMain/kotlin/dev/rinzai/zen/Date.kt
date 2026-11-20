@@ -4,28 +4,66 @@ import kotlin.math.min
 
 /**
  * Calendar date as "YYYY-MM-DD": no time and no time zone, so it never shifts
- * a day. Compares correctly as a string.
+ * a day. Compares correctly as a string. Components and helpers also take the
+ * month and day without their 0 ("2026-9-3") and give dates back padded.
  */
 typealias DateString = String
 
-/** Calendar month as "YYYY-MM". Compares correctly as a string. */
+/**
+ * Calendar month as "YYYY-MM". Compares correctly as a string. Components and
+ * helpers also take the month without its 0 ("2026-9") and give months back padded.
+ */
 typealias Month = String
 
 /** A start and an end date; `end` is null while only the start is picked. */
 data class DateRange(val start: DateString, val end: DateString?)
 
-private val DATE = Regex("^(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$")
-private val MONTH = Regex("^(\\d{4})-(0[1-9]|1[0-2])$")
+private val DATE = Regex("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$")
+private val MONTH = Regex("^(\\d{4})-(\\d{1,2})$")
 
-fun isDate(value: Any?): Boolean {
-    if (value !is String) return false
-    val m = DATE.find(value) ?: return false
-    return m.groupValues[3].toInt() <= daysInMonth("${m.groupValues[1]}-${m.groupValues[2]}")
+/** Days in a month of the proleptic Gregorian calendar. */
+private fun monthLength(year: Int, month: Int): Int = when (month) {
+    2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
+    4, 6, 9, 11 -> 30
+    else -> 31
 }
+
+/** The year, month and day of `value` when it's a day on the calendar. */
+private fun ymdOrNull(value: String): Triple<Int, Int, Int>? {
+    val m = DATE.matchEntire(value) ?: return null
+    val (y, month, day) = m.destructured.toList().map { it.toInt() }
+    return if (month in 1..12 && day in 1..monthLength(y, month)) Triple(y, month, day) else null
+}
+
+/** The year, month and day of `date`; IllegalArgumentException when it isn't a date. */
+private fun ymd(date: DateString): Triple<Int, Int, Int> =
+    requireNotNull(ymdOrNull(date)) { "Not a date: \"$date\"" }
+
+/**
+ * `value` as "YYYY-MM-DD" when it's a day on the calendar, the month and day
+ * padded when written without their 0 ("2026-9-3"); null when it isn't one
+ * ("2026-02-31", "3 Sep 2026", a number). Components read their date
+ * parameters with it, so a date that isn't one is no date.
+ */
+fun parseDate(value: Any?): DateString? =
+    (value as? String)?.let(::ymdOrNull)?.let { (y, m, d) -> "${pad(y, 4)}-${pad(m, 2)}-${pad(d, 2)}" }
+
+/** Whether `value` is a date written in full, "YYYY-MM-DD". */
+fun isDate(value: Any?): Boolean = value is String && parseDate(value) == value
+
+/** `date` written in full ("2026-9-3" is "2026-09-03"); IllegalArgumentException when it isn't a date. */
+fun toDate(date: DateString): DateString = ymd(date).let { (y, m, d) -> "${pad(y, 4)}-${pad(m, 2)}-${pad(d, 2)}" }
+
+/** The month `date` is in: "2026-09" for "2026-09-03". */
+fun monthOf(date: DateString): Month = ymd(date).let { (y, m) -> "${pad(y, 4)}-${pad(m, 2)}" }
+
+/** `value` with both its dates read by parseDate: null when the start isn't a date, an end that isn't one as none. */
+fun parseDateRange(value: DateRange?): DateRange? =
+    parseDate(value?.start)?.let { DateRange(it, parseDate(value?.end)) }
 
 /** Days since 1970-01-01; lets date arithmetic be plain integer maths. */
 fun dayIndex(date: DateString): Int {
-    val (y, m, d) = date.split('-').map { it.toInt() }
+    val (y, m, d) = ymd(date)
     return daysFromCivil(y, m, d)
 }
 
@@ -38,15 +76,15 @@ fun addDays(date: DateString, n: Int): DateString = fromDayIndex(dayIndex(date) 
 
 /** The same day n months later, kept within the month (Jan 31 + 1 month is Feb 28 or 29). */
 fun addMonthsToDate(date: DateString, n: Int): DateString {
-    val (y, m, d) = date.split('-').map { it.toInt() }
-    val month = fromMonthIndex(y * 12 + m - 1 + n)
-    return "$month-${pad(min(d, daysInMonth(month)), 2)}"
+    val (y, m, d) = ymd(date)
+    val index = y * 12 + m - 1 + n
+    val year = index.floorDiv(12)
+    val month = index.mod(12) + 1
+    return "${pad(year, 4)}-${pad(month, 2)}-${pad(min(d, monthLength(year, month)), 2)}"
 }
 
-fun daysInMonth(month: Month): Int {
-    val (y, m) = month.split('-').map { it.toInt() }
-    return daysFromCivil(if (m == 12) y + 1 else y, if (m == 12) 1 else m + 1, 1) - daysFromCivil(y, m, 1)
-}
+/** Days in `month`; IllegalArgumentException when it isn't a month. */
+fun daysInMonth(month: Month): Int = monthIndex(month).let { monthLength(it.floorDiv(12), it.mod(12) + 1) }
 
 /** 0 for Sunday … 6 for Saturday. */
 fun dayOfWeek(date: DateString): Int = (dayIndex(date) + 4).mod(7) // 1970-01-01 was a Thursday
@@ -64,16 +102,16 @@ internal expect fun platformNow(): String
  * DateRangePicker's presets. Weeks start on `weekStartsOn` (0 for Sunday).
  */
 fun commonRanges(today: DateString, weekStartsOn: Int = 1): CommonRanges {
-    val month = today.take(7)
-    val lastMonth = addMonthsToDate("$month-01", -1)
+    val day = toDate(today)
+    val first = "${monthOf(day)}-01"
     return CommonRanges(
-        today = DateRange(today, today),
-        thisWeek = DateRange(addDays(today, -(dayOfWeek(today) - weekStartsOn).mod(7)), today),
-        last7Days = DateRange(addDays(today, -6), today),
-        last30Days = DateRange(addDays(today, -29), today),
-        thisMonth = DateRange("$month-01", today),
-        lastMonth = DateRange(lastMonth, addDays("$month-01", -1)),
-        thisYear = DateRange("${today.take(4)}-01-01", today),
+        today = DateRange(day, day),
+        thisWeek = DateRange(addDays(day, -(dayOfWeek(day) - weekStartsOn).mod(7)), day),
+        last7Days = DateRange(addDays(day, -6), day),
+        last30Days = DateRange(addDays(day, -29), day),
+        thisMonth = DateRange(first, day),
+        lastMonth = DateRange(addMonthsToDate(first, -1), addDays(first, -1)),
+        thisYear = DateRange("${day.take(4)}-01-01", day),
     )
 }
 
@@ -132,15 +170,30 @@ fun weekdayNames(locale: String, style: NameStyle = NameStyle.Short): List<Strin
 /** The first day of the week for a locale: 0 for Sunday, 1 for Monday, 6 for Saturday. */
 fun weekStart(locale: String): Int = platformWeekStart(locale)
 
-/** Months since year 0; lets month arithmetic be plain integer maths. */
-fun monthIndex(month: Month): Int {
-    val m = MONTH.find(month) ?: throw IllegalArgumentException("Invalid month: $month")
-    return m.groupValues[1].toInt() * 12 + m.groupValues[2].toInt() - 1
+/**
+ * `value` as "YYYY-MM" when it's a month, padded when written without its 0
+ * ("2026-9"); null when it isn't one ("2026-13", "Sep 2026"). Components read
+ * their month parameters with it, so a month that isn't one is no month.
+ */
+fun parseMonth(value: Any?): Month? {
+    val m = (value as? String)?.let(MONTH::matchEntire) ?: return null
+    val n = m.groupValues[2].toInt()
+    return if (n in 1..12) "${m.groupValues[1]}-${pad(n, 2)}" else null
 }
+
+/** Months since year 0; lets month arithmetic be plain integer maths. IllegalArgumentException when it isn't a month. */
+fun monthIndex(month: Month): Int {
+    val m = requireNotNull(parseMonth(month)) { "Not a month: \"$month\"" }
+    return m.take(4).toInt() * 12 + m.drop(5).toInt() - 1
+}
+
+/** `month` written in full ("2026-9" is "2026-09"); IllegalArgumentException when it isn't a month. */
+fun toMonth(month: Month): Month = fromMonthIndex(monthIndex(month))
 
 fun fromMonthIndex(index: Int): Month = "${pad(index.floorDiv(12), 4)}-${pad((index).mod(12) + 1, 2)}"
 
-fun isMonth(value: Any?): Boolean = value is String && MONTH.matches(value)
+/** Whether `value` is a month written in full, "YYYY-MM". */
+fun isMonth(value: Any?): Boolean = value is String && parseMonth(value) == value
 
 fun addMonths(month: Month, n: Int): Month = fromMonthIndex(monthIndex(month) + n)
 
@@ -155,7 +208,7 @@ fun currentMonth(): Month = today().take(7)
 fun formatMonth(month: Month, locale: String, style: NameStyle = NameStyle.Short): String {
     require(style != NameStyle.Narrow) { "A month is Short or Long" }
     val kind = if (style == NameStyle.Long) DateKind.MonthYearLong else DateKind.MonthYearShort
-    return platformFormatDate(kind, dayIndex("$month-01"), locale)
+    return platformFormatDate(kind, dayIndex("${toMonth(month)}-01"), locale)
 }
 
 /** Short month names for a locale, January first. */

@@ -39,13 +39,16 @@ fun describeRepeat(repeat: Repeat, locale: String, start: DateString? = null, me
 
 /** The next `count` dates it falls on, from `start` (which sets the cycle) onwards, not before `from`. */
 fun nextOccurrences(repeat: Repeat, start: DateString, count: Int, from: DateString = start): List<DateString> {
+    // Written in full, so they compare as strings.
+    val begin = toDate(start)
+    val after = toDate(from)
     val out = mutableListOf<DateString>()
     val every = maxOf(1, repeat.every)
     // From the cycle just before `from`, and bounded, so a far `from` is quick and nothing loops forever.
-    val first = maxOf(0, unitsBetween(repeat.unit, start, from).floorDiv(every) - 1)
+    val first = maxOf(0, unitsBetween(repeat.unit, begin, after).floorDiv(every) - 1)
     var cycle = first
     while (out.size < count && cycle < first + count + 2) {
-        for (date in inCycle(repeat, start, cycle * every)) if (date >= start && date >= from && out.size < count) out += date
+        for (date in inCycle(repeat, begin, cycle * every)) if (date >= begin && date >= after && out.size < count) out += date
         cycle++
     }
     return out
@@ -54,7 +57,7 @@ fun nextOccurrences(repeat: Repeat, start: DateString, count: Int, from: DateStr
 private fun unitsBetween(unit: RepeatUnit, from: DateString, to: DateString): Int {
     if (unit == RepeatUnit.Day) return daysBetween(from, to)
     if (unit == RepeatUnit.Week) return daysBetween(from, to).floorDiv(7)
-    val months = (to.substring(0, 4).toInt() - from.substring(0, 4).toInt()) * 12 + to.substring(5, 7).toInt() - from.substring(5, 7).toInt()
+    val months = monthsBetween(monthOf(from), monthOf(to))
     return if (unit == RepeatUnit.Month) months else months.floorDiv(12)
 }
 
@@ -72,7 +75,7 @@ private fun inCycle(repeat: Repeat, start: DateString, n: Int): List<DateString>
         days.map { place(it, first) }.sorted().map { addDays(week, it) }
     }
     RepeatUnit.Month -> {
-        val month = addMonthsToDate("${start.substring(0, 7)}-01", n).substring(0, 7)
+        val month = addMonths(monthOf(start), n)
         val last = daysInMonth(month)
         val want = repeat.day ?: start.substring(8).toInt()
         val day = if (want == -1) last else minOf(want, last)

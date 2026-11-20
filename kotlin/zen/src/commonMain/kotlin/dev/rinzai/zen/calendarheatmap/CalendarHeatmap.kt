@@ -37,6 +37,8 @@ import dev.rinzai.zen.daysInMonth
 import dev.rinzai.zen.focusRing
 import dev.rinzai.zen.formatDate
 import dev.rinzai.zen.formatMonth
+import dev.rinzai.zen.parseDate
+import dev.rinzai.zen.toMonth
 import dev.rinzai.zen.formatNumber
 import dev.rinzai.zen.fullWidth
 import dev.rinzai.zen.locale
@@ -76,12 +78,15 @@ fun CalendarHeatmap(
     val loc = locale(locale)
     val said = format ?: { formatNumber(it, loc) }
     val first = weekStartsOn ?: weekStart(loc)
-    val days = List(daysInMonth(month)) { "$month-${(it + 1).toString().padStart(2, '0')}" }
+    val shownMonth = toMonth(month)
+    val byDay = values.mapNotNull { (d, v) -> parseDate(d)?.let { it to v } }.toMap()
+    val chosen = parseDate(selected)
+    val days = List(daysInMonth(shownMonth)) { "$shownMonth-${(it + 1).toString().padStart(2, '0')}" }
     val lead = (dayOfWeek(days[0]) - first + 7) % 7
     val names = weekdayNames(loc, NameStyle.Narrow)
     val order = List(7) { (first + it) % 7 }
-    val peak = days.maxOf { values[it]?.toDouble() ?: 0.0 }.coerceAtLeast(0.0)
-    val name = label ?: formatMonth(month, loc, NameStyle.Long)
+    val peak = days.maxOf { byDay[it]?.toDouble() ?: 0.0 }.coerceAtLeast(0.0)
+    val name = label ?: formatMonth(shownMonth, loc, NameStyle.Long)
 
     Layout(
         content = {
@@ -93,7 +98,7 @@ fun CalendarHeatmap(
                     color = t.mutedForeground.color(),
                 )
             }
-            for (day in days) Day(day, values[day]?.toDouble(), peak, loc, said, day == selected, onSelectedChange)
+            for (day in days) Day(day, byDay[day]?.toDouble(), peak, loc, said, day == chosen, onSelectedChange)
         },
         modifier = modifier
             .fullWidth()

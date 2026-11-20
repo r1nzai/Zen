@@ -34,6 +34,7 @@ import dev.rinzai.zen.formatMonth
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.locale
 import dev.rinzai.zen.monthNames
+import dev.rinzai.zen.parseMonth
 import dev.rinzai.zen.rememberPopupState
 
 /**
@@ -63,22 +64,25 @@ fun MonthPicker(
     val t = Zen.tokens
     val m = LocalMessages.current
     val loc = locale(locale)
-    var year by remember { mutableIntStateOf((value ?: currentMonth()).take(4).toInt()) }
+    val chosen = parseMonth(value)
+    val first = parseMonth(min)
+    val last = parseMonth(max)
+    var year by remember { mutableIntStateOf((chosen ?: currentMonth()).take(4).toInt()) }
     // Opening shows the chosen month's year.
-    val popup = rememberPopupState { open -> if (open && value != null) year = value.take(4).toInt() }
+    val popup = rememberPopupState { open -> if (open && chosen != null) year = chosen.take(4).toInt() }
     val names = remember(loc) { monthNames(loc) }
-    fun inRange(month: Month) = (min == null || month >= min) && (max == null || month <= max)
+    fun inRange(month: Month) = (first == null || month >= first) && (last == null || month <= last)
 
     PickerField(
         popup,
-        shown = value?.let { formatMonth(it, loc) },
+        shown = chosen?.let { formatMonth(it, loc) },
         placeholder = placeholder ?: m.pickMonth,
         popupLabel = m.chooseMonth,
         modifier = modifier,
         enabled = enabled,
         size = size,
         label = label,
-        onClear = if (clearable && value != null) ({ onValueChange(null) }) else null,
+        onClear = if (clearable && chosen != null) ({ onValueChange(null) }) else null,
         clearLabel = clearLabel ?: m.clear,
         icon = { open -> Chevron(if (open) 180f else 0f, color = t.mutedForeground.color()) },
     ) {
@@ -99,7 +103,7 @@ fun MonthPicker(
                         for (col in 0 until 3) {
                             val i = row * 3 + col
                             val month = "${year.toString().padStart(4, '0')}-${(i + 1).toString().padStart(2, '0')}"
-                            PickerMonth(names[i], formatMonth(month, loc, NameStyle.Long), month == value, inRange(month), Modifier.weight(1f)) {
+                            PickerMonth(names[i], formatMonth(month, loc, NameStyle.Long), month == chosen, inRange(month), Modifier.weight(1f)) {
                                 onValueChange(month)
                                 popup.hide()
                             }

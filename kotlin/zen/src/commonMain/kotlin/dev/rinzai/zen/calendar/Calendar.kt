@@ -88,7 +88,11 @@ import dev.rinzai.zen.formatNumber
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.locale
 import dev.rinzai.zen.monthNames
+import dev.rinzai.zen.monthOf
 import dev.rinzai.zen.monthsBetween
+import dev.rinzai.zen.parseDate
+import dev.rinzai.zen.parseDateRange
+import dev.rinzai.zen.parseMonth
 import dev.rinzai.zen.radii
 import dev.rinzai.zen.rememberControlState
 import dev.rinzai.zen.today
@@ -148,15 +152,15 @@ fun RangeCalendar(
 
 @Composable
 private fun CalendarGrid(
-    single: DateString?,
-    range: DateRange?,
+    singleOwn: DateString?,
+    rangeOwn: DateRange?,
     isRange: Boolean,
     onDate: (DateString) -> Unit,
     onRange: (DateRange) -> Unit,
     modifier: Modifier,
     localeOwn: String?,
-    min: DateString?,
-    max: DateString?,
+    minOwn: DateString?,
+    maxOwn: DateString?,
     isDisabled: ((DateString) -> Boolean)?,
     weekStartsOnOwn: Int?,
     months: Int,
@@ -167,10 +171,14 @@ private fun CalendarGrid(
     val m = LocalMessages.current
     val locale = locale(localeOwn)
     val weekStartsOn = weekStartsOnOwn ?: remember(locale) { weekStart(locale) }
+    val single = parseDate(singleOwn)
+    val range = parseDateRange(rangeOwn)
+    val min = parseDate(minOwn)
+    val max = parseDate(maxOwn)
     val selected = single ?: range?.start
     val now = today()
 
-    var view by remember { mutableStateOf(defaultMonth ?: (selected ?: now).take(7)) }
+    var view by remember { mutableStateOf(parseMonth(defaultMonth) ?: monthOf(selected ?: now)) }
     // The date that has keyboard focus (the grid's one tab stop).
     var active by remember { mutableStateOf(selected ?: now) }
     var hover by remember { mutableStateOf<DateString?>(null) }
@@ -180,7 +188,7 @@ private fun CalendarGrid(
     val focus = remember { HashMap<DateString, FocusRequester>() }
 
     val lastView = addMonths(view, months - 1)
-    fun shown(d: DateString) = d.take(7) in view..lastView
+    fun shown(d: DateString) = monthOf(d) in view..lastView
     fun blocked(d: DateString) = (min != null && d < min) || (max != null && d > max) || isDisabled?.invoke(d) == true
     // The first day of a month's six weeks.
     fun gridStart(month: Month) = addDays("$month-01", -(dayOfWeek("$month-01") - weekStartsOn).mod(7))
@@ -188,7 +196,7 @@ private fun CalendarGrid(
     fun inSight(d: DateString) = shown(d) || (months == 1 && d >= gridStart(view) && d <= addDays(gridStart(view), 41))
 
     // The tab stop follows the view: after the arrows change month, it's on a day in sight.
-    val tabStop = if (inSight(active)) active else addMonthsToDate(active, monthsBetween(active.take(7), view))
+    val tabStop = if (inSight(active)) active else addMonthsToDate(active, monthsBetween(monthOf(active), view))
 
     // Focus follows the keyboard (and lands on the tab stop when opened with autoFocus).
     LaunchedEffect(tabStop, pickingMonths) {
@@ -203,7 +211,7 @@ private fun CalendarGrid(
         if (max != null && d > max) d = max
         moved = true
         active = d
-        if (!shown(d)) view = if (d < view) d.take(7) else addMonths(d.take(7), -(months - 1))
+        if (!shown(d)) view = if (d < view) monthOf(d) else addMonths(monthOf(d), -(months - 1))
     }
 
     fun pick(d: DateString) {
@@ -264,11 +272,11 @@ private fun CalendarGrid(
                     for (col in 0 until 3) {
                         val i = row * 3 + col
                         val month = "${year.toString().padStart(4, '0')}-${(i + 1).toString().padStart(2, '0')}"
-                        val out = (min != null && month < min.take(7)) || (max != null && month > max.take(7))
+                        val out = (min != null && month < monthOf(min)) || (max != null && month > monthOf(max))
                         PickerMonth(names[i], formatMonth(month, locale, NameStyle.Long), month == view, !out, Modifier.weight(1f)) {
                             view = month
                             moved = true
-                            active = addMonthsToDate(active, monthsBetween(active.take(7), month))
+                            active = addMonthsToDate(active, monthsBetween(monthOf(active), month))
                             pickingMonths = false
                         }
                     }
@@ -352,7 +360,7 @@ private fun CalendarGrid(
                         }
                         for (w in 0 until 6) {
                             // With several months, each shows only its own days: a week of none has no height.
-                            val empty = months > 1 && (0 until 7).none { addDays(start, w * 7 + it).take(7) == month }
+                            val empty = months > 1 && (0 until 7).none { monthOf(addDays(start, w * 7 + it)) == month }
                             val top = w * (cell + extra + gap)
                             val snapped = top.roundToInt()
                             val height = with(density) { ((top + cell + extra).roundToInt() - snapped).toDp() }
@@ -360,7 +368,7 @@ private fun CalendarGrid(
                             Row(if (empty) Modifier else Modifier.height(height)) {
                             if (!empty) for (i in 0 until 7) {
                                 val d = addDays(start, w * 7 + i)
-                                val inMonth = d.take(7) == month
+                                val inMonth = monthOf(d) == month
                                 if (!inMonth && months > 1) {
                                     Box(Modifier.width(36.dp))
                                     continue

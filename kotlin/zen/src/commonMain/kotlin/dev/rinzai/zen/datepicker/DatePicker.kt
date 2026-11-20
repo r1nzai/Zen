@@ -43,6 +43,8 @@ import dev.rinzai.zen.control
 import dev.rinzai.zen.focusRing
 import dev.rinzai.zen.formatDate
 import dev.rinzai.zen.formatDateRange
+import dev.rinzai.zen.parseDate
+import dev.rinzai.zen.parseDateRange
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.locale
 import dev.rinzai.zen.radii
@@ -82,22 +84,23 @@ fun DatePicker(
     val m = LocalMessages.current
     val loc = locale(locale)
     val popup = rememberPopupState()
+    val date = parseDate(value)
     PickerField(
         popup,
-        shown = value?.let { formatDate(it, loc) },
+        shown = date?.let { formatDate(it, loc) },
         placeholder = placeholder ?: m.pickDate,
         popupLabel = m.chooseDate,
         modifier = modifier,
         enabled = enabled,
         size = size,
         label = label,
-        onClear = if (clearable && value != null) ({ onValueChange(null) }) else null,
+        onClear = if (clearable && date != null) ({ onValueChange(null) }) else null,
         clearLabel = clearLabel ?: m.clear,
         icon = { open -> CalendarIcon(open) },
     ) {
         // Beside Clear, the calendar is one of the popup's rows; alone, its own parts are.
-        PopupRow(whole = clearable && value != null) { Calendar(
-            value,
+        PopupRow(whole = clearable && date != null) { Calendar(
+            date,
             {
                 onValueChange(it)
                 popup.hide()
@@ -147,13 +150,14 @@ fun DateRangePicker(
     val m = LocalMessages.current
     val loc = locale(locale)
     val popup = rememberPopupState()
-    val end = value?.end
+    val range = parseDateRange(value)
+    val end = range?.end
     PickerField(
         popup,
         shown = when {
-            value == null -> null
-            end != null -> formatDateRange(value.start, end, loc)
-            else -> "${formatDate(value.start, loc)} – …"
+            range == null -> null
+            end != null -> formatDateRange(range.start, end, loc)
+            else -> "${formatDate(range.start, loc)} – …"
         },
         placeholder = placeholder ?: m.pickDates,
         popupLabel = m.chooseDates,
@@ -161,13 +165,13 @@ fun DateRangePicker(
         enabled = enabled,
         size = size,
         label = label,
-        onClear = if (clearable && value != null) ({ onValueChange(null) }) else null,
+        onClear = if (clearable && range != null) ({ onValueChange(null) }) else null,
         clearLabel = clearLabel ?: m.clear,
         icon = { open -> CalendarIcon(open) },
     ) {
         val calendar = @Composable {
             RangeCalendar(
-                value,
+                range,
                 {
                     onValueChange(it)
                     if (it.end != null) popup.hide()
@@ -182,7 +186,7 @@ fun DateRangePicker(
             )
         }
         // Beside Clear, what it holds is one of the popup's rows; alone, its parts are (the presets, the calendar).
-        val clear = clearable && value != null
+        val clear = clearable && range != null
         if (presets.isEmpty()) return@PickerField PopupRow(clear) { calendar() }
         PopupRow(clear) {
             val choose = { p: DateRangePreset ->
@@ -200,7 +204,7 @@ fun DateRangePicker(
                         .semantics { contentDescription = m.presets },
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    for (p in presets) Preset(p, p.range == value, choose)
+                    for (p in presets) Preset(p, range != null && parseDateRange(p.range) == range, choose)
                 }
                 PopupRow { calendar() }
             } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -209,7 +213,7 @@ fun DateRangePicker(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    for (p in presets) Preset(p, p.range == value, choose)
+                    for (p in presets) Preset(p, range != null && parseDateRange(p.range) == range, choose)
                 }
                 PopupRow { calendar() }
             }

@@ -1,16 +1,19 @@
 package dev.rinzai.zen
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import dev.rinzai.zen.calendar.Calendar
 import dev.rinzai.zen.timefield.TimeField
+import dev.rinzai.zen.timefield.formatTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -75,7 +78,8 @@ class DateParseTest {
             }
         }
         mainClock.advanceTimeBy(500)
-        onNodeWithContentDescription("Hour").assertExists()
+        val hours = onAllNodesWithContentDescription("Hour").fetchSemanticsNodes()
+        assertEquals(listOf("09", null), hours.map { it.config.getOrNull(SemanticsProperties.StateDescription) })
         assertEquals("09:30", formatTime("9:30", "en-GB"))
         assertEquals("9:30 AM", formatTime("9:30", "en-US"))
         assertFailsWith<IllegalArgumentException> { formatTime("25:99", "en-US") }

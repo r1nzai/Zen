@@ -65,8 +65,20 @@ import dev.rinzai.zen.locale
 import dev.rinzai.zen.platformClock
 import dev.rinzai.zen.radii
 
-/** A time of day as "HH:MM", 24-hour: no date and no time zone, like DateString. */
+/**
+ * A time of day as "HH:MM", 24-hour: no date and no time zone, like DateString.
+ * TimeField also takes the hour without its 0 ("9:30") and gives times back padded.
+ */
 typealias TimeString = String
+
+private val TIME = Regex("^(\\d{1,2}):(\\d{2})$")
+
+/** `value` as "HH:MM" when it's a time of day, the hour padded ("9:30" is "09:30"); null when it isn't one ("25:99"). */
+fun parseTime(value: Any?): TimeString? {
+    val m = (value as? String)?.let(TIME::matchEntire) ?: return null
+    val (h, minute) = m.destructured
+    return if (h.toInt() <= 23 && minute.toInt() <= 59) "${h.padStart(2, '0')}:$minute" else null
+}
 
 /** The parts as shown: the hour in the locale's cycle (1–12 or 0–23), and AM (0) or PM (1). */
 private data class Parts(val hour: Int?, val minute: Int?, val period: Int?) {
@@ -109,8 +121,9 @@ fun TimeField(
     val clock = remember(loc) { Clock(loc) }
     // Parts set so far while the time is incomplete (the value is null meanwhile): a time from outside replaces them.
     var draft by remember { mutableStateOf<Parts?>(null) }
-    if (value != null) draft = null
-    val parts = draft ?: clock.split(value)
+    val current = parseTime(value)
+    if (current != null) draft = null
+    val parts = draft ?: clock.split(current)
     // Digits typed into the focused part, to read "1" then "2" as 12.
     val typed = remember { StringBuilder() }
     val segments = clock.order.mapNotNull { it.segment }
@@ -123,7 +136,7 @@ fun TimeField(
     fun update(next: Parts) {
         val time = clock.join(next)
         draft = if (time == null) next else null
-        if (time != value) onValueChange(time)
+        if (time != current) onValueChange(time)
     }
 
     Row(
@@ -239,10 +252,13 @@ fun TimeField(
     }
 }
 
-/** A time ("HH:mm") as `locale` writes it, as toLocaleTimeString with hour "numeric" and minute "2-digit" does: "9:41 AM", "09:41". */
+/**
+ * A time ("HH:mm") as `locale` writes it, as toLocaleTimeString with hour "numeric" and minute "2-digit" does: "9:41 AM", "09:41".
+ * IllegalArgumentException when it isn't a time.
+ */
 fun formatTime(time: TimeString, locale: String): String {
     val clock = Clock(locale)
-    val parts = clock.split(time)
+    val parts = clock.split(requireNotNull(parseTime(time)) { "Not a time: \"$time\"" })
     return clock.order.joinToString("") { part -> part.segment?.let { clock.show(it, parts[it]!!) } ?: part.text }
 }
 

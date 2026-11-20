@@ -35,6 +35,7 @@ import dev.rinzai.zen.input.Input
 import dev.rinzai.zen.input.InputType
 import dev.rinzai.zen.locale
 import dev.rinzai.zen.nextOccurrences
+import dev.rinzai.zen.parseDate
 import dev.rinzai.zen.select.Select
 import dev.rinzai.zen.select.SelectItem
 import dev.rinzai.zen.weekStart
@@ -60,6 +61,7 @@ fun RepeatPicker(
 ) {
     val m = LocalMessages.current
     val locale = locale(locale)
+    val start = parseDate(start)
     val first = weekStartsOn ?: weekStart(locale)
     // A weekly rule counts its weeks from the first day the chips show, unless it names its own.
     val rule = if (value.unit == RepeatUnit.Week) value.copy(weekStartsOn = value.weekStartsOn ?: first) else value
