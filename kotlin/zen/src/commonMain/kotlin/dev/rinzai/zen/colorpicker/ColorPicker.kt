@@ -98,6 +98,9 @@ private fun pct(x: Float) = (x * 100f).roundToInt()
 /** The value as the picker keeps it: lower-case, and opaque without `alpha`. */
 private fun normalize(value: String, alpha: Boolean) = hexToHsv(value)?.let { hsvToHex(if (alpha) it else it.copy(a = 1f)) }
 
+/** The colour a value is, as the picker keeps it; black when it isn't one. */
+private fun colour(value: String, alpha: Boolean) = normalize(value, alpha) ?: hsvToHex(BLACK)
+
 /** The checkerboard under a colour that may be see-through: 8dp tiles of grey-400 and grey-100. */
 private class Checker(private val px: Float) : ShaderBrush() {
     private val image by lazy {
@@ -167,15 +170,15 @@ fun ColorPanel(
 ) {
     val m = LocalMessages.current
     val t = Zen.tokens
-    val panel = remember { Panel().apply { hsv = hexToHsv(value) ?: BLACK; seen = value } }
+    val given = colour(value, alpha)
+    val panel = remember { Panel().apply { hsv = hexToHsv(given)!!; seen = given } }
     panel.alpha = alpha
     panel.onChange = onValueChange
     panel.onCommit = onValueCommit
     // Kept as HSV, so the hue survives greys and black, where hex has none.
-    if (value != panel.seen) {
-        panel.seen = value
-        val next = normalize(value, alpha)
-        if (next != null && next != panel.hex) panel.hsv = hexToHsv(next)!!
+    if (given != panel.seen) {
+        panel.seen = given
+        if (given != panel.hex) panel.hsv = hexToHsv(given)!!
     }
     val hsv = panel.hsv
     val hex = panel.hex
@@ -363,9 +366,10 @@ fun ColorPicker(
     val t = Zen.tokens
     val m = LocalMessages.current
     val popup = rememberPopupState()
+    val given = colour(value, alpha)
     PickerField(
         popup,
-        shown = value,
+        shown = given,
         placeholder = "",
         popupLabel = m.chooseColour,
         modifier = modifier,
@@ -376,10 +380,10 @@ fun ColorPicker(
         clearLabel = "",
         icon = { open -> Chevron(if (open) 180f else 0f, color = t.mutedForeground.color()) },
         leading = {
-            Box(Modifier.size(20.dp).box(Zen.radii.md, fill = checkered(hexColor(value) ?: Color.Transparent), shadows = listOf(insetRing(t.tint.color(0.15f), 1f))))
+            Box(Modifier.size(20.dp).box(Zen.radii.md, fill = checkered(hexColor(given)!!), shadows = listOf(insetRing(t.tint.color(0.15f), 1f))))
         },
         textStyle = TextStyles.sm.merge(TextStyles.mono).merge(TextStyles.tabular),
     ) {
-        ColorPanel(value, onValueChange, onValueCommit = onValueCommit, alpha = alpha, swatches = swatches)
+        ColorPanel(given, onValueChange, onValueCommit = onValueCommit, alpha = alpha, swatches = swatches)
     }
 }
