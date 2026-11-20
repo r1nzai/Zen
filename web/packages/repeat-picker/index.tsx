@@ -5,7 +5,7 @@ import Select, { SelectItem } from '@zen/select';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
-import { type DateString, dayOfWeek, formatDate, weekdayNames, weekStart } from '@zen/utils/date';
+import { type DateString, dayOfWeek, formatDate, parseDate, weekdayNames, weekStart } from '@zen/utils/date';
 import { describeRepeat, nextOccurrences, type Repeat } from '@zen/utils/repeat';
 import { ComponentProps, useState } from 'react';
 import { toAsciiDigits } from '@zen/utils/numerals';
@@ -22,7 +22,7 @@ export default function RepeatPicker({
     defaultValue = { every: 1, unit: 'month' },
     onValueChange,
     locale: localeProp,
-    start,
+    start: startProp,
     weekStartsOn: weekStartsOnProp,
     label: labelProp,
     name,
@@ -32,6 +32,7 @@ export default function RepeatPicker({
     const m = useMessages();
     const label = labelProp ?? m.repeats;
     const locale = useLocale(localeProp);
+    const start = parseDate(startProp) ?? undefined;
     const weekStartsOn = weekStartsOnProp ?? weekStart(locale);
     const [value, onChange, reset] = useControllable(valueProp, defaultValue, onValueChange);
     // A weekly rule counts its weeks from the first day the chips show, unless it names its own.

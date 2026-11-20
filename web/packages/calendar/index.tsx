@@ -10,13 +10,16 @@ import {
     type DateRange,
     type DateString,
     dayOfWeek,
+    monthOf,
+    parseDate,
+    parseDateRange,
     daysInMonth,
     formatDate,
     today as todayDate,
     weekdayNames,
     weekStart,
 } from '@zen/utils/date';
-import { addMonths, formatMonth, type Month, monthNames, monthsBetween } from '@zen/utils/month';
+import { addMonths, formatMonth, type Month, monthNames, monthsBetween, parseMonth } from '@zen/utils/month';
 import { ComponentProps, KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { readingKey } from '@zen/utils/direction';
 import { useHydrated } from '@zen/utils/useHydrated';
@@ -31,12 +34,12 @@ import { useHydrated } from '@zen/utils/useHydrated';
 export default function Calendar(props: CalendarProps) {
     const {
         locale: localeProp,
-        min,
-        max,
+        min: minProp,
+        max: maxProp,
         isDisabled,
         weekStartsOn: weekStartsOnProp,
         months = 1,
-        defaultMonth,
+        defaultMonth: defaultMonthProp,
         className,
         autoFocus,
         mode,
@@ -54,15 +57,17 @@ export default function Calendar(props: CalendarProps) {
         defaultValue,
         onValueChange as ((value: DateString | DateRange | null) => void) | undefined,
     );
-    const range = mode === 'range' ? (value as DateRange | null) : null;
-    const single = mode === 'range' ? null : (value as DateString | null);
+    const range = mode === 'range' ? parseDateRange(value as DateRange | null) : null;
+    const single = mode === 'range' ? null : parseDate(value);
+    const min = parseDate(minProp);
+    const max = parseDate(maxProp);
     const selected = single ?? range?.start ?? null;
     // The server's today may not be the reader's (another time zone, or just past midnight): it's known once hydrated.
     const today = useHydrated() ? todayDate() : null;
 
     // Till moved, the chosen date's month, or today's.
-    const [shownMonth, setView] = useState(() => defaultMonth ?? selected?.slice(0, 7));
-    const view = shownMonth ?? today?.slice(0, 7);
+    const [shownMonth, setView] = useState(() => parseMonth(defaultMonthProp) ?? (selected && monthOf(selected)));
+    const view = shownMonth ?? (today && monthOf(today));
     // The date that has keyboard focus (the grid's one tab stop): till moved, the chosen date, or today.
     const [activeDate, setActive] = useState(selected);
     const active = activeDate ?? today;
@@ -138,11 +143,11 @@ export default function Calendar(props: CalendarProps) {
         );
 
     const lastView = addMonths(view, months - 1);
-    const shown = (d: DateString) => d.slice(0, 7) >= view && d.slice(0, 7) <= lastView;
+    const shown = (d: DateString) => monthOf(d) >= view && monthOf(d) <= lastView;
     const blocked = (d: DateString) => (!!min && d < min) || (!!max && d > max) || !!isDisabled?.(d);
     // The first day of a month's six weeks.
     const gridStart = (month: Month) => {
-        const first = `${month}-01`;
+        const first: DateString = `${month}-01`;
         return addDays(first, -((dayOfWeek(first) - weekStartsOn + 7) % 7));
     };
     // One month shows the days either side of it too.
@@ -151,14 +156,14 @@ export default function Calendar(props: CalendarProps) {
 
     // The tab stop follows the view: after the arrows change month, it's on a day in sight.
     const tabStop =
-        active && (inSight(active) ? active : addMonthsToDate(active, monthsBetween(active.slice(0, 7), view)));
+        active && (inSight(active) ? active : addMonthsToDate(active, monthsBetween(monthOf(active), view)));
 
     const moveTo = (d: DateString) => {
         if (min && d < min) d = min;
         if (max && d > max) d = max;
         moved.current = true;
         setActive(d);
-        if (!shown(d)) setView(d < view ? d.slice(0, 7) : addMonths(d.slice(0, 7), -(months - 1)));
+        if (!shown(d)) setView(d < view ? monthOf(d) : addMonths(monthOf(d), -(months - 1)));
     };
 
     const pick = (d: DateString) => {
@@ -248,8 +253,8 @@ export default function Calendar(props: CalendarProps) {
                 {header}
                 <div className="grid w-64 grid-cols-3 gap-1" role="group" aria-labelledby={titleId}>
                     {names.map((name, i) => {
-                        const month = `${year}-${String(i + 1).padStart(2, '0')}`;
-                        const out = (!!min && month < min.slice(0, 7)) || (!!max && month > max.slice(0, 7));
+                        const month = `${year}-${String(i + 1).padStart(2, '0')}` as Month;
+                        const out = (!!min && month < monthOf(min)) || (!!max && month > monthOf(max));
                         return (
                             <button
                                 key={month}
@@ -260,9 +265,7 @@ export default function Calendar(props: CalendarProps) {
                                 onClick={() => {
                                     setView(month);
                                     moved.current = true;
-                                    setActive(
-                                        active && addMonthsToDate(active, monthsBetween(active.slice(0, 7), month)),
-                                    );
+                                    setActive(active && addMonthsToDate(active, monthsBetween(monthOf(active), month)));
                                     setPicking('days');
                                 }}
                                 className={cx(PICKER_MONTH, month === view && PICKER_MONTH_ON)}
@@ -282,7 +285,7 @@ export default function Calendar(props: CalendarProps) {
             <div ref={grid} className="flex gap-4" onKeyDown={onKeyDown} onMouseLeave={() => setHover(null)}>
                 {Array.from({ length: months }, (_, k) => {
                     const month = addMonths(view, k);
-                    const first = `${month}-01`;
+                    const first: DateString = `${month}-01`;
                     const last = `${month}-${daysInMonth(month)}`;
                     const start = gridStart(month);
                     return (
@@ -303,7 +306,7 @@ export default function Calendar(props: CalendarProps) {
                                     <tr key={w}>
                                         {Array.from({ length: 7 }, (_, i) => {
                                             const d = addDays(start, w * 7 + i);
-                                            const inMonth = d.slice(0, 7) === month;
+                                            const inMonth = monthOf(d) === month;
                                             // With several months, each shows only its own days.
                                             if (!inMonth && months > 1) return <td key={d} role="gridcell" />;
                                             const isStart = d === from;
@@ -382,7 +385,7 @@ const DAY =
 interface CalendarBaseProps extends Omit<ComponentProps<'div'>, 'defaultValue' | 'onKeyDown' | 'children'> {
     /** Decides month and weekday names, and the first day of the week, e.g. "en-IN". Defaults to the LocaleProvider's. */
     locale?: string;
-    /** Earliest date that can be picked ("YYYY-MM-DD"). */
+    /** Earliest date that can be picked ("YYYY-MM-DD"). A date that isn't one is no limit. */
     min?: DateString;
     /** Latest date that can be picked. */
     max?: DateString;

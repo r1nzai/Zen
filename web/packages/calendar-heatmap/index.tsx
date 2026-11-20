@@ -1,7 +1,15 @@
 import { useLocale } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
-import { type DateString, daysInMonth, dayOfWeek, formatDate, weekdayNames, weekStart } from '@zen/utils/date';
-import { formatMonth, type Month } from '@zen/utils/month';
+import {
+    type DateString,
+    daysInMonth,
+    dayOfWeek,
+    formatDate,
+    parseDate,
+    weekdayNames,
+    weekStart,
+} from '@zen/utils/date';
+import { formatMonth, type Month, toMonth } from '@zen/utils/month';
 import { ComponentProps } from 'react';
 
 /**
@@ -10,13 +18,13 @@ import { ComponentProps } from 'react';
  * with `onSelectedChange`, days are buttons.
  */
 export default function CalendarHeatmap({
-    month,
-    values,
+    month: monthProp,
+    values: valuesProp,
     locale: localeProp,
     format = String,
     weekStartsOn: weekStartsOnProp,
     onSelectedChange,
-    selected,
+    selected: selectedProp,
     label,
     className,
     ...rest
@@ -24,6 +32,13 @@ export default function CalendarHeatmap({
     const locale = useLocale(localeProp);
     const digits = new Intl.NumberFormat(locale);
     const weekStartsOn = weekStartsOnProp ?? weekStart(locale);
+    const month = toMonth(monthProp);
+    const selected = parseDate(selectedProp);
+    const values = new Map<DateString, number>();
+    for (const [d, v] of Object.entries(valuesProp)) {
+        const day = parseDate(d);
+        if (day && v !== undefined) values.set(day, v);
+    }
     const count = daysInMonth(month);
     const days = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}` as DateString);
     const lead = (dayOfWeek(days[0]) - weekStartsOn + 7) % 7;
@@ -33,7 +48,7 @@ export default function CalendarHeatmap({
     const names = weekdayNames(locale, 'narrow');
     const long = weekdayNames(locale, 'long');
     const order = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7);
-    const peak = Math.max(0, ...days.map((d) => values[d] ?? 0));
+    const peak = Math.max(0, ...days.map((d) => values.get(d) ?? 0));
 
     return (
         <table
@@ -60,7 +75,7 @@ export default function CalendarHeatmap({
                     <tr key={w}>
                         {week.map((day, i) => {
                             if (!day) return <td key={i} />;
-                            const value = values[day];
+                            const value = values.get(day);
                             // A square root spreads small days apart, so one big day doesn't wash out the rest.
                             const share = peak > 0 && value ? Math.sqrt(value / peak) : 0;
                             const said = `${formatDate(day, locale, 'day')}: ${value ? format(value) : format(0)}`;

@@ -9,8 +9,18 @@ import { FIELD_SIZE, FIELD_WITHIN, type FieldSize } from '@zen/utils/styles';
 import { useControllable } from '@zen/utils/useControllable';
 import { ComponentProps, KeyboardEvent, useMemo, useRef, useState } from 'react';
 
-/** A time of day as "HH:MM", 24-hour: no date and no time zone, like DateString. */
-export type TimeString = string;
+/**
+ * A time of day as "HH:MM", 24-hour: no date and no time zone, like DateString.
+ * TimeField also takes the hour without its 0 ("9:30") and gives times back padded.
+ */
+export type TimeString = `${number}:${number}`;
+
+/** `value` as "HH:MM" when it's a time of day, the hour padded ("9:30" is "09:30"); null when it isn't one ("25:99"). */
+export function parseTime(value: unknown): TimeString | null {
+    if (typeof value !== 'string') return null;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(value);
+    return m && Number(m[1]) <= 23 && Number(m[2]) <= 59 ? (`${m[1].padStart(2, '0')}:${m[2]}` as TimeString) : null;
+}
 
 type Segment = 'hour' | 'minute' | 'dayPeriod';
 /** The segments as shown: the hour in the locale's cycle (1–12 or 0–23), and AM (0) or PM (1). */
@@ -45,7 +55,8 @@ export default function TimeField({
     const field = useField();
     const locale = useLocale(localeProp);
     const clock = useMemo(() => new Clock(locale), [locale]);
-    const [value, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const [given, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const value = parseTime(given);
     // Parts set so far while the time is incomplete (the value is null meanwhile): a time from outside replaces them.
     const [draft, setDraft] = useState<Parts | null>(null);
     if (draft && value !== null) setDraft(null);
@@ -205,7 +216,7 @@ class Clock {
     join({ hour, minute, period }: Parts): TimeString | null {
         if (hour === null || minute === null || (this.h12 && period === null)) return null;
         const h = this.h12 ? (hour % 12) + (period ? 12 : 0) : hour;
-        return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+        return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}` as TimeString;
     }
 
     step(parts: Parts, segment: Segment, by: number, minutes: number): Parts {

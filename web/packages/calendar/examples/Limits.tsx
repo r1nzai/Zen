@@ -1,10 +1,10 @@
-import { addDays, Calendar, dayOfWeek, today } from '@rinzai/zen';
+import { addDays, Calendar, type DateString, dayOfWeek, today } from '@rinzai/zen';
 import { useState } from 'react';
 
 /** Only the next 60 days, and no weekends: min, max and isDisabled. Weeks start on Monday here, whatever the locale. */
 export default function Limits() {
     const start = today();
-    const [date, setDate] = useState<string | null>(null);
+    const [date, setDate] = useState<DateString | null>(null);
     return (
         <Calendar
             value={date}

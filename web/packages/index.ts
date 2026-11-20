@@ -297,6 +297,8 @@ export {
     monthNames,
     monthRange,
     monthsBetween,
+    parseMonth,
+    toMonth,
 } from './utils/month';
 export {
     addDays,
@@ -313,6 +315,10 @@ export {
     formatDateRange,
     fromDayIndex,
     isDate,
+    monthOf,
+    parseDate,
+    parseDateRange,
+    toDate,
     today,
     weekdayNames,
     weekStart,
@@ -409,7 +415,7 @@ export {
     type HoverCardTriggerProps,
 } from './hover-card';
 export { default as NumberField, type NumberFieldChange, type NumberFieldProps } from './number-field';
-export { default as TimeField, type TimeFieldProps, type TimeString } from './time-field';
+export { parseTime, default as TimeField, type TimeFieldProps, type TimeString } from './time-field';
 export {
     default as Carousel,
     CarouselContent,

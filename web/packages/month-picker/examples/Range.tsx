@@ -1,10 +1,10 @@
-import { addMonths, MonthPicker } from '@rinzai/zen';
+import { addMonths, type Month, MonthPicker } from '@rinzai/zen';
 import { useState } from 'react';
 
 /** A start and an optional end: the end can't come before the start, and can be cleared. */
 export default function Range() {
-    const [start, setStart] = useState<string | null>('2026-10');
-    const [end, setEnd] = useState<string | null>('2027-09');
+    const [start, setStart] = useState<Month | null>('2026-10');
+    const [end, setEnd] = useState<Month | null>('2027-09');
     return (
         <div className="flex items-end gap-3">
             <label className="flex flex-col gap-2 text-sm font-medium">

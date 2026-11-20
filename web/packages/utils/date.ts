@@ -2,9 +2,10 @@ import { type Month } from './month';
 
 /**
  * Calendar date as "YYYY-MM-DD": no time and no time zone, so it never shifts
- * a day. Compares correctly as a string.
+ * a day. Compares correctly as a string. Components and helpers also take the
+ * month and day without their 0 ("2026-9-3") and give dates back padded.
  */
-export type DateString = string;
+export type DateString = `${number}-${number}-${number}`;
 
 /** A start and an end date; `end` is null while only the start is picked. */
 export interface DateRange {
@@ -12,17 +13,61 @@ export interface DateRange {
     end: DateString | null;
 }
 
-const DATE = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+const MONTH = /^(\d{4})-(\d{1,2})$/;
+const pad2 = (n: number) => String(n).padStart(2, '0');
 
-export function isDate(value: unknown): value is DateString {
-    if (typeof value !== 'string') return false;
+/** Days in a month of the proleptic Gregorian calendar, as Date counts them. */
+function monthLength(year: number, month: number): number {
+    if (month !== 2) return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
+}
+
+/**
+ * `value` as "YYYY-MM-DD" when it's a day on the calendar, the month and day
+ * padded when written without their 0 ("2026-9-3"); null when it isn't one
+ * ("2026-02-31", "3 Sep 2026", a number). Components read their date props
+ * with it, so a date that isn't one is no date.
+ */
+export function parseDate(value: unknown): DateString | null {
+    if (typeof value !== 'string') return null;
     const m = DATE.exec(value);
-    return !!m && Number(m[3]) <= daysInMonth(`${m[1]}-${m[2]}`);
+    if (!m) return null;
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    if (month < 1 || month > 12 || day < 1 || day > monthLength(Number(m[1]), month)) return null;
+    return `${m[1]}-${pad2(month)}-${pad2(day)}` as DateString;
+}
+
+/** Whether `value` is a date written in full, "YYYY-MM-DD". */
+export function isDate(value: unknown): value is DateString {
+    return typeof value === 'string' && parseDate(value) === value;
+}
+
+/** The year, month and day of `date`; a RangeError when it isn't a date. */
+function ymd(date: DateString): [number, number, number] {
+    const m = DATE.exec(date);
+    const [y, month, day] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+    if (!m || month < 1 || month > 12 || day < 1 || day > monthLength(y, month))
+        throw new RangeError(`Not a date: "${date}"`);
+    return [y, month, day];
+}
+
+/** `date` written in full ("2026-9-3" is "2026-09-03"); a RangeError when it isn't a date. */
+export function toDate(date: DateString): DateString {
+    const [y, m, d] = ymd(date);
+    return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}` as DateString;
+}
+
+/** The month `date` is in: "2026-09" for "2026-09-03". */
+export function monthOf(date: DateString): Month {
+    const [y, m] = ymd(date);
+    return `${String(y).padStart(4, '0')}-${pad2(m)}` as Month;
 }
 
 /** Days since 1970-01-01; lets date arithmetic be plain integer maths. */
 export function dayIndex(date: DateString): number {
-    const [y, m, d] = date.split('-').map(Number);
+    const [y, m, d] = ymd(date);
     return utc(y, m, d).getTime() / 86400000;
 }
 
@@ -34,7 +79,7 @@ function utc(year: number, month: number, day: number): Date {
 }
 
 export function fromDayIndex(index: number): DateString {
-    return new Date(index * 86400000).toISOString().slice(0, 10);
+    return new Date(index * 86400000).toISOString().slice(0, 10) as DateString;
 }
 
 export function addDays(date: DateString, n: number): DateString {
@@ -43,15 +88,19 @@ export function addDays(date: DateString, n: number): DateString {
 
 /** The same day n months later, kept within the month (Jan 31 + 1 month is Feb 28 or 29). */
 export function addMonthsToDate(date: DateString, n: number): DateString {
-    const [y, m, d] = date.split('-').map(Number);
+    const [y, m, d] = ymd(date);
     const index = y * 12 + m - 1 + n;
-    const month = `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
-    return `${month}-${String(Math.min(d, daysInMonth(month))).padStart(2, '0')}`;
+    const year = Math.floor(index / 12);
+    const month = (((index % 12) + 12) % 12) + 1;
+    return `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(Math.min(d, monthLength(year, month)))}` as DateString;
 }
 
+/** Days in `month`; a RangeError when it isn't a month. */
 export function daysInMonth(month: Month): number {
-    const [y, m] = month.split('-').map(Number);
-    return utc(y, m + 1, 0).getUTCDate();
+    const m = MONTH.exec(month);
+    const n = m ? Number(m[2]) : 0;
+    if (!m || n < 1 || n > 12) throw new RangeError(`Not a month: "${month}"`);
+    return monthLength(Number(m[1]), n);
 }
 
 /** 0 for Sunday … 6 for Saturday. */
@@ -61,7 +110,7 @@ export function dayOfWeek(date: DateString): number {
 
 /** Today in the user's time zone. */
 export function today(now: Date = new Date()): DateString {
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return `${String(now.getFullYear()).padStart(4, '0')}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}` as DateString;
 }
 
 /**
@@ -69,17 +118,23 @@ export function today(now: Date = new Date()): DateString {
  * DateRangePicker's presets. Weeks start on `weekStartsOn` (0 for Sunday).
  */
 export function commonRanges(today: DateString, weekStartsOn = 1) {
-    const month = today.slice(0, 7);
-    const lastMonth = addMonthsToDate(`${month}-01`, -1);
+    const day = toDate(today);
+    const first: DateString = `${monthOf(day)}-01`;
     return {
-        today: { start: today, end: today },
-        thisWeek: { start: addDays(today, -((dayOfWeek(today) - weekStartsOn + 7) % 7)), end: today },
-        last7Days: { start: addDays(today, -6), end: today },
-        last30Days: { start: addDays(today, -29), end: today },
-        thisMonth: { start: `${month}-01`, end: today },
-        lastMonth: { start: lastMonth, end: addDays(`${month}-01`, -1) },
-        thisYear: { start: `${today.slice(0, 4)}-01-01`, end: today },
+        today: { start: day, end: day },
+        thisWeek: { start: addDays(day, -((dayOfWeek(day) - weekStartsOn + 7) % 7)), end: day },
+        last7Days: { start: addDays(day, -6), end: day },
+        last30Days: { start: addDays(day, -29), end: day },
+        thisMonth: { start: first, end: day },
+        lastMonth: { start: addMonthsToDate(first, -1), end: addDays(first, -1) },
+        thisYear: { start: `${first.slice(0, 4)}-01-01` as DateString, end: day },
     } satisfies Record<string, DateRange>;
+}
+
+/** `value` with both its dates read by parseDate: null when the start isn't a date, an end that isn't one as none. */
+export function parseDateRange(value: { start: string; end: string | null } | null | undefined): DateRange | null {
+    const start = parseDate(value?.start);
+    return start && { start, end: parseDate(value?.end) };
 }
 
 /** Days from `from` to `to` (negative if `to` is earlier). */

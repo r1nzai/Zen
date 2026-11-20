@@ -4,7 +4,14 @@ import Calendar from '@zen/calendar';
 import { useFieldProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
-import { type DateRange, type DateString, formatDate, formatDateRange } from '@zen/utils/date';
+import {
+    type DateRange,
+    type DateString,
+    formatDate,
+    formatDateRange,
+    parseDate,
+    parseDateRange,
+} from '@zen/utils/date';
 import { FIELD_SIZE, type FieldSize, PLACEHOLDER, POPUP, TRIGGER, TRIGGER_OPEN } from '@zen/utils/styles';
 import { useAnchoredPopup } from '@zen/utils/useAnchoredPopup';
 import { useControllable } from '@zen/utils/useControllable';
@@ -34,7 +41,8 @@ export default function DatePicker({
     const placeholder = placeholderProp ?? m.pickDate;
     const clearLabel = clearLabelProp ?? m.clear;
     const locale = useLocale(localeProp);
-    const [value, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const [given, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const value = parseDate(given);
     return (
         <PickerField
             {...rest}
@@ -87,7 +95,8 @@ export function DateRangePicker({
     const placeholder = placeholderProp ?? m.pickDates;
     const clearLabel = clearLabelProp ?? m.clear;
     const locale = useLocale(localeProp);
-    const [value, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const [given, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const value = parseDateRange(given);
     const shown = !value
         ? null
         : value.end
@@ -125,7 +134,8 @@ export function DateRangePicker({
                             className="border-tint/[0.06] flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap sm:border-e sm:pe-3"
                         >
                             {presets.map((p) => {
-                                const on = value?.start === p.range.start && value?.end === p.range.end;
+                                const range = parseDateRange(p.range);
+                                const on = !!range && value?.start === range.start && value?.end === range.end;
                                 return (
                                     <button
                                         key={p.label}

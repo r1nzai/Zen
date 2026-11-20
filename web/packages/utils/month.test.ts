@@ -10,6 +10,7 @@ import {
     monthNames,
     monthRange,
     monthsBetween,
+    type Month,
 } from './month';
 
 describe('month', () => {
@@ -36,7 +37,7 @@ describe('month', () => {
         expect(monthsBetween('2026-09', '2027-03')).toBe(6);
         expect(monthRange('2026-11', '2027-01')).toEqual(['2026-11', '2026-12', '2027-01']);
         expect(monthRange('2027-01', '2026-11')).toEqual([]);
-        expect(() => monthIndex('nope')).toThrow();
+        expect(() => monthIndex('nope' as Month)).toThrow(RangeError);
     });
 
     it('formats for a locale', () => {

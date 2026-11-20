@@ -13,6 +13,8 @@ import {
     MonthPicker,
     Select,
     SelectItem,
+    type DateString,
+    type Month,
     useToast,
 } from '@rinzai/zen';
 import { useState } from 'react';
@@ -31,8 +33,8 @@ export default function Pickers() {
     const toast = useToast();
     const [open, setOpen] = useState(false);
     const [category, setCategory] = useState<(typeof CATEGORIES)[number]['value'] | null>('groceries');
-    const [month, setMonth] = useState<string | null>('2026-09');
-    const [start, setStart] = useState<string | null>('2026-09-30');
+    const [month, setMonth] = useState<Month | null>('2026-09');
+    const [start, setStart] = useState<DateString | null>('2026-09-30');
     const [tags, setTags] = useState<string[]>([TAGS[0]]);
     return (
         <>

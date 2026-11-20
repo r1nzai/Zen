@@ -1,24 +1,45 @@
 import { dayIndex } from './date';
 
-/** Calendar month as "YYYY-MM". Compares correctly as a string. */
-export type Month = string;
+/**
+ * Calendar month as "YYYY-MM". Compares correctly as a string. Components and
+ * helpers also take the month without its 0 ("2026-9") and give months back padded.
+ */
+export type Month = `${number}-${number}`;
 
-const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+const MONTH = /^(\d{4})-(\d{1,2})$/;
 
-export function isMonth(value: unknown): value is Month {
-    return typeof value === 'string' && MONTH.test(value);
+/**
+ * `value` as "YYYY-MM" when it's a month, padded when written without its 0
+ * ("2026-9"); null when it isn't one ("2026-13", "Sep 2026"). Components read
+ * their month props with it, so a month that isn't one is no month.
+ */
+export function parseMonth(value: unknown): Month | null {
+    if (typeof value !== 'string') return null;
+    const m = MONTH.exec(value);
+    const n = m ? Number(m[2]) : 0;
+    return m && n >= 1 && n <= 12 ? (`${m[1]}-${String(n).padStart(2, '0')}` as Month) : null;
 }
 
-/** Months since year 0; lets month arithmetic be plain integer maths. */
+/** Whether `value` is a month written in full, "YYYY-MM". */
+export function isMonth(value: unknown): value is Month {
+    return typeof value === 'string' && parseMonth(value) === value;
+}
+
+/** Months since year 0; lets month arithmetic be plain integer maths. A RangeError when it isn't a month. */
 export function monthIndex(month: Month): number {
-    const m = MONTH.exec(month);
-    if (!m) throw new Error(`Invalid month: ${month}`);
-    return Number(m[1]) * 12 + Number(m[2]) - 1;
+    const m = parseMonth(month);
+    if (!m) throw new RangeError(`Not a month: "${month}"`);
+    return Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1;
+}
+
+/** `month` written in full ("2026-9" is "2026-09"); a RangeError when it isn't a month. */
+export function toMonth(month: Month): Month {
+    return fromMonthIndex(monthIndex(month));
 }
 
 export function fromMonthIndex(index: number): Month {
     const year = Math.floor(index / 12);
-    return `${String(year).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
+    return `${String(year).padStart(4, '0')}-${String((((index % 12) + 12) % 12) + 1).padStart(2, '0')}` as Month;
 }
 
 export function addMonths(month: Month, n: number): Month {
@@ -37,13 +58,13 @@ export function monthsBetween(from: Month, to: Month): number {
 }
 
 export function currentMonth(now: Date = new Date()): Month {
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return fromMonthIndex(now.getFullYear() * 12 + now.getMonth());
 }
 
 /** "Sep 2026" (or the locale's equivalent); "September 2026" with style "long". */
 export function formatMonth(month: Month, locale: string, style: 'short' | 'long' = 'short'): string {
     return new Intl.DateTimeFormat(locale, { month: style, year: 'numeric', timeZone: 'UTC' }).format(
-        dayIndex(`${month}-01`) * 86400000,
+        dayIndex(`${toMonth(month)}-01`) * 86400000,
     );
 }
 

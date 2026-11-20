@@ -1,9 +1,9 @@
-import { addDays, DatePicker, Field, today } from '@rinzai/zen';
+import { addDays, DatePicker, type DateString, Field, today } from '@rinzai/zen';
 import { useState } from 'react';
 
 /** In a Field: the label, hint and error are wired to the picker. Only dates from today on. */
 export default function InField() {
-    const [date, setDate] = useState<string | null>(null);
+    const [date, setDate] = useState<DateString | null>(null);
     const [touched, setTouched] = useState(false);
     return (
         <Field

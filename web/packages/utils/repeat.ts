@@ -1,4 +1,5 @@
 import { ENGLISH, type Messages } from './messages';
+import { addMonths, monthsBetween } from './month';
 import {
     addDays,
     addMonthsToDate,
@@ -7,6 +8,8 @@ import {
     daysBetween,
     daysInMonth,
     formatDate,
+    monthOf,
+    toDate,
     weekdayNames,
     weekStart,
 } from './date';
@@ -54,7 +57,15 @@ export function describeRepeat(
 }
 
 /** The next `count` dates it falls on, from `start` (which sets the cycle) onwards, not before `from`. */
-export function nextOccurrences(repeat: Repeat, start: DateString, count: number, from = start): DateString[] {
+export function nextOccurrences(
+    repeat: Repeat,
+    startDate: DateString,
+    count: number,
+    fromDate: DateString = startDate,
+): DateString[] {
+    // Written in full, so they compare as strings.
+    const start = toDate(startDate);
+    const from = toDate(fromDate);
     const out: DateString[] = [];
     const every = Math.max(1, Math.floor(repeat.every));
     // From the cycle just before `from`, and bounded, so a far `from` is quick and nothing loops forever.
@@ -70,8 +81,7 @@ export function nextOccurrences(repeat: Repeat, start: DateString, count: number
 function unitsBetween(unit: Repeat['unit'], from: DateString, to: DateString): number {
     if (unit === 'day') return daysBetween(from, to);
     if (unit === 'week') return Math.floor(daysBetween(from, to) / 7);
-    const months =
-        (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
+    const months = monthsBetween(monthOf(from), monthOf(to));
     return unit === 'month' ? months : Math.floor(months / 12);
 }
 
@@ -94,11 +104,11 @@ function inCycle(repeat: Repeat, start: DateString, n: number): DateString[] {
                 .map((d) => addDays(week, d));
         }
         case 'month': {
-            const month = addMonthsToDate(`${start.slice(0, 7)}-01`, n).slice(0, 7);
+            const month = addMonths(monthOf(start), n);
             const last = daysInMonth(month);
             const want = repeat.day ?? Number(start.slice(8));
             const day = want === -1 ? last : Math.min(want, last);
-            return [`${month}-${String(day).padStart(2, '0')}`];
+            return [`${month}-${String(day).padStart(2, '0')}` as DateString];
         }
         case 'year':
             return [addMonthsToDate(start, n * 12)];

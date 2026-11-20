@@ -19,10 +19,11 @@ describe('Calendar', () => {
     });
 
     it('takes a date written without its 0s; one that isn’t a date is no date', () => {
-        render(<Calendar value="2026-9-3" min="2026-9-2" onValueChange={() => {}} locale="en-US" />);
+        const first = render(<Calendar value="2026-9-3" min="2026-9-2" onValueChange={() => {}} locale="en-US" />);
         expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument();
         expect(day('Thursday, September 3, 2026')).toHaveAttribute('aria-pressed', 'true');
-        expect(day('Tuesday, September 1, 2026')).toBeDisabled();
+        expect(day('Tuesday, September 1, 2026')).toHaveAttribute('aria-disabled', 'true');
+        first.unmount();
         render(<Calendar value="2026-02-31" defaultMonth="2026-2" onValueChange={() => {}} locale="en-US" />);
         expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
         expect(screen.getByRole('grid', { name: 'February 2026' }).querySelector('[aria-pressed="true"]')).toBeNull();

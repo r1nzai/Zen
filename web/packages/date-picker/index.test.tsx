@@ -95,7 +95,7 @@ describe('DateRangePicker', () => {
 
     it('picks a preset in one tap, and marks the one in effect', () => {
         const onChange = vi.fn();
-        const week = { start: '2026-03-02', end: '2026-03-08' };
+        const week: DateRange = { start: '2026-03-02', end: '2026-03-08' };
         const { rerender } = render(
             <DateRangePicker
                 aria-label="Range"

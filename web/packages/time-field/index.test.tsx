@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 
-import TimeField from './index';
+import TimeField, { type TimeString } from './index';
 
 const part = (name: string) => screen.getByRole('spinbutton', { name });
 const key = (name: string, k: string) => fireEvent.keyDown(part(name), { key: k });
@@ -21,7 +21,9 @@ describe('TimeField', () => {
         render(<TimeField aria-label="Ends" value="9:30" locale="en-GB" />);
         expect(screen.getByRole('group', { name: 'Ends' })).toHaveTextContent('09:30');
         render(<TimeField aria-label="Never" value="25:99" locale="en-US" />);
-        expect(part('Hour')).not.toHaveAttribute('aria-valuenow');
+        expect(
+            within(screen.getByRole('group', { name: 'Never' })).getByRole('spinbutton', { name: 'Hour' }),
+        ).not.toHaveAttribute('aria-valuenow');
     });
 
     it('typing digits fills a part and moves on when it is full', () => {
@@ -89,7 +91,7 @@ describe('TimeField', () => {
 
     it('shows a time set from outside, even after a part was cleared', () => {
         function Owner() {
-            const [time, setTime] = useState<string | null>('09:30');
+            const [time, setTime] = useState<TimeString | null>('09:30');
             return (
                 <>
                     <TimeField aria-label="Starts" locale="en-GB" value={time} onValueChange={setTime} />
