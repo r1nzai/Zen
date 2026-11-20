@@ -69,7 +69,7 @@ export default function Collapse<TData>({
     // Web fonts arriving change the items' widths: measure again.
     useEffect(() => {
         let live = true;
-        document.fonts?.ready.then(() => live && setCount(null));
+        void document.fonts?.ready.then(() => live && setCount(null));
         return () => {
             live = false;
         };

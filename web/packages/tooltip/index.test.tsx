@@ -44,7 +44,9 @@ describe('Tooltip', () => {
         expect(tip().showPopover).toHaveBeenCalled();
         fireEvent.pointerLeave(trigger(), { pointerType: 'mouse' });
         expect(tip().hidePopover).not.toHaveBeenCalled();
-        act(() => vi.advanceTimersByTime(150));
+        act(() => {
+            vi.advanceTimersByTime(150);
+        });
         expect(tip().hidePopover).toHaveBeenCalled();
         vi.useRealTimers();
     });
@@ -55,7 +57,9 @@ describe('Tooltip', () => {
         fireEvent.pointerEnter(trigger(), { pointerType: 'mouse' });
         fireEvent.pointerLeave(trigger(), { pointerType: 'mouse' });
         fireEvent.pointerEnter(tip(), { pointerType: 'mouse' });
-        act(() => vi.advanceTimersByTime(150));
+        act(() => {
+            vi.advanceTimersByTime(150);
+        });
         expect(tip().hidePopover).not.toHaveBeenCalled();
         vi.useRealTimers();
     });

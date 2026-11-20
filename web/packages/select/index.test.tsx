@@ -154,7 +154,9 @@ describe('Select', () => {
         render(<Controlled onValue={onValue} />);
         fireEvent.click(option('Euro'));
         expect(onValue).not.toHaveBeenCalled();
-        act(() => fireEvent.click(option('Indian rupee')));
+        act(() => {
+            fireEvent.click(option('Indian rupee'));
+        });
         expect(onValue).toHaveBeenCalledWith('inr');
     });
 

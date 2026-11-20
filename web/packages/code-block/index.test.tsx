@@ -26,7 +26,9 @@ describe('CodeBlock', () => {
         await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copy' })));
         expect(writeText).toHaveBeenCalledWith('pnpm add @rinzai/zen');
         expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
-        act(() => vi.advanceTimersByTime(1500));
+        act(() => {
+            vi.advanceTimersByTime(1500);
+        });
         expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
         vi.useRealTimers();
     });

@@ -104,11 +104,15 @@ describe('Toast', () => {
             </ToastProvider>,
         );
         fireEvent.click(screen.getByRole('button', { name: 'save' }));
-        act(() => vi.advanceTimersByTime(3000));
+        act(() => {
+            vi.advanceTimersByTime(3000);
+        });
         fireEvent.click(screen.getByRole('button', { name: 'open' }));
         expect(screen.getByRole('status', { hidden: true }).closest('dialog')).not.toBeNull();
         // 5 s in all: 3 s before the move and 2 s after, not 5 s more.
-        act(() => vi.advanceTimersByTime(2000 + 300));
+        act(() => {
+            vi.advanceTimersByTime(2000 + 300);
+        });
         expect(screen.queryByRole('status', { hidden: true })).toBeNull();
     });
 
@@ -145,7 +149,9 @@ describe('Toast', () => {
         const region = screen.getByRole('alert').nextElementSibling!;
         expect(region).toHaveAttribute('aria-live', 'assertive');
         expect(region).toBeEmptyDOMElement();
-        act(() => vi.advanceTimersByTime(50));
+        act(() => {
+            vi.advanceTimersByTime(50);
+        });
         expect(region).toHaveTextContent('Failed. Try again');
     });
 
@@ -170,7 +176,9 @@ describe('Toast', () => {
             </ToastProvider>,
         );
         show('Hi');
-        act(() => vi.advanceTimersByTime(1000 + 300));
+        act(() => {
+            vi.advanceTimersByTime(1000 + 300);
+        });
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
@@ -184,7 +192,9 @@ describe('Toast', () => {
         show('Hi');
         const viewport = screen.getByLabelText(/Notifications/);
         expect(viewport.style.height).toBe('60px');
-        act(() => vi.advanceTimersByTime(1000 + 300));
+        act(() => {
+            vi.advanceTimersByTime(1000 + 300);
+        });
         expect(viewport.style.height).toBe('0px');
         offsetHeight.mockRestore();
     });
@@ -197,10 +207,14 @@ describe('Toast', () => {
         );
         show('Hi');
         fireEvent.mouseEnter(screen.getByRole('status'));
-        act(() => vi.advanceTimersByTime(5000));
+        act(() => {
+            vi.advanceTimersByTime(5000);
+        });
         expect(screen.getByRole('status')).toBeInTheDocument();
         fireEvent.mouseLeave(screen.getByRole('status'));
-        act(() => vi.advanceTimersByTime(1000 + 300));
+        act(() => {
+            vi.advanceTimersByTime(1000 + 300);
+        });
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
@@ -214,7 +228,9 @@ describe('Toast', () => {
         show('Deleted');
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
         expect(onClick).toHaveBeenCalledTimes(1);
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
@@ -226,7 +242,9 @@ describe('Toast', () => {
         );
         show('Hi');
         fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
@@ -254,7 +272,9 @@ describe('Toast', () => {
         fireEvent.click(
             within(screen.getByText('Toast 5').closest('[role=status]')!).getByRole('button', { name: 'Dismiss' }),
         );
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(waiting()).toEqual(['Toast 1']);
     });
 
@@ -274,7 +294,9 @@ describe('Toast', () => {
         expect(deck).toHaveAttribute('data-expanded');
         expect(back).not.toHaveAttribute('data-behind');
         expect(back.style.transform).toContain('scale(1)');
-        act(() => vi.advanceTimersByTime(5000));
+        act(() => {
+            vi.advanceTimersByTime(5000);
+        });
         expect(front).toBeInTheDocument();
     });
 
@@ -285,19 +307,29 @@ describe('Toast', () => {
             </ToastProvider>,
         );
         show('Hi');
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
         show('Hi');
         const [first, second] = screen.getAllByRole('status');
         const bar = first.querySelector<HTMLElement>('.zen__toast-timer')!;
         const delay = bar.style.animationDelay;
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
         fireEvent.click(within(second).getByRole('button', { name: 'Dismiss' }));
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(bar.style.animationDelay).toBe(delay);
         // And its countdown carried on rather than starting over: 5 s in all.
-        act(() => vi.advanceTimersByTime(5000 - 2300 - 1));
+        act(() => {
+            vi.advanceTimersByTime(5000 - 2300 - 1);
+        });
         expect(first).toBeInTheDocument();
-        act(() => vi.advanceTimersByTime(1 + 300));
+        act(() => {
+            vi.advanceTimersByTime(1 + 300);
+        });
         expect(first).not.toBeInTheDocument();
     });
 
@@ -316,7 +348,9 @@ describe('Toast', () => {
         fireEvent.pointerMove(toast, { clientX: 120, pointerId: 1 });
         fireEvent.pointerUp(toast, { clientX: 120, pointerId: 1 });
         expect(toast).toHaveClass('translate-x-full');
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
@@ -330,11 +364,15 @@ describe('Toast', () => {
         const toast = screen.getByRole('status');
         toast.setPointerCapture = () => {};
         fireEvent.pointerDown(toast, { clientX: 0, button: 0, pointerId: 1 });
-        act(() => vi.advanceTimersByTime(500));
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
         fireEvent.pointerMove(toast, { clientX: 20, pointerId: 1 });
         fireEvent.pointerUp(toast, { clientX: 20, pointerId: 1 });
         expect(toast.style.getPropertyValue('--zen-swipe')).toBe('0px');
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(screen.getByRole('status')).toBeInTheDocument();
     });
 

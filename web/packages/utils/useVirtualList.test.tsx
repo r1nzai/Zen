@@ -44,7 +44,9 @@ describe('useVirtualList', () => {
         const scroller = getByTestId('scroller');
         // 100px tall, scrolled to row 50.
         size(scroller, 100, 1000);
-        act(() => scroller.dispatchEvent(new Event('scroll')));
+        act(() => {
+            scroller.dispatchEvent(new Event('scroll'));
+        });
         expect(rows.items[0]).toEqual({ index: 48, start: 960, size: 20 });
         expect(rows.items.at(-1)?.index).toBe(56);
     });
@@ -60,7 +62,9 @@ describe('useVirtualList', () => {
         const { getByTestId } = render(<List count={1000} onRender={(r) => (rows = r)} />);
         const scroller = getByTestId('scroller');
         size(scroller, 100, 1000);
-        act(() => scroller.dispatchEvent(new Event('scroll')));
+        act(() => {
+            scroller.dispatchEvent(new Event('scroll'));
+        });
         expect(rows.paddingTop).toBe(48 * 20);
         expect(rows.paddingBottom).toBe(rows.totalSize - 57 * 20);
     });
@@ -70,7 +74,9 @@ describe('useVirtualList', () => {
         const { getByTestId, rerender } = render(<List count={1000} keep={3} onRender={(r) => (rows = r)} />);
         const scroller = getByTestId('scroller');
         size(scroller, 100, 1000);
-        act(() => scroller.dispatchEvent(new Event('scroll')));
+        act(() => {
+            scroller.dispatchEvent(new Event('scroll'));
+        });
         expect(rows.items.map((r) => r.index)).toEqual([...Array(57).keys()].slice(3));
         expect(rows.paddingTop).toBe(60);
         rerender(<List count={1000} onRender={(r) => (rows = r)} />);

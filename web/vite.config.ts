@@ -261,6 +261,13 @@ export default defineConfig({
                 },
             },
             {
+                // expect(el.showPopover) reads a mock to inspect it; nothing calls it unbound.
+                files: ['**/*.test.@(ts|tsx)'],
+                rules: {
+                    'typescript/unbound-method': 'off',
+                },
+            },
+            {
                 files: ['**/*.stories.@(ts|tsx|js|jsx|mjs|cjs)', '**/*.story.@(ts|tsx|js|jsx|mjs|cjs)'],
                 rules: {
                     'storybook/await-interactions': 'error',

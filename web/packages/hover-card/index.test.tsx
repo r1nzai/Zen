@@ -31,13 +31,19 @@ describe('HoverCard', () => {
         vi.useFakeTimers();
         render(<Example />);
         fireEvent.pointerEnter(trigger(), { pointerType: 'mouse' });
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(card().showPopover).not.toHaveBeenCalled();
         fireEvent.pointerLeave(trigger(), { pointerType: 'mouse' });
-        act(() => vi.advanceTimersByTime(500));
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
         expect(card().showPopover).not.toHaveBeenCalled();
         fireEvent.pointerEnter(trigger(), { pointerType: 'mouse' });
-        act(() => vi.advanceTimersByTime(500));
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
         expect(card().showPopover).toHaveBeenCalled();
     });
 
@@ -45,10 +51,14 @@ describe('HoverCard', () => {
         vi.useFakeTimers();
         render(<Example />);
         fireEvent.pointerEnter(trigger(), { pointerType: 'mouse' });
-        act(() => vi.advanceTimersByTime(500));
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
         fireEvent.pointerLeave(trigger(), { pointerType: 'mouse' });
         fireEvent.pointerEnter(card(), { pointerType: 'mouse' });
-        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
         expect(card().hidePopover).not.toHaveBeenCalled();
     });
 
