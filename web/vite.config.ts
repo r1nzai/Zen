@@ -262,7 +262,7 @@ export default defineConfig({
             },
             {
                 // expect(el.showPopover) reads a mock to inspect it; nothing calls it unbound.
-                files: ['**/*.test.@(ts|tsx)'],
+                files: ['**/*.test.ts', '**/*.test.tsx'],
                 rules: {
                     'typescript/unbound-method': 'off',
                 },
