@@ -2,15 +2,14 @@ import { useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { useMergedRefs } from '@zen/utils/refs';
 import { Slot } from '@zen/utils/slot';
-import { ComponentProps, KeyboardEvent, PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ComponentProps, KeyboardEvent, PointerEvent, useRef, useState } from 'react';
 
 import { edgeScroll, scrollerOf, settle, shift, SortableContext, topsOf, useAnnouncer } from './shared';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 export { SortableHandle, type SortableHandleProps, SortableItem, type SortableItemProps } from './shared';
 export { default as SortableTree, type SortableTreeProps } from './tree';
 export { flattenTree, type SortableNode, type SortableRow } from './tree-model';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const move = <T,>(list: readonly T[], from: number, to: number) => {
     const next = [...list];

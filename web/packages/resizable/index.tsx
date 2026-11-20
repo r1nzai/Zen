@@ -2,20 +2,8 @@ import { useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { readingKey } from '@zen/utils/direction';
 import { useMergedRefs } from '@zen/utils/refs';
-import {
-    ComponentProps,
-    createContext,
-    KeyboardEvent,
-    PointerEvent,
-    useContext,
-    useEffect,
-    useId,
-    useLayoutEffect,
-    useRef,
-    useState,
-} from 'react';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { ComponentProps, createContext, KeyboardEvent, PointerEvent, useContext, useId, useRef, useState } from 'react';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 interface PanelSpec {
     defaultSize?: number;

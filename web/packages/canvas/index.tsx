@@ -8,9 +8,7 @@ import {
     KeyboardEvent,
     PointerEvent,
     useContext,
-    useEffect,
     useId,
-    useLayoutEffect,
     useRef,
     useState,
 } from 'react';
@@ -25,10 +23,10 @@ import {
     resizeRect,
     type SnapOptions,
 } from './geometry';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 export type { CanvasRect } from './geometry';
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 /** How far (screen px) a press moves before it's a drag, so a click with a shaky hand moves nothing. */
 const SLOP = 3;
 /** Presses on these inside an item use them, not drag the item. */

@@ -24,12 +24,10 @@ import {
     useContext,
     useEffect,
     useId,
-    useLayoutEffect,
     useRef,
     useState,
 } from 'react';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 /** Inside a Menubar: how to open each of its menus, by trigger id. Its triggers are its items. */
 const MenubarContext = createContext<Map<string, (edge: 'first' | 'last') => void> | null>(null);

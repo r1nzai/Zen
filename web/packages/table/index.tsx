@@ -3,7 +3,8 @@ import ChevronDown from '@zen/icons/chevron-down';
 import ChevronUp from '@zen/icons/chevron-up';
 import { cx } from '@zen/utils/cx';
 import { EASE_OUT_SOFT, reducedMotion } from '@zen/utils/motion';
-import { ComponentProps, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ComponentProps, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 /*
  * Sticky parts (the header row, the footer row, a first column) are clear glass
@@ -166,7 +167,6 @@ function fadeOut(row: HTMLTableRowElement, top: number, body: HTMLTableSectionEl
     if (fade) fade.onfinish = fade.oncancel = () => ghost.remove();
     else ghost.remove();
 }
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const LEAVE: KeyframeAnimationOptions = { duration: 220, easing: 'ease-in' };
 const MOVE: KeyframeAnimationOptions = { duration: 320, easing: EASE_OUT_SOFT };
 const ENTER: KeyframeAnimationOptions = { duration: 260, easing: 'ease-out' };

@@ -4,19 +4,8 @@ import { cx } from '@zen/utils/cx';
 import { useMessages } from '@zen/locale-provider';
 import { reducedMotion } from '@zen/utils/motion';
 import { useMergedRefs } from '@zen/utils/refs';
-import {
-    ComponentProps,
-    createContext,
-    RefObject,
-    useCallback,
-    useContext,
-    useEffect,
-    useLayoutEffect,
-    useRef,
-    useState,
-} from 'react';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { ComponentProps, createContext, RefObject, useCallback, useContext, useRef, useState } from 'react';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 interface CarouselContextValue {
     contentRef: RefObject<HTMLDivElement | null>;

@@ -2,9 +2,9 @@ import { useLocale } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { formatMoney, type Money } from '@zen/utils/money';
 import { reducedMotion } from '@zen/utils/motion';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const ease = (t: number) => 1 - (1 - t) ** 3;
 
 /**

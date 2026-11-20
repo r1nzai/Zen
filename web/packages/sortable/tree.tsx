@@ -3,7 +3,7 @@ import { cx } from '@zen/utils/cx';
 import { readingKey } from '@zen/utils/direction';
 import { useMergedRefs } from '@zen/utils/refs';
 import { Slot } from '@zen/utils/slot';
-import { ComponentProps, KeyboardEvent, PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ComponentProps, KeyboardEvent, PointerEvent, useRef, useState } from 'react';
 
 import { edgeScroll, scrollerOf, settle, shift, SortableContext, topsOf, useAnnouncer } from './shared';
 import {
@@ -16,8 +16,7 @@ import {
     type TreeSlot,
     treeSlots,
 } from './tree-model';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 const LINE =
     'pointer-events-none fixed z-50 h-0.5 rounded-full bg-primary shadow-[0_0_10px_oklch(var(--glow)/calc(0.9*var(--glow-k)))] transition-[top,left,width] duration-100 before:absolute before:-top-[3px] before:-start-1 before:size-2 before:rounded-full before:border-2 before:border-primary before:bg-background';

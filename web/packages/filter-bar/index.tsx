@@ -2,9 +2,9 @@ import { useMessages } from '@zen/locale-provider';
 import XMark from '@zen/icons/micro/x-mark';
 import { cx } from '@zen/utils/cx';
 import { EASE_OUT_SOFT, reducedMotion } from '@zen/utils/motion';
-import { Children, ComponentProps, ReactNode, RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { Children, ComponentProps, ReactNode, RefObject, useRef } from 'react';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const MOVE = { duration: 260, easing: EASE_OUT_SOFT } satisfies KeyframeAnimationOptions;
 const LEAVE = { duration: 120, easing: 'ease-in' } satisfies KeyframeAnimationOptions;
 

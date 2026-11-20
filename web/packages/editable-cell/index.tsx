@@ -1,9 +1,8 @@
 import { cx } from '@zen/utils/cx';
 import { useMergedRefs } from '@zen/utils/refs';
 import { useControllable } from '@zen/utils/useControllable';
-import { ComponentProps, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { ComponentProps, ReactNode, useRef, useState } from 'react';
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 /**
  * A value edited in place, e.g. in a table cell: shows `children` as a button,

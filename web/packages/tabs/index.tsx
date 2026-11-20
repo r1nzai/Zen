@@ -12,14 +12,12 @@ import {
     useContext,
     useEffect,
     useId,
-    useLayoutEffect,
     useRef,
     useState,
 } from 'react';
 import { readingKey } from '@zen/utils/direction';
 import { isShortcut } from '@zen/utils/keys';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 interface TabsContextValue {
     value: string;

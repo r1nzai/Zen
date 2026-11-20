@@ -1,9 +1,8 @@
-import { KeyboardEvent, RefObject, useEffect, useLayoutEffect } from 'react';
+import { KeyboardEvent, RefObject } from 'react';
 
 import { readingKey } from './direction';
 import { isShortcut } from './keys';
-
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+import { useIsoLayoutEffect } from './useIsoLayoutEffect';
 
 /** The enabled elements matching `selector` in `root`, in order, leaving out those of a group nested in it. */
 export function rovingItems(root: HTMLElement, selector: string): HTMLElement[] {
