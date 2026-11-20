@@ -2,6 +2,7 @@ import { useField } from '@zen/field';
 import { useLocale, useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { plainSpaces } from '@zen/utils/date';
+import { toAsciiDigits } from '@zen/utils/numerals';
 import { readingKey } from '@zen/utils/direction';
 import { FormValue } from '@zen/utils/form-value';
 import { FIELD_SIZE, FIELD_WITHIN, type FieldSize } from '@zen/utils/styles';
@@ -174,7 +175,6 @@ class Clock {
     private readonly periods: [string, string];
     private readonly two: Intl.NumberFormat;
     private readonly one: Intl.NumberFormat;
-    private readonly digits: Map<string, string>;
 
     constructor(locale: string) {
         const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
@@ -185,8 +185,6 @@ class Clock {
         this.periods = [period(9), period(15)];
         this.two = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
         this.one = new Intl.NumberFormat(locale, { useGrouping: false });
-        const own = this.one.format(9876543210);
-        this.digits = new Map([...own].map((d, i) => [d, String(9 - i)]));
     }
 
     min = (segment: 'hour' | 'minute') => (segment === 'hour' && this.h12 ? 1 : 0);
@@ -224,8 +222,8 @@ class Clock {
     }
 
     digit(key: string): string | null {
-        if (/^\d$/.test(key)) return key;
-        return this.digits.get(key) ?? null;
+        const d = toAsciiDigits(key);
+        return /^\d$/.test(d) ? d : null;
     }
 
     /** The part's number from the digits typed into it, and whether it's full (so focus moves on). */

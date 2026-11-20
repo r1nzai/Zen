@@ -1,6 +1,7 @@
 import { useFieldProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { useFormReset } from '@zen/utils/form-value';
+import { toAsciiDigits } from '@zen/utils/numerals';
 import { useMergedRefs } from '@zen/utils/refs';
 import { useControllable } from '@zen/utils/useControllable';
 import { ComponentProps, useRef, useState } from 'react';
@@ -42,8 +43,7 @@ export default function CodeInput({
                 disabled={disabled}
                 value={value}
                 onChange={(e) => {
-                    const next = e.target.value
-                        .split('')
+                    const next = Array.from(toAsciiDigits(e.target.value))
                         .filter((c) => allowed.test(c))
                         .join('')
                         .slice(0, length);

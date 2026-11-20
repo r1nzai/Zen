@@ -1,3 +1,5 @@
+import { BIDI_MARKS, numberSymbols, toAsciiDigits } from './numerals';
+
 /**
  * Money as an integer number of minor units (paise, cents). Never do arithmetic
  * on floats; only formatting converts to a decimal for display.
@@ -74,15 +76,11 @@ export function parseMoney(input: string, currency: string, locale: string): Mon
  * then that as '12345'), so each input is normalized once, at the public entry.
  */
 function normalize(input: string, locale: string): string {
-    const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5);
-    const group = parts.find((p) => p.type === 'group')?.value;
-    const point = parts.find((p) => p.type === 'decimal')?.value;
-    const own = new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210);
-    const digits = new Map(Array.from(own, (d, i) => [d, String(9 - i)]));
+    const { decimal, group } = numberSymbols(locale);
     let out = '';
-    for (const c of input) {
-        if (c === group || c === '\u200e' || c === '\u200f' || c === '\u061c') continue;
-        out += c === point ? '.' : c === '−' ? '-' : (digits.get(c) ?? c);
+    for (const c of toAsciiDigits(input).replace(BIDI_MARKS, '')) {
+        if (c === group) continue;
+        out += c === decimal ? '.' : c === '−' ? '-' : c;
     }
     return out;
 }

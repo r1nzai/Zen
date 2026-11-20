@@ -4,6 +4,7 @@ import PlusMicro from '@zen/icons/micro/plus';
 import { useLocale, useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { plainSpaces } from '@zen/utils/date';
+import { toAsciiDigits } from '@zen/utils/numerals';
 import { FormValue } from '@zen/utils/form-value';
 import { type FieldSize } from '@zen/utils/styles';
 import { useControllable } from '@zen/utils/useControllable';
@@ -196,15 +197,12 @@ const decimal = (n: number, digits: number) => Number(n.toFixed(digits));
 class NumberReader {
     private readonly formatter: Intl.NumberFormat;
     private readonly decimal: string;
-    private readonly digits: Map<string, string>;
     private readonly percent: boolean;
 
     constructor(locale: string, options?: Intl.NumberFormatOptions) {
         this.formatter = new Intl.NumberFormat(locale, options);
         const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
         this.decimal = parts.find((p) => p.type === 'decimal')?.value ?? '.';
-        const own = new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210);
-        this.digits = new Map([...own].map((d, i) => [d, String(9 - i)]));
         this.percent = options?.style === 'percent';
     }
 
@@ -215,9 +213,8 @@ class NumberReader {
     /** The number in the text, null when it's empty, or undefined when it isn't a number (yet). */
     parse(text: string): number | null | undefined {
         let plain = '';
-        for (const c of text) {
-            const d = this.digits.get(c) ?? (/\d/.test(c) ? c : undefined);
-            if (d) plain += d;
+        for (const c of toAsciiDigits(text)) {
+            if (/\d/.test(c)) plain += c;
             else if (c === this.decimal) plain += '.';
             else if ((c === '-' || c === '−') && plain === '') plain = '-';
         }

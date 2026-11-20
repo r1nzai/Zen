@@ -8,6 +8,7 @@ import { useControllable } from '@zen/utils/useControllable';
 import { type DateString, dayOfWeek, formatDate, weekdayNames, weekStart } from '@zen/utils/date';
 import { describeRepeat, nextOccurrences, type Repeat } from '@zen/utils/repeat';
 import { ComponentProps, useState } from 'react';
+import { toAsciiDigits } from '@zen/utils/numerals';
 
 const UNITS = ['day', 'week', 'month', 'year'] as const;
 
@@ -63,7 +64,7 @@ export default function RepeatPicker({
                     inputMode="numeric"
                     value={count}
                     onChange={(e) => {
-                        const text = e.target.value.replace(/\D/g, '').slice(0, 3);
+                        const text = toAsciiDigits(e.target.value).replace(/\D/g, '').slice(0, 3);
                         setCount(text);
                         if (Number(text) >= 1) onChange({ ...value, every: Number(text) });
                     }}

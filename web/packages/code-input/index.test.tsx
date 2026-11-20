@@ -30,12 +30,15 @@ describe('CodeInput', () => {
         expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
     });
 
-    it.each(['١٢٣٤٥٦', '۱۲۳۴۵۶', '१२३४५६', '１２３４５６'])('takes a code in any script’s digits, as ASCII: %s', (typed) => {
-        const onComplete = vi.fn();
-        render(<CodeInput aria-label="Code" onComplete={onComplete} />);
-        fireEvent.change(screen.getByRole('textbox', { name: 'Code' }), { target: { value: typed } });
-        expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
-    });
+    it.each(['١٢٣٤٥٦', '۱۲۳۴۵۶', '१२३४५६', '１２３４５６'])(
+        'takes a code in any script’s digits, as ASCII: %s',
+        (typed) => {
+            const onComplete = vi.fn();
+            render(<CodeInput aria-label="Code" onComplete={onComplete} />);
+            fireEvent.change(screen.getByRole('textbox', { name: 'Code' }), { target: { value: typed } });
+            expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+        },
+    );
 
     it('reports a change only when the code changes', async () => {
         const onValueChange = vi.fn();
