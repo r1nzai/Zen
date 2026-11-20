@@ -154,6 +154,47 @@ describe('Combobox', () => {
         void (<Combobox items={ACCOUNTS}>{children}</Combobox>);
     });
 
+    it('says what is searched for, so the items can come from elsewhere (a server)', () => {
+        const asked: string[] = [];
+        function Places() {
+            // null while a search is on its way.
+            const [found, setFound] = useState<string[] | null>([]);
+            return (
+                <>
+                    <Combobox
+                        items={found ?? []}
+                        filter={() => true}
+                        onQueryChange={(query) => {
+                            asked.push(query);
+                            setFound(null);
+                        }}
+                    >
+                        <ComboboxTrigger />
+                        <ComboboxPopup>
+                            <ComboboxSearch />
+                            <ComboboxList>
+                                <ComboboxEmpty>{found ? 'No places' : 'Searching…'}</ComboboxEmpty>
+                            </ComboboxList>
+                        </ComboboxPopup>
+                    </Combobox>
+                    <button type="button" onClick={() => setFound(['New York'])}>
+                        Found
+                    </button>
+                </>
+            );
+        }
+        render(<Places />);
+        fireEvent.keyDown(field(), { key: 'Enter' });
+        fireEvent.change(search(), { target: { value: 'nyc' } });
+        expect(asked).toEqual(['nyc']);
+        expect(screen.getByText('Searching…')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Found', hidden: true }));
+        expect(screen.getAllByRole('option', { hidden: true }).map((o) => o.textContent)).toEqual(['New York']);
+        fireEvent.keyDown(search(), { key: 'ArrowDown' });
+        fireEvent.keyDown(search(), { key: 'Enter' });
+        expect(asked).toEqual(['nyc', '']);
+    });
+
     it('renders your own item content, with any item shape', () => {
         render(<Single />);
         expect(option(/Checking \(chk\)/)).toBeInTheDocument();
