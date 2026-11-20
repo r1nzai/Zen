@@ -70,15 +70,16 @@ const useCombobox = <T,>() => {
  * ComboboxTrigger, ComboboxPopup, ComboboxSearch, ComboboxList (virtualized,
  * for long lists), ComboboxItem, ComboboxEmpty and ComboboxCreate. Keyboard:
  * Enter, Space or ↓ on the field opens it, typing searches, ↑↓ move, Enter
- * chooses, Escape closes. Items can be any shape: say how to read a key and
- * text from one with `itemKey` and `itemText`.
+ * chooses, Escape closes. Strings (and numbers) and `{ key, text }` items read
+ * themselves; any other shape says how to read a key and text from one with
+ * `itemKey` and `itemText`.
  */
 export default function Combobox<T>(props: ComboboxProps<T>) {
     const locale = useLocale();
     const {
         items,
-        itemKey = (item: T) => (item as { key: string }).key,
-        itemText = (item: T) => (item as { text: string }).text,
+        itemKey = (item: T) => (typeof item === 'object' ? (item as { key: string }).key : String(item)),
+        itemText = (item: T) => (typeof item === 'object' ? (item as { text: string }).text : String(item)),
         filter = (item: T, query: string) => fold(itemText(item), locale).includes(fold(query, locale)),
         selectedItems = [],
         name,
@@ -469,12 +470,19 @@ export function ComboboxCreate({ onCreate, children }: ComboboxCreateProps) {
     );
 }
 
+interface ItemReaders<T> {
+    /** How to read an item's unique key (default: a string or number item itself, else its `key`). */
+    itemKey: (item: T) => string;
+    /** How to read an item's text, shown and searched (default: a string or number item itself, else its `text`). */
+    itemText: (item: T) => string;
+}
+/** Optional for the items that read themselves; any other shape must say. */
+type Readers<T> = [T] extends [string | number | { key: string; text: string }]
+    ? Partial<ItemReaders<T>>
+    : ItemReaders<T>;
+
 interface ComboboxBaseProps<T> {
     items: readonly T[];
-    /** How to read an item's unique key (default: its `key`). */
-    itemKey?: (item: T) => string;
-    /** How to read an item's text, shown and searched (default: its `text`). */
-    itemText?: (item: T) => string;
     /** Whether an item matches the search (default: its text contains it, whatever the case and accents, by the locale's rules). */
     filter?: (item: T, query: string) => boolean;
     /** Chosen items that aren't in `items` (e.g. just created), so the field can still show them. */
@@ -485,6 +493,7 @@ interface ComboboxBaseProps<T> {
 }
 /** `value` when you keep the choice; `defaultValue` for the first one when the combobox keeps its own. */
 export type ComboboxProps<T> = ComboboxBaseProps<T> &
+    Readers<T> &
     (
         | {
               multiple?: false;
