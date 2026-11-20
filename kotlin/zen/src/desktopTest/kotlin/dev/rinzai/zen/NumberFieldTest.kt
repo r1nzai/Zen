@@ -158,6 +158,7 @@ class NumberFieldTest {
         field.performKeyInput { pressKey(Key.MoveEnd) }
         assertEquals(10.0, runOnIdle { value })
         field.performTextReplacement("3")
+        mainClock.advanceTimeByFrame()
         field.performKeyInput { pressKey(Key.Enter) }
         assertEquals(10.0, runOnIdle { value })
     }

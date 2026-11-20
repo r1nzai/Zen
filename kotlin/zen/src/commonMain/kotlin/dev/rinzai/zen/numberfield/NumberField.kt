@@ -103,6 +103,10 @@ fun NumberField(
 ) {
     val m = LocalMessages.current
     val loc = locale(locale)
+    // A step of 0 or less is no step; a max below min is min, as in a native range.
+    val step = step.takeIf { it > 0 && it.isFinite() } ?: 1.0
+    val largeStep = largeStep.takeIf { it > 0 && it.isFinite() } ?: (step * 10)
+    val max = if (min != null && max != null && max < min) min else max
     val reader = remember(loc, format) { NumberReader(loc, format) }
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)

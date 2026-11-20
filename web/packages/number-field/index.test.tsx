@@ -153,7 +153,9 @@ describe('NumberField', () => {
     });
 
     it('steps by a step too small for JavaScript to write without an exponent', () => {
-        render(<NumberField aria-label="n" defaultValue={0} step={1e-7} formatOptions={{ maximumFractionDigits: 7 }} />);
+        render(
+            <NumberField aria-label="n" defaultValue={0} step={1e-7} formatOptions={{ maximumFractionDigits: 7 }} />,
+        );
         fireEvent.keyDown(field(), { key: 'ArrowUp' });
         expect(field()).toHaveAttribute('aria-valuenow', '1e-7');
         fireEvent.keyDown(field(), { key: 'ArrowUp' });

@@ -30,9 +30,9 @@ export default function NumberField({
     onValueChange,
     onValueCommit,
     min,
-    max,
-    step = 1,
-    largeStep = step * 10,
+    max: maxProp,
+    step: stepProp = 1,
+    largeStep: largeStepProp,
     formatOptions,
     locale: localeProp,
     name,
@@ -47,6 +47,11 @@ export default function NumberField({
 }: NumberFieldProps) {
     const m = useMessages();
     const locale = useLocale(localeProp);
+    // A step of 0 or less is no step; a max below min is min, as in a native range.
+    const step = stepProp > 0 && Number.isFinite(stepProp) ? stepProp : 1;
+    const largeStep =
+        largeStepProp !== undefined && largeStepProp > 0 && Number.isFinite(largeStepProp) ? largeStepProp : step * 10;
+    const max = min !== undefined && maxProp !== undefined && maxProp < min ? min : maxProp;
     const [value, setOwn, reset] = useControllable(valueProp, defaultValue, undefined);
     const number = useMemo(() => new NumberReader(locale, formatOptions), [locale, formatOptions]);
     // What's typed, while the field has focus; otherwise the value, formatted.
@@ -190,7 +195,10 @@ function Step({
     );
 }
 
-const places = (n: number) => (String(n).split('.')[1] ?? '').length;
+/** Decimal places of `n` written out in full: 1e-7 has 7. */
+const places = (n: number) =>
+    (numberFormat('en', { maximumFractionDigits: 20, useGrouping: false }).format(Math.abs(n)).split('.')[1] ?? '')
+        .length;
 /** `n` rounded to `digits` decimal places: the decimal a float sum meant. */
 const decimal = (n: number, digits: number) => Number(n.toFixed(digits));
 
@@ -283,7 +291,7 @@ export interface NumberFieldProps extends Omit<
     onValueCommit?: (value: number | null, details: NumberFieldChange) => void;
     min?: number;
     max?: number;
-    /** What ↑↓ and − + add or take away. Default 1. */
+    /** What ↑↓ and − + add or take away: more than 0. Default 1. */
     step?: number;
     /** What Page Up and Page Down do. Default ten steps. */
     largeStep?: number;
