@@ -228,6 +228,28 @@ describe('themeWave', () => {
         expect(b.style.viewTransitionName).toBe('zen-theme-area');
     });
 
+    it('a theme change that throws ends the wave and is reported once, not again by the wave', async () => {
+        withGpu();
+        const failed = new Error('the theme could not be applied');
+        const finished = Promise.reject(failed);
+        // What the browser reports itself: the update callback's own promise.
+        const reported = finished.catch(() => {});
+        document.startViewTransition = (() => ({
+            ready: reported,
+            finished,
+            updateCallbackDone: reported,
+            skipTransition() {},
+        })) as unknown as typeof document.startViewTransition;
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown) => unhandled.push(reason);
+        process.on('unhandledRejection', onUnhandled);
+        themeWave(into('0.15 0 0'), { x: 100, y: 200 });
+        await new Promise((resolve) => setTimeout(resolve));
+        process.off('unhandledRejection', onUnhandled);
+        expect(unhandled).toEqual([]);
+        expect(document.documentElement.classList.contains('zen-theme-waving')).toBe(false);
+    });
+
     it('takes the water off the page before a switch mid-wave is captured', async () => {
         withGpu();
         themeWave(into('0.98 0 0'), { x: 100, y: 200 });
@@ -236,7 +258,7 @@ describe('themeWave', () => {
         expect(canvas.isConnected).toBe(true);
         // The browser captures the old page when the transition starts: the water mustn't be in it.
         let inOldPage: boolean | undefined;
-        const start = document.startViewTransition!;
+        const start = document.startViewTransition!.bind(document);
         document.startViewTransition = ((update: () => void | Promise<void>) => {
             inOldPage = canvas.isConnected;
             return start(update);
