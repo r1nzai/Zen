@@ -1,10 +1,11 @@
+import { type DateString, parseDate } from './date';
 import { minorDigits, type Money } from './money';
 
 /** Exchange rates: units of each currency per 1 unit of `base` (e.g. as the ECB publishes them). */
 export interface RateTable {
     base: string;
-    /** Day the rates are for, "YYYY-MM-DD". */
-    date: string;
+    /** Day the rates are for. */
+    date: DateString;
     rates: Record<string, number>;
 }
 
@@ -15,8 +16,8 @@ export interface ForeignAmount {
     amount: Money;
     /** Units of the home currency per 1 unit of `currency`. */
     rate: number;
-    /** Day of the rate used, "YYYY-MM-DD". */
-    date: string;
+    /** Day of the rate used. */
+    date: DateString;
 }
 
 export class RateUnavailableError extends Error {}
@@ -51,8 +52,7 @@ export function isRateTable(value: unknown): value is RateTable {
     return (
         typeof v.base === 'string' &&
         /^[A-Z]{3}$/.test(v.base) &&
-        typeof v.date === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(v.date) &&
+        parseDate(v.date) !== null &&
         typeof v.rates === 'object' &&
         v.rates !== null &&
         Object.entries(v.rates).every(

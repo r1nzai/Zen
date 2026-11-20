@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 
 import InputGroup, { InputGroupAddon, InputGroupInput } from '../input-group';
+import type { RateTable } from '../utils/fx';
 import MoneyInput, { MoneyInputProps, useMoneyInput } from './index';
 
 function Controlled(props: Partial<MoneyInputProps> & { onValue?: (v: number | null) => void }) {
@@ -158,7 +159,7 @@ describe('useMoneyInput', () => {
 });
 
 describe('MoneyInput convert', () => {
-    const TABLE = { base: 'EUR', date: '2026-09-29', rates: { INR: 100, USD: 1.25 } };
+    const TABLE: RateTable = { base: 'EUR', date: '2026-09-29', rates: { INR: 100, USD: 1.25 } };
     // 1 USD = 80 INR.
     function Converting(
         props: Partial<MoneyInputProps> & {

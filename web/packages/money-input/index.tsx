@@ -7,7 +7,8 @@ import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
 import { FieldChevron } from '@zen/utils/field-chevron';
-import { convertMinor, type ForeignAmount, rateBetween, type RateTable } from '@zen/utils/fx';
+import { convertMinor, type ForeignAmount, isRateTable, rateBetween, type RateTable } from '@zen/utils/fx';
+import { formatDate, toDate } from '@zen/utils/date';
 import {
     currencyCode,
     currencySymbol,
@@ -18,7 +19,16 @@ import {
     parseMoneyInput,
 } from '@zen/utils/money';
 import { AlertIcon, InfoIcon } from '@zen/utils/status-icons';
-import { ChangeEvent, ComponentProps, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+    ChangeEvent,
+    ComponentProps,
+    KeyboardEvent,
+    ReactNode,
+    useEffect,
+    useEffectEvent,
+    useId,
+    useState,
+} from 'react';
 
 /**
  * Amount input in one currency. Shows grouped digits for the locale (1,52,000
@@ -203,7 +213,7 @@ export function MoneyConversionHint({ money, className }: { money: MoneyInputSta
                         )}
                         {m.rateOf(c.currency, formatMoney(Math.round(c.rate * 10 ** minorDigits(home)), home, locale))}{' '}
                         ({c.source ? `${c.source}, ` : ''}
-                        {shortDate(c.date!, locale)})
+                        {formatDate(c.date!, locale, 'day')})
                     </span>
                 </>
             )}
@@ -473,32 +483,33 @@ function useRates(load: CurrencyConversion['loadRates'] | undefined, needed: boo
         table: null,
         status: 'idle',
     });
-    const loadRef = useRef(load);
-    loadRef.current = load;
-    useEffect(() => {
-        const loader = loadRef.current;
-        if (!loader || !needed || state.status === 'ready' || state.status === 'loading') return;
-        const done = (table: RateTable | null) =>
-            setState(table ? { table, status: 'ready' } : { table: null, status: 'error' });
-        let result: ReturnType<typeof loader>;
+    const start = useEffectEvent(() => {
+        if (!load || state.status === 'ready' || state.status === 'loading') return;
+        // What came back is checked: it's often a fetched response.
+        const done = (table: unknown) =>
+            setState(
+                isRateTable(table)
+                    ? { table: { ...table, date: toDate(table.date) }, status: 'ready' }
+                    : { table: null, status: 'error' },
+            );
+        let result: ReturnType<typeof load>;
         try {
-            result = loader();
+            result = load();
         } catch {
             return done(null);
         }
         if (result && typeof (result as Promise<unknown>).then === 'function') {
             setState({ table: null, status: 'loading' });
-            (result as Promise<RateTable | null>).then(done, () => done(null));
-        } else done(result as RateTable | null);
+            (result as Promise<unknown>).then(done, () => done(null));
+        } else done(result);
+    });
+    useEffect(() => {
+        if (needed) start();
     }, [needed]);
     return state;
 }
 
 const roundRate = (r: number) => (r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4) : r.toPrecision(4));
-const shortDate = (d: string, locale: string) =>
-    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-        new Date(`${d}T00:00:00Z`),
-    );
 
 /** Typing amounts in other currencies, converted into the field's own. */
 export interface CurrencyConversion {
