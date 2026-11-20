@@ -74,3 +74,20 @@ jobs:
                       web/playwright-report
                       web/test-results
                   retention-days: 7
+
+    kotlin:
+        name: 'Kotlin: desktop tests, wasm and Android compile'
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: kotlin
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: 17
+            - uses: gradle/actions/setup-gradle@v4
+            - uses: android-actions/setup-android@v3
+            - run: ./gradlew :zen:desktopTest :zen:compileKotlinWasmJs :zen:compileAndroidMain
+
