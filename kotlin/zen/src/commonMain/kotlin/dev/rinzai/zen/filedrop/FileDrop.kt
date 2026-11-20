@@ -43,8 +43,8 @@ import kotlinx.coroutines.launch
 /**
  * Somewhere to drop files, or click (or press Enter) to choose them with the system's picker: it
  * lights up while files are dragged over it. `onFiles` gets those that `accept` allows (one, unless
- * `multiple`); `accept` is as an <input type="file">'s (".csv,.xlsx", "image/\*"). `content` is
- * what it says, e.g. "Drop a CSV here".
+ * `multiple`), `onReject` the rest (say why); `accept` is as an <input type="file">'s (".csv,.xlsx",
+ * "image/\*"). `content` is what it says, e.g. "Drop a CSV here".
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -55,13 +55,15 @@ fun FileDrop(
     multiple: Boolean = false,
     enabled: Boolean = true,
     label: String? = null,
+    onReject: ((List<PickedFile>) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val t = Zen.tokens
     val shape = Zen.radii.xl
     val take by rememberUpdatedState { files: List<PickedFile> ->
-        val allowed = files.filter { accepts(it, accept) }.let { if (multiple) it else it.take(1) }
-        if (allowed.isNotEmpty()) onFiles(allowed)
+        val (taken, rejected) = dropped(files, accept, multiple)
+        if (taken.isNotEmpty()) onFiles(taken)
+        if (rejected.isNotEmpty()) onReject?.invoke(rejected)
     }
     val pick = rememberFilePicker(accept, multiple) { take(it) }
     val drop = rememberDrop()
@@ -117,4 +119,10 @@ fun FileDrop(
     ) {
         ProvideText(color = text, style = TextStyles.sm.copy(textAlign = TextAlign.Center)) { content() }
     }
+}
+
+/** Of `files`, those FileDrop takes (that `accept` allows, one unless `multiple`), and the rest. */
+internal fun dropped(files: List<PickedFile>, accept: String?, multiple: Boolean): Pair<List<PickedFile>, List<PickedFile>> {
+    val taken = files.filter { accepts(it, accept) }.let { if (multiple) it else it.take(1) }
+    return taken to files.filter { it !in taken }
 }

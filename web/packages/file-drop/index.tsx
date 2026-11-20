@@ -4,10 +4,11 @@ import { ComponentProps, DragEvent, ReactNode, useRef, useState } from 'react';
 /**
  * Somewhere to drop files, or click (or press Enter) to choose them: it lights
  * up while files are dragged over it. `onFiles` gets those that `accept` allows
- * (one, unless `multiple`). Children are what it says, e.g. "Drop a CSV here".
+ * (one, unless `multiple`), `onReject` the rest. Children are what it says, e.g. "Drop a CSV here".
  */
 export default function FileDrop({
     onFiles,
+    onReject,
     accept,
     multiple = false,
     disabled = false,
@@ -21,8 +22,10 @@ export default function FileDrop({
     const depth = useRef(0);
 
     const take = (files: File[]) => {
-        const allowed = files.filter((f) => accepts(f, accept)).slice(0, multiple ? undefined : 1);
-        if (allowed.length) onFiles(allowed);
+        const taken = files.filter((f) => accepts(f, accept)).slice(0, multiple ? undefined : 1);
+        const rejected = files.filter((f) => !taken.includes(f));
+        if (taken.length) onFiles(taken);
+        if (rejected.length) onReject?.(rejected);
     };
     const dragging = (e: DragEvent) => !disabled && e.dataTransfer.types.includes('Files');
 
@@ -96,6 +99,8 @@ export function accepts(file: File, accept?: string): boolean {
 
 export interface FileDropProps extends Omit<ComponentProps<'label'>, 'onDrop'> {
     onFiles: (files: File[]) => void;
+    /** The files it didn't take: those `accept` refuses, and those past the first unless `multiple`. Say why. */
+    onReject?: (files: File[]) => void;
     /** As an <input type="file">'s accept: ".csv,.xlsx", "image/*". Dropped files are held to it too. */
     accept?: string;
     multiple?: boolean;
