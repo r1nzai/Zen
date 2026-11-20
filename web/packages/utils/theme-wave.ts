@@ -411,10 +411,12 @@ export function themeWave(
             requestAnimationFrame(frame);
         })
         .catch(() => {});
-    transition.finished.finally(() => {
+    // Settled either way: a theme change that throws is reported once, by updateCallbackDone.
+    const end = () => {
         if (id !== running) return;
         releaseArea();
         root.classList.remove(CLASS, CLOSING);
         drain(gpu);
-    });
+    };
+    transition.finished.then(end, end);
 }
