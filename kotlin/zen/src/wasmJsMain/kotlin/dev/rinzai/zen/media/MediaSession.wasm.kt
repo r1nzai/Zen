@@ -1,7 +1,6 @@
 package dev.rinzai.zen.media
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -73,7 +72,7 @@ private class WebMediaSession : PlatformMediaSession {
         setHandler("nexttrack", actions.next?.let { n -> { _: Double -> n() } })
     }
 
-    fun release() {
+    override fun release() {
         for (action in ACTIONS) setHandler(action, null)
         clearMetadata()
     }
@@ -82,7 +81,5 @@ private class WebMediaSession : PlatformMediaSession {
 @Composable
 internal actual fun rememberPlatformMediaSession(): PlatformMediaSession? {
     if (!remember { supported() }) return null
-    val session = remember { WebMediaSession() }
-    DisposableEffect(session) { onDispose { session.release() } }
-    return session
+    return rememberNowPlaying(::WebMediaSession)
 }

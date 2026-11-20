@@ -1,6 +1,7 @@
 package dev.rinzai.zen.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -97,12 +98,91 @@ internal class MediaActions(
     val next: (() -> Unit)?,
 )
 
-/** The OS's now-playing session, for as long as it's composed. */
+/** The OS's now-playing session. */
 internal interface PlatformMediaSession {
     fun metadata(title: String?, artist: String?, album: String?, artwork: ImageBitmap?, duration: Double)
     fun state(playing: Boolean, position: Double, rate: Double)
     fun actions(actions: MediaActions)
+    /** Shows nothing more, and lets go of what it holds. */
+    fun release()
 }
+
+/**
+ * The app's one now-playing session (a page's, on the web), shared by every MediaSession: the one
+ * opened last shows on it, and when it closes the one before shows again. The platform's session
+ * is made for the first and released after the last.
+ */
+internal class NowPlaying {
+    private val owners = mutableListOf<Owner>()
+    private var platform: PlatformMediaSession? = null
+
+    /** One MediaSession's hold on it: keeps what it's told, and shows it while it's on top. */
+    inner class Owner(private val create: () -> PlatformMediaSession) : PlatformMediaSession {
+        private var metadata: (PlatformMediaSession.() -> Unit)? = null
+        private var state: (PlatformMediaSession.() -> Unit)? = null
+        private var actions: MediaActions? = null
+
+        private val shown get() = if (owners.lastOrNull() === this) platform else null
+
+        fun open() {
+            owners += this
+            show()
+        }
+
+        private fun show() {
+            val p = platform ?: create().also { platform = it }
+            metadata?.invoke(p)
+            state?.invoke(p)
+            actions?.let(p::actions)
+        }
+
+        override fun metadata(title: String?, artist: String?, album: String?, artwork: ImageBitmap?, duration: Double) {
+            metadata = { metadata(title, artist, album, artwork, duration) }
+            shown?.metadata(title, artist, album, artwork, duration)
+        }
+
+        override fun state(playing: Boolean, position: Double, rate: Double) {
+            // Shown again later, it's where the OS would have carried it on to, as follow keeps it.
+            val since = TimeSource.Monotonic.markNow()
+            state = { state(playing, position + if (playing) since.elapsedNow().inWholeMilliseconds / 1000.0 * rate else 0.0, rate) }
+            shown?.state(playing, position, rate)
+        }
+
+        override fun actions(actions: MediaActions) {
+            this.actions = actions
+            shown?.actions(actions)
+        }
+
+        override fun release() {
+            val was = shown != null
+            owners -= this
+            if (!was) return
+            val next = owners.lastOrNull()
+            if (next != null) next.show()
+            else {
+                platform?.release()
+                platform = null
+            }
+        }
+    }
+}
+
+private val nowPlaying = NowPlaying()
+
+/** A hold on the app's now-playing session for as long as it's composed; `create` makes the platform's. */
+@Composable
+internal fun rememberNowPlaying(create: () -> PlatformMediaSession): PlatformMediaSession {
+    val owner = remember { nowPlaying.Owner(create) }
+    DisposableEffect(owner) {
+        owner.open()
+        onDispose { owner.release() }
+    }
+    return owner
+}
+
+/** A hold on the app's now-playing session from outside composition; release it when done. */
+internal fun openNowPlaying(create: () -> PlatformMediaSession): PlatformMediaSession =
+    nowPlaying.Owner(create).apply { open() }
 
 /** The platform's session, released when it leaves the composition; null where there's none. */
 @Composable

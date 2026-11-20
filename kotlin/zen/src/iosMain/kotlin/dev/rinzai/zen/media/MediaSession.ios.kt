@@ -1,8 +1,6 @@
 package dev.rinzai.zen.media
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import kotlinx.cinterop.BetaInteropApi
@@ -34,11 +32,7 @@ import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.UIKit.UIImage
 
 @Composable
-internal actual fun rememberPlatformMediaSession(): PlatformMediaSession? {
-    val session = remember { AppleMediaSession() }
-    DisposableEffect(session) { onDispose { session.release() } }
-    return session
-}
+internal actual fun rememberPlatformMediaSession(): PlatformMediaSession? = rememberNowPlaying(::AppleMediaSession)
 
 /** The lock screen's and Control Centre's now playing, and the remote commands (headphones, the controls there). */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
@@ -95,7 +89,7 @@ private class AppleMediaSession : PlatformMediaSession {
         targets = emptyList()
     }
 
-    fun release() {
+    override fun release() {
         clear()
         center.nowPlayingInfo = null
     }

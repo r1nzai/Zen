@@ -15,8 +15,6 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.MainScope
@@ -29,9 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 internal actual fun rememberPlatformMediaSession(): PlatformMediaSession? {
     val context = LocalContext.current.applicationContext
-    val session = remember(context) { AndroidMediaSession(context) }
-    DisposableEffect(session) { onDispose { session.release() } }
-    return session
+    return rememberNowPlaying { AndroidMediaSession(context) }
 }
 
 private const val CHANNEL = "dev.rinzai.zen.media"
@@ -155,7 +151,7 @@ private class AndroidMediaSession(private val context: Context) : PlatformMediaS
         return Notification.Action.Builder(Icon.createWithResource(context, icon), label, pending).build()
     }
 
-    fun release() {
+    override fun release() {
         PlaybackService.stop(context)
         context.stopService(Intent(context, PlaybackService::class.java))
         notifications.cancel(NOTIFICATION)
@@ -177,7 +173,7 @@ class BackgroundMediaSession(
     onNext: (() -> Unit)? = null,
     seekOffset: Double = 10.0,
 ) : AutoCloseable {
-    private val session = AndroidMediaSession(context.applicationContext)
+    private val session = openNowPlaying { AndroidMediaSession(context.applicationContext) }
     private val scope = MainScope()
     // With no Compose UI in the process, nothing else sends the player's state changes on.
     private val applying = Snapshot.registerGlobalWriteObserver { scope.launch { Snapshot.sendApplyNotifications() } }
