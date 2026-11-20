@@ -48,7 +48,7 @@ export default function LoadMore({
     if (!hasMore) return null;
     return (
         <div {...rest} ref={merged} className={cx('zen__load-more flex justify-center py-3', className)}>
-            <Button variant="ghost" size="sm" aria-busy={loading} disabled={loading} onClick={onLoadMore}>
+            <Button variant="ghost" size="sm" aria-busy={loading} disabled={loading} onClick={() => onLoadMore()}>
                 {loading ? (
                     <>
                         <Spinner className="size-3.5" />

@@ -210,7 +210,7 @@ export function TableHead({
             {onSort ? (
                 <button
                     type="button"
-                    onClick={onSort}
+                    onClick={() => onSort()}
                     // Buttons reset text-transform: keep sortable headings uppercase like the rest.
                     className={cx(
                         'hover:text-foreground touch-target inline-flex cursor-pointer items-center gap-1 align-middle leading-5 tracking-wider uppercase',

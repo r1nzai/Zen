@@ -44,7 +44,7 @@ export default function FilterBar({
             {count > 1 && onClear && (
                 <button
                     type="button"
-                    onClick={onClear}
+                    onClick={() => onClear()}
                     className="zen__filter-clear text-muted-foreground hover:text-foreground touch-target focus-ring ms-1 cursor-pointer rounded-md px-1.5 py-1 text-xs outline-hidden"
                 >
                     {clearLabel}
@@ -116,7 +116,7 @@ export function FilterChip({ onRemove, removeLabel: removeLabelProp, className, 
             <button
                 type="button"
                 aria-label={removeLabel}
-                onClick={onRemove}
+                onClick={() => onRemove()}
                 className="text-muted-foreground hover:text-foreground hover:bg-tint/10 touch-target focus-ring grid size-5 cursor-pointer place-items-center rounded-full outline-hidden"
             >
                 <XMark className="size-3" />

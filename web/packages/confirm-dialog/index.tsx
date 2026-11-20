@@ -31,7 +31,7 @@ export default function ConfirmDialog({
                 <DialogClose variant="outline" autoFocus>
                     {cancelLabel}
                 </DialogClose>
-                <DialogClose tone={tone} onClick={onConfirm}>
+                <DialogClose tone={tone} onClick={() => onConfirm()}>
                     {confirmLabel}
                 </DialogClose>
             </DialogFooter>
