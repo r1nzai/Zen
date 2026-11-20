@@ -50,11 +50,27 @@ describe('useMediaPlayer', () => {
         expect(player().duration).toBe(0);
     });
 
-    it('lets a pause interrupt play, and passes on other failures', async () => {
+    it('lets a pause interrupt play', async () => {
         const { el, player } = setup();
         el.play = () => Promise.reject(new DOMException('interrupted', 'AbortError'));
         await expect(player().play()).resolves.toBeUndefined();
+        expect(player()).toMatchObject({ blocked: false, error: null });
+    });
+
+    it('says when the browser won’t play without a tap first, until it plays', async () => {
+        const { el, player } = setup();
         el.play = () => Promise.reject(new DOMException('no gesture', 'NotAllowedError'));
-        await expect(player().play()).rejects.toThrow('no gesture');
+        await act(() => expect(player().play()).resolves.toBeUndefined());
+        expect(player().blocked).toBe(true);
+        el.play = () => Promise.resolve();
+        await act(() => player().toggle());
+        expect(player().blocked).toBe(false);
+    });
+
+    it('leaves a source it can’t play to `error`, without rejecting', async () => {
+        const { el, player } = setup();
+        el.play = () => Promise.reject(new DOMException('no source', 'NotSupportedError'));
+        await act(() => expect(player().play()).resolves.toBeUndefined());
+        expect(player().blocked).toBe(false);
     });
 });
