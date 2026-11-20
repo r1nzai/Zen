@@ -380,30 +380,37 @@ class KeysTest {
     }
 
     @Test
-    fun moneyInputCommitsShorthandOnEnterAndRevertsOnEscape() = runComposeUiTest {
+    fun moneyInputReportsEachKeystrokeCommitsOnEnterAndGoesBackOnEscape() = runComposeUiTest {
         mainClock.autoAdvance = false
         var value by mutableStateOf<Money?>(500)
+        val commits = mutableListOf<Money?>()
         setContent {
-            ZenTheme { MoneyInput(value, { value = it }, "INR", locale = "en-IN", label = "Amount") }
+            ZenTheme { MoneyInput(value, { value = it }, "INR", locale = "en-IN", onValueCommit = { commits += it }, label = "Amount") }
         }
         mainClock.advanceTimeBy(500)
         val field = onNode(hasSetTextAction())
         field.requestFocus()
         field.performTextReplacement("1.5k")
+        mainClock.advanceTimeBy(100)
+        assertEquals(150000L, value)
+        assertEquals(emptyList(), commits)
         field.performKeyInput { pressKey(Key.Enter) }
         mainClock.advanceTimeBy(500)
-        assertEquals(150000L, value)
+        assertEquals(listOf<Money?>(150000L), commits)
         field.assertTextEquals("1,500")
         field.performTextReplacement("abc")
+        mainClock.advanceTimeBy(100)
+        // Text that isn't an amount is no amount.
+        assertEquals(null, value)
         field.performKeyInput { pressKey(Key.Escape) }
         mainClock.advanceTimeBy(500)
-        // Escape puts back what was saved, and nothing is saved.
+        // Escape goes back to the amount from before the edit.
         assertEquals(150000L, value)
         field.assertTextEquals("1,500")
         field.performTextReplacement("abc")
         field.performKeyInput { pressKey(Key.Enter) }
         mainClock.advanceTimeBy(500)
-        assertEquals(150000L, value)
+        assertEquals(listOf<Money?>(150000L), commits)
         field.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
     }
 
@@ -411,8 +418,10 @@ class KeysTest {
     fun moneyInputKeepsTheAmountItShowsInACommaDecimalLocale() = runComposeUiTest {
         mainClock.autoAdvance = false
         var value by mutableStateOf<Money?>(150)
+        var reported = 0
+        var commits = 0
         setContent {
-            ZenTheme { MoneyInput(value, { value = it }, "EUR", locale = "fr", label = "Amount") }
+            ZenTheme { MoneyInput(value, { value = it; reported++ }, "EUR", locale = "fr", onValueCommit = { commits++ }, label = "Amount") }
         }
         mainClock.advanceTimeBy(500)
         val field = onNode(hasSetTextAction())
@@ -420,7 +429,10 @@ class KeysTest {
         field.requestFocus()
         field.performKeyInput { pressKey(Key.Enter) }
         mainClock.advanceTimeBy(500)
+        // Nothing typed, nothing to report or commit.
         assertEquals(150L, value)
+        assertEquals(0, reported)
+        assertEquals(0, commits)
         field.assertTextEquals("1,50")
     }
 
@@ -429,13 +441,14 @@ class KeysTest {
         mainClock.autoAdvance = false
         var value by mutableStateOf<Money?>(null)
         var original: ForeignAmount? = null
+        val commits = mutableListOf<Money?>()
         val convert = CurrencyConversion(
             currencies = listOf("USD"),
             loadRates = { RateTable("EUR", "2026-09-29", mapOf("INR" to 98.4, "USD" to 1.17)) },
             onForeign = { original = it },
         )
         setContent {
-            ZenTheme { MoneyInput(value, { value = it }, "INR", locale = "en-IN", allowEmpty = true, convert = convert, label = "Amount") }
+            ZenTheme { MoneyInput(value, { value = it }, "INR", locale = "en-IN", allowEmpty = true, onValueCommit = { commits += it }, convert = convert, label = "Amount") }
         }
         mainClock.advanceTimeBy(500)
         onNodeWithContentDescription("Currency: INR", substring = true).performClick()
@@ -445,12 +458,15 @@ class KeysTest {
         val field = onNode(hasSetTextAction())
         field.requestFocus()
         field.performTextReplacement("100")
-        field.performKeyInput { pressKey(Key.Enter) }
-        mainClock.advanceTimeBy(500)
-        // 100 × 98.4 / 1.17
+        mainClock.advanceTimeBy(100)
+        // 100 × 98.4 / 1.17, as it's typed.
         assertEquals(841026L, value)
         assertEquals("USD", original?.currency)
         assertEquals(10000L, original?.amount)
+        field.performKeyInput { pressKey(Key.Enter) }
+        mainClock.advanceTimeBy(500)
+        assertEquals(listOf<Money?>(841026L), commits)
+        field.assertTextEquals("8,410.26")
     }
 
     @Test
@@ -750,7 +766,7 @@ class KeysTest {
             ZenTheme {
                 EditableCell(
                     formatMoney(amount ?: 0, "INR", "en-IN", showDecimals = false),
-                    { close -> MoneyInput(amount, { amount = it; close() }, "INR", locale = "en-IN", onCancel = close, compact = true, label = "Rent") },
+                    { close -> MoneyInput(amount, {}, "INR", locale = "en-IN", onValueCommit = { amount = it; close() }, onCancel = close, compact = true, label = "Rent") },
                     label = "Rent",
                 )
             }
