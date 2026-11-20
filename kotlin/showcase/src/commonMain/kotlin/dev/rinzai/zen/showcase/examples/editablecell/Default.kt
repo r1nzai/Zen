@@ -38,7 +38,7 @@ fun Default() {
         EditableCell(
             amount?.let { formatMoney(it, "INR", "en-IN", showDecimals = false) } ?: "–",
             { close ->
-                MoneyInput(amount, { amount = it; close() }, "INR", locale = "en-IN", allowEmpty = true, onCancel = close, compact = true, label = "Rent")
+                MoneyInput(amount, {}, "INR", locale = "en-IN", allowEmpty = true, onValueCommit = { amount = it; close() }, onCancel = close, compact = true, label = "Rent")
             },
             label = "Rent: ${amount?.let { formatMoney(it, "INR", "en-IN") } ?: "none"}",
         )

@@ -132,7 +132,7 @@ internal fun AddEntryDialog(open: Boolean, onOpenChange: (Boolean) -> Unit, onAd
                 },
                 { m ->
                     Field("Amount", m, hint = "Sums work too: 12.50+4", error = if (submitted) amountError else null) {
-                        MoneyInput(form.amount, { form = form.copy(amount = it) }, CURRENCY, Modifier.fillMaxWidth(), locale = LOCALE, allowEmpty = true, live = true)
+                        MoneyInput(form.amount, { form = form.copy(amount = it) }, CURRENCY, Modifier.fillMaxWidth(), locale = LOCALE, allowEmpty = true)
                     }
                 },
             )

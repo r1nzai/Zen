@@ -118,9 +118,10 @@ internal fun ColumnScope.EntryTable(entries: List<Entry>, onAmount: (Int, Money)
                             editor = { close ->
                                 MoneyInput(
                                     e.amount,
-                                    { v -> if (v != null && v > 0) onAmount(e.id, v); close() },
+                                    {},
                                     CURRENCY,
                                     locale = LOCALE,
+                                    onValueCommit = { v -> if (v != null && v > 0) onAmount(e.id, v); close() },
                                     onCancel = close,
                                     compact = true,
                                     label = e.label,

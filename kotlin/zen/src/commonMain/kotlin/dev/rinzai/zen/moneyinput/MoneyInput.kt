@@ -93,8 +93,9 @@ import kotlin.math.log10
 /**
  * Amount input in one currency. Shows grouped digits for the locale (1,52,000
  * for en-IN) and accepts shorthand: 1.5L, 2cr, 10k, 1.2m, and sums: 120+45.50,
- * 3*12.99. Commits on leaving it or Enter; Escape reverts. Values are integer minor
- * units (paise, cents), or null when empty.
+ * 3*12.99. `onValueChange` reports every keystroke (null while the text isn't an
+ * amount); leaving it or Enter tidies the text and commits (`onValueCommit`); Escape
+ * goes back. Values are integer minor units (paise, cents), or null when empty.
  *
  * With `convert`, the symbol becomes a currency switch: type an amount in e.g.
  * USD and it's converted at the rates you load (on the device; the amount is
@@ -110,7 +111,7 @@ fun MoneyInput(
     locale: String? = null,
     allowNegative: Boolean = false,
     allowEmpty: Boolean = false,
-    live: Boolean = false,
+    onValueCommit: ((Money?) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
     convert: CurrencyConversion? = null,
     start: (@Composable RowScope.() -> Unit)? = null,
@@ -121,7 +122,7 @@ fun MoneyInput(
     label: String? = null,
     placeholder: String? = null,
 ) {
-    val money = rememberMoneyInput(value, onValueChange, currency, locale, allowNegative, allowEmpty, live, onCancel, convert)
+    val money = rememberMoneyInput(value, onValueChange, currency, locale, allowNegative, allowEmpty, onValueCommit, onCancel, convert)
     val foreign = money.conversion?.foreign == true
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         InputGroup(
@@ -323,7 +324,7 @@ fun rememberMoneyInput(
     locale: String? = null,
     allowNegative: Boolean = false,
     allowEmpty: Boolean = false,
-    live: Boolean = false,
+    onValueCommit: ((Money?) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
     convert: CurrencyConversion? = null,
 ): MoneyInputState {
@@ -334,16 +335,12 @@ fun rememberMoneyInput(
     val state = remember {
         val initial = convert?.initial
         MoneyInputState(
-            text = if (initial != null) formatAmount(initial.amount, initial.currency, loc) else value?.let { formatAmount(it, currency, loc) } ?: "",
+            draft = initial?.let { Draft(formatAmount(it.amount, it.currency, loc), Result.success(it.amount)) },
             inputCurrency = initial?.currency ?: currency,
         )
     }
-    state.options = MoneyInputState.Options(value, onValueChange, currency, loc, allowNegative, allowEmpty, live, onCancel, convert, messages)
+    state.options = MoneyInputState.Options(value, onValueChange, onValueCommit, currency, loc, allowNegative, allowEmpty, onCancel, convert, messages)
 
-    // Follow outside changes while nobody's editing (or typing in another currency).
-    LaunchedEffect(value, currency, loc) {
-        if (!state.focused && !state.foreign && !(live && state.dirty)) state.text = state.format(value)
-    }
     // Rates load the first time they're needed (and again after a failure, when next needed); a
     // load carries on if they stop being needed meanwhile.
     LaunchedEffect(state.foreign) {
@@ -364,26 +361,23 @@ fun rememberMoneyInput(
             state.status = if (good != null) RatesStatus.Ready else RatesStatus.Error
         }
     }
-    // Live: once the rate arrives, report the conversion of what's already typed.
-    val rate = state.rate
-    LaunchedEffect(rate) {
-        if (live && state.dirty && state.foreign) state.report(state.text, state.inputCurrency, rate)
-    }
+    // Once the rates arrive, report the conversion of what's already typed.
+    LaunchedEffect(state.table) { if (state.table != null) state.ratesArrived() }
     return state
 }
 
-/** Focus and keys for MoneyInput's text field: leaving it or Enter commits; Escape reverts. */
+/** Focus and keys for MoneyInput's text field: leaving it or Enter commits; Escape goes back. */
 fun Modifier.moneyInput(money: MoneyInputState): Modifier = this
     .onFocusChanged {
         if (it.isFocused == money.focused) return@onFocusChanged
         money.focused = it.isFocused
-        if (!it.isFocused) money.finish()
+        if (!it.isFocused) money.commit()
     }
     .onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key) {
             Key.Enter, Key.NumPadEnter -> {
-                money.finish()
+                money.commit()
                 false
             }
             Key.Escape -> {
@@ -395,16 +389,19 @@ fun Modifier.moneyInput(money: MoneyInputState): Modifier = this
     }
     .semantics { money.error?.let { error(it) } }
 
+/** Text typed in the field, and what it reads as: the amount (null when empty), or a failure when it isn't one. */
+internal class Draft(val text: String, val amount: Result<Money?>)
+
 @Stable
-class MoneyInputState internal constructor(text: String, inputCurrency: String) {
+class MoneyInputState internal constructor(draft: Draft?, inputCurrency: String) {
     internal class Options(
         val value: Money?,
         val onValueChange: (Money?) -> Unit,
+        val onValueCommit: ((Money?) -> Unit)?,
         val currency: String,
         val locale: String,
         val allowNegative: Boolean,
         val allowEmpty: Boolean,
-        val live: Boolean,
         val onCancel: (() -> Unit)?,
         val convert: CurrencyConversion?,
         val m: Messages,
@@ -412,8 +409,16 @@ class MoneyInputState internal constructor(text: String, inputCurrency: String) 
 
     internal lateinit var options: Options
 
-    /** What's in the field. */
-    var text by mutableStateOf(text)
+    // Text that isn't the value written in the field's currency (typed, or a saved foreign
+    // amount), read once as it's typed. Null shows the value.
+    private var draft by mutableStateOf(draft)
+
+    // While an edit is under way: what it started from, which Escape goes back to.
+    private class Before(val value: Money?, val converted: ForeignAmount?)
+    private var before by mutableStateOf<Before?>(null)
+
+    /** What's in the field: what's being typed, else the value. */
+    val text: String get() = draft?.text ?: format(options.value)
 
     /** Why what's typed isn't an amount, until it's fixed. */
     var error by mutableStateOf<String?>(null)
@@ -424,8 +429,6 @@ class MoneyInputState internal constructor(text: String, inputCurrency: String) 
     // What the shown amount was last converted from.
     internal var converted by mutableStateOf<ForeignAmount?>(null)
     internal var focused by mutableStateOf(false)
-    // Live mode reports while typing; an untouched field keeps showing the value it was given.
-    internal var dirty by mutableStateOf(false)
     internal var table by mutableStateOf<RateTable?>(null)
     internal var status by mutableStateOf(RatesStatus.Idle)
 
@@ -474,134 +477,122 @@ class MoneyInputState internal constructor(text: String, inputCurrency: String) 
         }
     }
 
-    private fun example(cur: String) =
-        options.m.notAnAmount(formatAmount(3274000, cur, options.locale), if (options.locale.endsWith("-IN")) "1.5L" else "10k")
-
-    /** Checks the text in `cur`: the amount, null for empty, or no result (and shows why) if it isn't one. */
+    /** What `t` means in `cur`: the amount, null when empty, or a failure when it isn't one. */
     private fun read(t: String, cur: String): Result<Money?> {
         val trimmed = t.trim()
-        if (trimmed.isEmpty()) {
-            if (options.allowEmpty) return Result.success(null)
-            error = options.m.enterAmount
-            return Result.failure(IllegalArgumentException())
-        }
-        val parsed = try {
-            parseMoneyInput(trimmed, cur, options.locale)
+        if (trimmed.isEmpty()) return Result.success(null)
+        return try {
+            Result.success(parseMoneyInput(trimmed, cur, options.locale))
         } catch (e: IllegalArgumentException) {
-            error = example(cur)
-            return Result.failure(e)
+            Result.failure(e)
         }
-        if (!options.allowNegative && parsed < 0) {
-            error = options.m.noNegative
-            return Result.failure(IllegalArgumentException())
-        }
-        error = null
-        return Result.success(parsed)
     }
 
-    /** Live: report what the text means in `cur`, converted at `r`. */
-    internal fun report(t: String, cur: String, r: Double?) {
+    /** Why `amount`, typed in `cur`, can't be the value; null when it can. */
+    private fun problem(amount: Result<Money?>, cur: String): String? {
+        val m = options.m
+        val a = amount.getOrElse { return m.notAnAmount(formatAmount(3274000, cur, options.locale), if (options.locale.endsWith("-IN")) "1.5L" else "10k") }
+        return when {
+            a == null -> if (options.allowEmpty) null else m.enterAmount
+            a < 0 && !options.allowNegative -> m.noNegative
+            else -> null
+        }
+    }
+
+    /** Reports what's typed: the amount in the field's currency (converted at `r`), or null while it isn't one. */
+    private fun report(amount: Result<Money?>, cur: String, r: Double?) {
         val o = options
-        val trimmed = t.trim()
-        if (trimmed.isEmpty()) {
-            o.onValueChange(null)
-            o.convert?.onForeign?.invoke(null)
-            return
-        }
-        val parsed = try {
-            parseMoneyInput(trimmed, cur, options.locale)
-        } catch (_: IllegalArgumentException) {
-            // Not an amount (yet): report null; the form's own checks say so on save.
-            o.onValueChange(null)
-            return
-        }
+        val a = amount.getOrNull()
         when {
+            a == null || problem(amount, cur) != null -> {
+                o.onValueChange(null)
+                if (amount.isSuccess && a == null) o.convert?.onForeign?.invoke(null)
+            }
             cur == o.currency -> {
-                o.onValueChange(parsed)
+                o.onValueChange(a)
                 o.convert?.onForeign?.invoke(null)
             }
             r == null -> o.onValueChange(null) // the rate isn't here yet: never report an unconverted amount
             else -> {
-                o.onValueChange(convertMinor(parsed, r, cur, o.currency))
-                o.convert?.onForeign?.invoke(ForeignAmount(cur, parsed, r, table!!.date))
+                o.onValueChange(convertMinor(a, r, cur, o.currency))
+                o.convert?.onForeign?.invoke(ForeignAmount(cur, a, r, table!!.date))
             }
         }
     }
 
-    /** Reports the amount (converted, if foreign) and tidies the text. Returns whether it was an amount. */
+    /** Text the person changed: an edit starts, if it hadn't. */
+    private fun edit(next: Draft, cur: String, r: Double?) {
+        if (before == null) before = Before(options.value, converted)
+        draft = next
+        converted = null
+        report(next.amount, cur, r)
+    }
+
+    internal fun ratesArrived() {
+        val d = draft
+        if (before != null && foreign && d != null) report(d.amount, inputCurrency, rate)
+    }
+
+    /** Ends an edit (leaving it, Enter): checks what's typed, shows it tidied, and commits it. Returns whether it could. */
     fun commit(): Boolean {
+        if (before == null) return true
         val o = options
-        val parsed = read(text, inputCurrency).getOrElse { return false }
-        if (parsed != null && foreign) {
+        val amount = draft?.amount ?: Result.success(o.value)
+        problem(amount, inputCurrency)?.let {
+            error = it
+            return false
+        }
+        val a = amount.getOrThrow()
+        if (a != null && foreign) {
             val rate = rate
             if (rate == null) {
                 error = if (status == RatesStatus.Error) o.m.rateFailed else o.m.rateLoading
                 return false
             }
-            val home = convertMinor(parsed, rate, inputCurrency, o.currency)
-            val original = ForeignAmount(inputCurrency, parsed, rate, table!!.date)
-            converted = original
+            val home = convertMinor(a, rate, inputCurrency, o.currency)
+            converted = ForeignAmount(inputCurrency, a, rate, table!!.date)
             inputCurrency = o.currency
-            text = format(home)
-            o.onValueChange(home)
-            o.convert?.onForeign?.invoke(original)
+            finish()
+            o.onValueCommit?.invoke(home)
             return true
         }
-        text = format(parsed)
-        o.onValueChange(parsed)
-        // Confirming the same amount again (leaving the field after a conversion) keeps the
-        // conversion; a different amount typed in the field's currency clears it.
-        if (parsed != o.value) {
-            converted = null
-            o.convert?.onForeign?.invoke(null)
-        }
+        finish()
+        o.onValueCommit?.invoke(a)
         return true
     }
 
-    /** Live, on leaving or Enter: values were already reported; just check and tidy the text. */
-    private fun tidy() {
-        read(text, inputCurrency).onSuccess { parsed ->
-            text = if (parsed == null) "" else formatAmount(parsed, inputCurrency, options.locale)
-        }
-    }
-
-    internal fun finish() {
-        if (options.live) tidy() else commit()
+    private fun finish() {
+        error = null
+        draft = null
+        before = null
     }
 
     internal fun revert() {
-        inputCurrency = options.currency
-        text = format(options.value)
-        error = null
-        options.onCancel?.invoke()
+        val o = options
+        inputCurrency = o.currency
+        before?.let {
+            o.onValueChange(it.value)
+            o.convert?.onForeign?.invoke(it.converted)
+            converted = it.converted
+        }
+        finish()
+        o.onCancel?.invoke()
     }
 
-    fun onTextChange(t: String) {
-        text = t
-        converted = null
-        if (!options.live) return
-        dirty = true
-        report(t, inputCurrency, rate)
-    }
+    fun onTextChange(t: String) = edit(Draft(t, read(t, inputCurrency)), inputCurrency, rate)
 
     /** Switches the currency being typed in. */
     private fun pick(cur: String) {
+        val shown = text
         inputCurrency = cur
         error = null
-        if (options.live && text.isNotBlank()) {
-            dirty = true
-            // A new currency needs its own rate; it's reported when it arrives.
-            report(text, cur, if (cur == options.currency) null else rateFor(cur))
-        }
+        // What's there is now read in that currency; a new one's rate is reported when it arrives.
+        if (shown.isNotBlank()) edit(Draft(shown, read(shown, cur)), cur, if (cur == options.currency) null else rateFor(cur))
     }
 
     private fun preview(): Money? {
-        val rate = rate
-        if (!foreign || rate == null || text.isBlank()) return null
-        return try {
-            convertMinor(parseMoneyInput(text, inputCurrency, options.locale), rate, inputCurrency, options.currency)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+        val rate = rate ?: return null
+        val a = draft?.amount?.getOrNull() ?: return null
+        return convertMinor(a, rate, inputCurrency, options.currency)
     }
 }

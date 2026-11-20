@@ -17,7 +17,7 @@ import dev.rinzai.zen.Zen
 import dev.rinzai.zen.formatMoney
 import dev.rinzai.zen.moneyinput.MoneyInput
 
-/** Try 1.5L, 2cr, 10k or 1,52,000. Commits on leaving it or Enter; Escape reverts. */
+/** Try 1.5L, 2cr, 10k or 1,52,000. The value follows what's typed; leaving it or Enter tidies it, and Escape goes back. */
 @Composable
 fun Default() {
     var amount by remember { mutableStateOf<Money?>(15200000) }

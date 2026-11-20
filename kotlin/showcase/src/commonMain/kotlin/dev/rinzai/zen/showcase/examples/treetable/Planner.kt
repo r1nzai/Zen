@@ -94,11 +94,12 @@ fun Planner() {
                                 { close ->
                                     MoneyInput(
                                         total(line, m),
-                                        { setAmount(line.key, m, it); close() },
+                                        {},
                                         "INR",
                                         Modifier.width(112.dp),
                                         locale = "en-IN",
                                         allowEmpty = true,
+                                        onValueCommit = { setAmount(line.key, m, it); close() },
                                         onCancel = close,
                                         compact = true,
                                         label = "${line.label}, $month",
