@@ -1,5 +1,6 @@
 package dev.rinzai.zen
 
+import dev.rinzai.zen.filedrop.dropped
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.skia.Bitmap
@@ -18,6 +19,15 @@ class FilesTest {
         assertEquals(true, accepts(file("a.png", "image/png"), "image/*"))
         assertEquals(false, accepts(file("a.txt", "text/plain"), "text/csv"))
         assertEquals(true, accepts(file("a.txt"), null))
+    }
+
+    @Test
+    fun fileDropTakesWhatAcceptAllowsOneUnlessMultipleAndRejectsTheRest() {
+        val files = listOf(file("a.png"), file("b.csv"), file("c.csv"))
+        val (taken, rejected) = dropped(files, ".csv", multiple = false)
+        assertEquals(listOf("b.csv"), taken.map { it.name })
+        assertEquals(listOf("a.png", "c.csv"), rejected.map { it.name })
+        assertEquals(listOf("b.csv", "c.csv"), dropped(files, ".csv", multiple = true).first.map { it.name })
     }
 
     @Test

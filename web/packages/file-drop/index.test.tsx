@@ -42,4 +42,20 @@ describe('FileDrop', () => {
         fireEvent.change(input, { target: { files: [file('a.csv'), file('b.csv')] } });
         expect(onFiles.mock.calls[0][0]).toHaveLength(1);
     });
+
+    it('gives the files it does not take to onReject', () => {
+        const onFiles = vi.fn();
+        const onReject = vi.fn();
+        render(
+            <FileDrop accept=".csv" onFiles={onFiles} onReject={onReject}>
+                Drop here
+            </FileDrop>,
+        );
+        drop(screen.getByText('Drop here'), 'drop', [file('a.png'), file('b.csv'), file('c.csv')]);
+        expect(onFiles.mock.calls[0][0].map((f: File) => f.name)).toEqual(['b.csv']);
+        expect(onReject.mock.calls[0][0].map((f: File) => f.name)).toEqual(['a.png', 'c.csv']);
+        drop(screen.getByText('Drop here'), 'drop', [file('a.png')]);
+        expect(onFiles).toHaveBeenCalledTimes(1);
+        expect(onReject.mock.calls[1][0].map((f: File) => f.name)).toEqual(['a.png']);
+    });
 });
