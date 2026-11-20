@@ -28,6 +28,9 @@ function normalize(value: string, alpha: boolean) {
     return hsv ? hsvToHex(alpha ? hsv : { ...hsv, a: 1 }) : null;
 }
 
+/** The colour a value is, as the picker keeps it; black when it isn't one. */
+const colour = (value: string, alpha: boolean) => normalize(value, alpha) ?? hsvToHex(BLACK);
+
 /**
  * Everything ColorPicker opens: a saturation and brightness area, hue and
  * alpha sliders, the hex, and your swatches. Use it inline, or in a popup of
@@ -44,15 +47,15 @@ export function ColorPanel({
     ...rest
 }: ColorPanelProps) {
     const m = useMessages();
-    const [value, onChange] = useControllable(valueProp, defaultValue, onValueChange);
+    const [given, onChange] = useControllable(valueProp, defaultValue, onValueChange);
+    const value = colour(given, alpha);
     const name = useId();
     // Kept as HSV, so the hue survives greys and black, where hex has none.
-    const [hsv, setHsv] = useState(() => hexToHsv(value) ?? BLACK);
+    const [hsv, setHsv] = useState(() => hexToHsv(value)!);
     const [seen, setSeen] = useState(value);
     if (value !== seen) {
         setSeen(value);
-        const next = normalize(value, alpha);
-        if (next && next !== hsvToHex(hsv)) setHsv(hexToHsv(next)!);
+        if (value !== hsvToHex(hsv)) setHsv(hexToHsv(value)!);
     }
     const hex = hsvToHex(hsv);
     const opaque = hsvToHex({ ...hsv, a: 1 });
@@ -200,7 +203,7 @@ export default function ColorPicker({
     defaultValue = '#000000',
     onValueChange,
     onValueCommit,
-    alpha,
+    alpha = false,
     swatches,
     name,
     size = 'default',
@@ -211,7 +214,8 @@ export default function ColorPicker({
     ...rest
 }: ColorPickerProps) {
     const m = useMessages();
-    const [value, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const [given, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const value = colour(given, alpha);
     const popup = useAnchoredPopup<HTMLDivElement>();
     const field = useFieldProps({ ...rest, id });
     return (
