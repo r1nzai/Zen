@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 
 import FilterBar, { FilterChip } from './index';
 
@@ -56,5 +57,62 @@ describe('FilterBar', () => {
         fade.onfinish!();
         expect(screen.queryByText('Amount', { exact: false })).toBeNull();
         delete (Element.prototype as Partial<Element>).animate;
+    });
+
+    it('names each × after its filter', () => {
+        render(
+            <FilterBar>
+                <FilterChip onRemove={() => {}}>Amount: $50–$500</FilterChip>
+            </FilterBar>,
+        );
+        expect(screen.getByRole('button', { name: 'Remove Amount: $50–$500' })).toBeInTheDocument();
+        // Anything but plain text needs naming.
+        const rich = <b>Amount</b>;
+        // @ts-expect-error removeLabel is required
+        void (<FilterChip onRemove={() => {}}>{rich}</FilterChip>);
+    });
+
+    function Filters({ initial }: { initial: string[] }) {
+        const [on, setOn] = useState(initial);
+        return (
+            <>
+                <FilterBar onClear={() => setOn([])}>
+                    {on.map((f) => (
+                        <FilterChip key={f} onRemove={() => setOn((all) => all.filter((x) => x !== f))}>
+                            {f}
+                        </FilterChip>
+                    ))}
+                </FilterBar>
+                <button type="button">After</button>
+            </>
+        );
+    }
+    const press = (name: string) => {
+        const button = screen.getByRole('button', { name });
+        button.focus();
+        fireEvent.click(button);
+    };
+
+    it('hands focus to the × now in its place, else the one before, else to what follows the bar', () => {
+        render(<Filters initial={['A', 'B', 'C']} />);
+        press('Remove B');
+        expect(screen.getByRole('button', { name: 'Remove C' })).toHaveFocus();
+        press('Remove C');
+        expect(screen.getByRole('button', { name: 'Remove A' })).toHaveFocus();
+        press('Remove A');
+        expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    });
+
+    it('hands focus from Clear all to what follows the bar', () => {
+        render(<Filters initial={['A', 'B']} />);
+        press('Clear all');
+        expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    });
+
+    it('leaves focus be when the × pressed did not have it', () => {
+        render(<Filters initial={['A', 'B']} />);
+        screen.getByRole('button', { name: 'After' }).focus();
+        fireEvent.click(screen.getByRole('button', { name: 'Remove A' }));
+        expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
     });
 });

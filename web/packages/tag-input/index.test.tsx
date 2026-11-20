@@ -80,4 +80,19 @@ describe('TagInput', () => {
         expect(onValueChange).toHaveBeenLastCalledWith(['food', 'a@x.co', 'b@x.co', 'nope@x.co', 'never@x.co']);
         expect(input).toHaveValue('');
     });
+
+    it('hands focus from a removed × to the next, else the one before, else the field', () => {
+        const { input } = setup({ defaultValue: ['a', 'b', 'c'] });
+        const press = (name: string) => {
+            const button = screen.getByRole('button', { name });
+            button.focus();
+            fireEvent.click(button);
+        };
+        press('Remove b');
+        expect(screen.getByRole('button', { name: 'Remove c' })).toHaveFocus();
+        press('Remove c');
+        expect(screen.getByRole('button', { name: 'Remove a' })).toHaveFocus();
+        press('Remove a');
+        expect(input).toHaveFocus();
+    });
 });
