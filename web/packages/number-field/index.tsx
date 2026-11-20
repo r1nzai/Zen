@@ -4,7 +4,8 @@ import PlusMicro from '@zen/icons/micro/plus';
 import { useLocale, useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
 import { plainSpaces } from '@zen/utils/date';
-import { toAsciiDigits } from '@zen/utils/numerals';
+import { numberFormat } from '@zen/utils/intl';
+import { BIDI_MARKS, numberSymbols, toAsciiDigits } from '@zen/utils/numerals';
 import { FormValue } from '@zen/utils/form-value';
 import { type FieldSize } from '@zen/utils/styles';
 import { useControllable } from '@zen/utils/useControllable';
@@ -193,16 +194,28 @@ const places = (n: number) => (String(n).split('.')[1] ?? '').length;
 /** `n` rounded to `digits` decimal places: the decimal a float sum meant. */
 const decimal = (n: number, digits: number) => Number(n.toFixed(digits));
 
+const SIGNS = new Set(['-', '−', '+']);
+const SPACE = /\s/;
+const DIGIT = /\d/;
+
 /** Formats numbers for a locale, and reads them back from text typed that way. */
 class NumberReader {
     private readonly formatter: Intl.NumberFormat;
     private readonly decimal: string;
+    private readonly group: string;
+    /** What the format itself writes around the number: a % sign, a unit, a currency. */
+    private readonly affix: Set<string>;
     private readonly percent: boolean;
 
     constructor(locale: string, options?: Intl.NumberFormatOptions) {
-        this.formatter = new Intl.NumberFormat(locale, options);
-        const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
-        this.decimal = parts.find((p) => p.type === 'decimal')?.value ?? '.';
+        this.formatter = numberFormat(locale, options);
+        ({ decimal: this.decimal, group: this.group } = numberSymbols(locale));
+        const written = toAsciiDigits(this.format(-1234567.5) + this.format(1234567.5)).replace(BIDI_MARKS, '');
+        this.affix = new Set(
+            Array.from(written).filter(
+                (c) => !DIGIT.test(c) && !SPACE.test(c) && !SIGNS.has(c) && c !== this.decimal && c !== this.group,
+            ),
+        );
         this.percent = options?.style === 'percent';
     }
 
@@ -210,16 +223,44 @@ class NumberReader {
         return plainSpaces(this.formatter.format(n));
     }
 
-    /** The number in the text, null when it's empty, or undefined when it isn't a number (yet). */
+    /**
+     * The number in the text, null when it's empty, or undefined when it isn't a number (yet). It
+     * takes digits in any script, the locale's grouping (or spaces) between whole digits, its
+     * decimal separator, a sign before them, and what the format writes around the number; any
+     * other character means it isn't a number.
+     */
     parse(text: string): number | null | undefined {
-        let plain = '';
-        for (const c of toAsciiDigits(text)) {
-            if (/\d/.test(c)) plain += c;
-            else if (c === this.decimal) plain += '.';
-            else if ((c === '-' || c === '−') && plain === '') plain = '-';
+        const chars = Array.from(toAsciiDigits(text).replace(BIDI_MARKS, ''));
+        if (chars.every((c) => SPACE.test(c))) return null;
+        const around = (c: string) => SPACE.test(c) || this.affix.has(c);
+        let start = 0;
+        let negative = false;
+        for (; start < chars.length; start++) {
+            const c = chars[start];
+            if (c === '-' || c === '−') {
+                if (negative) return undefined;
+                negative = true;
+            } else if (c !== '+' && !around(c)) break;
         }
-        if (plain === '' && text.trim() === '') return null;
-        if (!/^-?\d+(\.\d+)?$/.test(plain)) return undefined;
+        let end = chars.length;
+        while (end > start && around(chars[end - 1])) end--;
+        let whole = '';
+        let fraction: string | null = null;
+        let afterDigit = false;
+        for (const c of chars.slice(start, end)) {
+            if (DIGIT.test(c)) {
+                if (fraction === null) whole += c;
+                else fraction += c;
+                afterDigit = true;
+            } else if (afterDigit && c === this.decimal && fraction === null) {
+                fraction = '';
+                afterDigit = false;
+            } else if (afterDigit && fraction === null && (c === this.group || SPACE.test(c))) {
+                afterDigit = false;
+            } else return undefined;
+        }
+        if (!afterDigit) return undefined;
+        const plain = `${negative ? '-' : ''}${whole}${fraction === null ? '' : `.${fraction}`}`;
         // Hundredths in decimal, so 33.3% is 0.333, not 33.3 / 100 (0.33299999999999996).
         return Number(this.percent ? `${plain}e-2` : plain);
     }
