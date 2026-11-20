@@ -7,7 +7,7 @@ import { ComponentProps, ReactNode, useId } from 'react';
  * as a meter, with `valueText` read out instead of the bare number.
  */
 export default function Meter({
-    value,
+    value: valueProp,
     max = 100,
     label,
     detail,
@@ -20,6 +20,8 @@ export default function Meter({
     ...rest
 }: MeterProps) {
     const labelId = useId();
+    // A value that isn't a number (0 of 0) is none, as in ProgressRing.
+    const value = Number.isNaN(valueProp) ? 0 : valueProp;
     const over = value > max;
     const ratio = max > 0 ? value / max : value > 0 ? 1 : 0;
     const pct = Math.min(100, Math.max(0, Math.round(ratio * 100)));
@@ -88,6 +90,7 @@ export default function Meter({
 
 /** Also takes the element's own props, e.g. `aria-label` when there's no visible label. */
 export interface MeterProps extends Omit<ComponentProps<'div'>, 'children'> {
+    /** NaN (e.g. 0 of 0) is none. */
     value: number;
     /** The limit (default 100). Values past it fill the bar and turn it red. */
     max?: number;

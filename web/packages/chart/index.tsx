@@ -1,6 +1,7 @@
 import { useLocale, useMessages } from '@zen/locale-provider';
 import { useSeen } from '@zen/utils/useSeen';
 import { cx } from '@zen/utils/cx';
+import { runs } from '@zen/utils/runs';
 
 import { type ChartPalette, paletteColor } from './palette';
 import { ChartTooltipCard, Key, type Kind } from './tooltip';
@@ -216,7 +217,7 @@ export default function Chart<T extends Row, X extends keyof T & string = keyof 
                         const v = value(r, s.dataKey);
                         return v === null ? null : ([cx0(i), cy(v)] as const);
                     });
-                    return segments(pts).map((seg, j) => {
+                    return runs(pts).map((seg, j) => {
                         const d = (s.curve === 'linear' ? linearPath : monotonePath)(seg);
                         return (
                             <g key={`${k}-${j}`}>
@@ -566,21 +567,6 @@ const compact = (locale: string) => {
 };
 
 type Point = readonly [number, number];
-
-/** Runs of consecutive points: a null (no value) breaks the line. */
-function segments(pts: (Point | null)[]): Point[][] {
-    const out: Point[][] = [];
-    let run: Point[] = [];
-    for (const p of pts) {
-        if (p) run.push(p);
-        else if (run.length) {
-            out.push(run);
-            run = [];
-        }
-    }
-    if (run.length) out.push(run);
-    return out;
-}
 
 function linearPath(pts: Point[]): string {
     return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join('');

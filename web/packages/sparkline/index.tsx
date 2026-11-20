@@ -1,5 +1,6 @@
 import { useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
+import { runs } from '@zen/utils/runs';
 import { useSeen } from '@zen/utils/useSeen';
 import { ComponentProps, useId, useRef } from 'react';
 
@@ -13,21 +14,30 @@ export default function Sparkline({ values, area = true, tone = 'default', class
     const gradient = useId();
     const svg = useRef<SVGSVGElement>(null);
     const seen = useSeen(svg);
-    if (values.length < 2) return null;
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    // A value that isn't a number is a gap in the line, as in Chart.
+    const numbers = values.filter(Number.isFinite);
+    if (numbers.length < 2) return null;
+    const min = Math.min(...numbers);
+    const max = Math.max(...numbers);
     const span = max - min || 1;
     // In a 100×40 box, inset so the 2px line isn't cut at the top and bottom.
-    const points = values.map((v, i) => [(i / (values.length - 1)) * 100, 38 - ((v - min) / span) * 36] as const);
-    const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join('');
+    const lines = runs(
+        values.map((v, i) =>
+            Number.isFinite(v) ? ([(i / (values.length - 1)) * 100, 38 - ((v - min) / span) * 36] as const) : null,
+        ),
+    );
+    const path = (run: (typeof lines)[number]) =>
+        run.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join('');
+    const line = lines.map(path).join('');
+    const fill = lines.map((run) => `${path(run)}L${run[run.length - 1][0]},40L${run[0][0]},40Z`).join('');
     const color =
         tone === 'default'
             ? 'var(--color-primary)'
             : tone === 'negative'
               ? 'var(--color-destructive)'
               : 'var(--color-muted-foreground)';
-    const first = values[0];
-    const last = values[values.length - 1];
+    const first = numbers[0];
+    const last = numbers[numbers.length - 1];
     return (
         <svg
             ref={(node) => {
@@ -54,7 +64,7 @@ export default function Sparkline({ values, area = true, tone = 'default', class
                             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
                         </linearGradient>
                     </defs>
-                    <path className="zen__chart-fade" d={`${line}L100,40L0,40Z`} fill={`url(#${gradient})`} />
+                    <path className="zen__chart-fade" d={fill} fill={`url(#${gradient})`} />
                 </>
             )}
             <path
@@ -72,6 +82,7 @@ export default function Sparkline({ values, area = true, tone = 'default', class
 }
 
 export interface SparklineProps extends Omit<ComponentProps<'svg'>, 'values'> {
+    /** A value that isn't a number (NaN, Infinity) is a gap in the line. */
     values: number[];
     /** A soft fill under the line. */
     area?: boolean;
