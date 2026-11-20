@@ -8,6 +8,22 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue>({ locale: 'en-US', messages: ENGLISH });
 
+const canonical = new Map<string, string>();
+
+/** `tag` as Intl reads it ("en_us" is "en-US"), or "en-US" when it isn't a locale. */
+function parseLocale(tag: string): string {
+    let locale = canonical.get(tag);
+    if (locale === undefined) {
+        try {
+            locale = Intl.getCanonicalLocales(tag.replaceAll('_', '-'))[0] ?? 'en-US';
+        } catch {
+            locale = 'en-US';
+        }
+        canonical.set(tag, locale);
+    }
+    return locale;
+}
+
 /**
  * The language for everything inside: `locale` formats dates, numbers and
  * money and picks month and weekday names and the week's first day (a
@@ -20,7 +36,7 @@ export default function LocaleProvider({ locale, messages, children }: LocalePro
     const outer = useContext(LocaleContext);
     const value = useMemo(
         () => ({
-            locale: locale ?? outer.locale,
+            locale: locale === undefined ? outer.locale : parseLocale(locale),
             messages: messages ? { ...outer.messages, ...messages } : outer.messages,
         }),
         [locale, messages, outer],
@@ -28,10 +44,10 @@ export default function LocaleProvider({ locale, messages, children }: LocalePro
     return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
-/** The locale from the nearest LocaleProvider ("en-US" without one), or `own` when given. */
+/** The locale from the nearest LocaleProvider ("en-US" without one), or `own` when given, as Intl reads it. */
 export function useLocale(own?: string): string {
     const { locale } = useContext(LocaleContext);
-    return own ?? locale;
+    return own === undefined ? locale : parseLocale(own);
 }
 
 /** The words components use, from the nearest LocaleProvider (English without one). */
@@ -40,7 +56,7 @@ export function useMessages(): Messages {
 }
 
 export interface LocaleProviderProps {
-    /** e.g. "en-IN", "fr-FR". Defaults to the enclosing provider's, or "en-US". */
+    /** e.g. "en-IN", "fr-FR" ("fr_FR" too). Defaults to the enclosing provider's, or "en-US"; one that isn't a locale is "en-US". */
     locale?: string;
     /** Any of the words to replace; the others are kept. */
     messages?: Partial<Messages>;
