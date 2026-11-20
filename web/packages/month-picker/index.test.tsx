@@ -8,6 +8,15 @@ describe('MonthPicker', () => {
         expect(screen.getByRole('button', { name: 'Start' })).toHaveTextContent('Sep 2026');
     });
 
+    it('shows a month written without its 0; one that isn’t a month is no month', () => {
+        const { rerender } = render(
+            <MonthPicker aria-label="Start" value="2026-9" onValueChange={() => {}} locale="en-US" />,
+        );
+        expect(screen.getByRole('button', { name: 'Start' })).toHaveTextContent('Sep 2026');
+        rerender(<MonthPicker aria-label="Start" value="2026-13" onValueChange={() => {}} locale="en-US" />);
+        expect(screen.getByRole('button', { name: 'Start' })).toHaveTextContent('Pick a month');
+    });
+
     it('picks a month from the grid, in the shown year', () => {
         const onChange = vi.fn();
         render(<MonthPicker aria-label="Start" value="2026-09" onValueChange={onChange} locale="en-US" />);

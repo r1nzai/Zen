@@ -15,6 +15,15 @@ describe('TimeField', () => {
         expect(screen.getByRole('group', { name: 'Ends' })).toHaveTextContent('15:05');
     });
 
+    it('takes a time written without the hour’s 0; one that isn’t a time is no time', () => {
+        render(<TimeField aria-label="Starts" value="9:30" locale="en-US" />);
+        expect(screen.getByRole('group', { name: 'Starts' })).toHaveTextContent(/^9:30\sAM$/);
+        render(<TimeField aria-label="Ends" value="9:30" locale="en-GB" />);
+        expect(screen.getByRole('group', { name: 'Ends' })).toHaveTextContent('09:30');
+        render(<TimeField aria-label="Never" value="25:99" locale="en-US" />);
+        expect(part('Hour')).not.toHaveAttribute('aria-valuenow');
+    });
+
     it('typing digits fills a part and moves on when it is full', () => {
         const onValueChange = vi.fn();
         render(<TimeField aria-label="Starts" locale="en-GB" onValueChange={onValueChange} />);

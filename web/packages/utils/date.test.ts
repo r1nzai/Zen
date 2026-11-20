@@ -10,6 +10,7 @@ import {
     formatDateRange,
     fromDayIndex,
     isDate,
+    parseDate,
     today,
     weekdayNames,
     weekStart,
@@ -22,6 +23,34 @@ describe('date helpers', () => {
         expect(isDate('2026-02-29')).toBe(false);
         expect(isDate('2026-13-01')).toBe(false);
         expect(isDate('30/09/2026')).toBe(false);
+    });
+
+    it('reads a date, padding a month or day written without its 0; anything else is no date', () => {
+        expect(parseDate('2026-09-03')).toBe('2026-09-03');
+        expect(parseDate('2026-9-3')).toBe('2026-09-03');
+        expect(parseDate('2028-2-29')).toBe('2028-02-29');
+        for (const notADate of [
+            '2026-02-31',
+            '2026-13-01',
+            '2026-00-10',
+            '2026-09-00',
+            '26-9-3',
+            '2026-09',
+            '2026-09-03T10:00',
+            '',
+            ' 2026-09-03',
+            null,
+            20260903,
+        ])
+            expect(parseDate(notADate)).toBeNull();
+    });
+
+    it('formats and counts with a date written without its 0s, and refuses one that isn’t a date', () => {
+        expect(formatDate('2026-9-3', 'en-US')).toBe('Sep 3, 2026');
+        expect(addDays('2026-9-30', 1)).toBe('2026-10-01');
+        expect(() => formatDate('2026-02-31', 'en-US')).toThrow(new RangeError('Not a date: "2026-02-31"'));
+        expect(() => addDays('2026-02-31', 1)).toThrow(RangeError);
+        expect(() => dayOfWeek('2026-13-01')).toThrow(RangeError);
     });
 
     it('adds days across months, years and leap days', () => {

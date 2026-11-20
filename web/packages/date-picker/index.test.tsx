@@ -24,6 +24,15 @@ describe('DatePicker', () => {
         expect(screen.getByRole('button', { name: 'Due' })).toHaveTextContent('Pick a date');
     });
 
+    it('shows a date written without its 0s; one that isn’t a date is no date', () => {
+        const { rerender } = render(
+            <DatePicker aria-label="Due" value="2026-9-3" onValueChange={() => {}} locale="en-US" />,
+        );
+        expect(screen.getByRole('button', { name: 'Due' })).toHaveTextContent('Sep 3, 2026');
+        rerender(<DatePicker aria-label="Due" value="2026-02-31" onValueChange={() => {}} locale="en-US" />);
+        expect(screen.getByRole('button', { name: 'Due' })).toHaveTextContent('Pick a date');
+    });
+
     it('opens on the chosen date, and picking a day closes it', () => {
         const onChange = vi.fn();
         render(<DatePicker aria-label="Due" value="2026-09-30" onValueChange={onChange} locale="en-US" />);

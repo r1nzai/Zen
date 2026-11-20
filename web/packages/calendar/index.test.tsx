@@ -18,6 +18,25 @@ describe('Calendar', () => {
         expect(screen.getAllByRole('columnheader')[7]).toHaveAttribute('abbr', 'Monday');
     });
 
+    it('takes a date written without its 0s; one that isn’t a date is no date', () => {
+        render(<Calendar value="2026-9-3" min="2026-9-2" onValueChange={() => {}} locale="en-US" />);
+        expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument();
+        expect(day('Thursday, September 3, 2026')).toHaveAttribute('aria-pressed', 'true');
+        expect(day('Tuesday, September 1, 2026')).toBeDisabled();
+        render(<Calendar value="2026-02-31" defaultMonth="2026-2" onValueChange={() => {}} locale="en-US" />);
+        expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
+        expect(screen.getByRole('grid', { name: 'February 2026' }).querySelector('[aria-pressed="true"]')).toBeNull();
+        render(
+            <Calendar
+                mode="range"
+                value={{ start: '2026-10-5', end: '2026-10-7' }}
+                onValueChange={() => {}}
+                locale="en-US"
+            />,
+        );
+        expect(day('Tuesday, October 6, 2026').closest('[role=gridcell]')).toHaveAttribute('aria-selected', 'true');
+    });
+
     it('lays out months before 1970 from the week start', () => {
         render(<Calendar defaultMonth="1965-01" locale="en-US" weekStartsOn={6} />);
         // 1 January 1965 was a Friday: the last day of the first Saturday-first week.

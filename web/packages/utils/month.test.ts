@@ -6,6 +6,7 @@ import {
     fromMonthIndex,
     isMonth,
     monthIndex,
+    parseMonth,
     monthNames,
     monthRange,
     monthsBetween,
@@ -17,6 +18,15 @@ describe('month', () => {
         expect(isMonth('2026-13')).toBe(false);
         expect(isMonth('2026-9')).toBe(false);
         expect(isMonth(202609)).toBe(false);
+    });
+
+    it('reads a month, padding one written without its 0; anything else is no month', () => {
+        expect(parseMonth('2026-09')).toBe('2026-09');
+        expect(parseMonth('2026-9')).toBe('2026-09');
+        for (const notAMonth of ['2026-13', '2026-0', '26-9', '2026-09-01', '', null, 202609])
+            expect(parseMonth(notAMonth)).toBeNull();
+        expect(formatMonth('2026-9', 'en-US')).toBe('Sep 2026');
+        expect(() => formatMonth('2026-13', 'en-US')).toThrow(new RangeError('Not a month: "2026-13"'));
     });
 
     it('does month arithmetic across years', () => {
