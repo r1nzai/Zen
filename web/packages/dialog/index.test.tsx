@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 
 import ConfirmDialog from '../confirm-dialog';
@@ -145,6 +145,45 @@ describe('ConfirmDialog', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
         expect(onConfirm).not.toHaveBeenCalled();
         expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('waits for a confirm that returns a promise: busy, then closed, or open again to retry if it rejects', async () => {
+        let settle: { resolve: () => void; reject: (e: Error) => void } = { resolve: () => {}, reject: () => {} };
+        const onConfirm = vi.fn(
+            () =>
+                new Promise<void>((resolve, reject) => {
+                    settle = { resolve, reject };
+                }),
+        );
+        const onOpenChange = vi.fn();
+        render(
+            <ConfirmDialog
+                open
+                onOpenChange={onOpenChange}
+                title="Delete goal?"
+                confirmLabel="Delete"
+                onConfirm={onConfirm}
+            />,
+        );
+        const confirm = screen.getByRole('button', { name: 'Delete' });
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+        fireEvent.click(confirm);
+        expect(confirm).toHaveAttribute('aria-busy', 'true');
+        expect(cancel).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        fireEvent(dialogEl(), new Event('cancel', { cancelable: true }));
+        expect(onOpenChange).not.toHaveBeenCalled();
+
+        await act(async () => settle.reject(new Error('offline')));
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(confirm).not.toHaveAttribute('aria-busy');
+        expect(cancel).toBeEnabled();
+        expect(confirm).toHaveFocus();
+
+        fireEvent.click(confirm);
+        await act(async () => settle.resolve());
+        expect(onConfirm).toHaveBeenCalledTimes(2);
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
     describe('parts', () => {
