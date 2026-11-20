@@ -32,89 +32,131 @@ describe('MoneyInput', () => {
         expect(screen.getByText('₹')).toBeInTheDocument();
     });
 
+    it('reports every keystroke, null while it isn’t an amount', () => {
+        const onValue = vi.fn();
+        const onCommit = vi.fn();
+        render(<Controlled onValue={onValue} onValueCommit={onCommit} />);
+        type('12');
+        expect(onValue).toHaveBeenLastCalledWith(1200);
+        type('12x');
+        expect(onValue).toHaveBeenLastCalledWith(null);
+        expect(onCommit).not.toHaveBeenCalled();
+    });
+
     it('commits shorthand on blur and tidies the text', () => {
         const onValue = vi.fn();
-        render(<Controlled onValue={onValue} />);
+        const onCommit = vi.fn();
+        render(<Controlled onValue={onValue} onValueCommit={onCommit} />);
         fireEvent.focus(input());
         type('1.5L');
-        expect(onValue).not.toHaveBeenCalled();
+        expect(onValue).toHaveBeenLastCalledWith(15000000);
+        expect(onCommit).not.toHaveBeenCalled();
         fireEvent.blur(input());
-        expect(onValue).toHaveBeenCalledWith(15000000);
+        expect(onCommit).toHaveBeenCalledExactlyOnceWith(15000000);
         expect(input()).toHaveValue('1,50,000');
     });
 
-    it('works out a sum on commit', () => {
+    it('works out a sum as it’s typed', () => {
         const onValue = vi.fn();
-        render(<Controlled onValue={onValue} />);
+        const onCommit = vi.fn();
+        render(<Controlled onValue={onValue} onValueCommit={onCommit} />);
         fireEvent.focus(input());
         type('1200 + 450.50 - 1k');
+        expect(onValue).toHaveBeenLastCalledWith(65050);
         fireEvent.blur(input());
-        expect(onValue).toHaveBeenCalledWith(65050);
+        expect(onCommit).toHaveBeenCalledWith(65050);
         expect(input()).toHaveValue('650.50');
     });
 
-    it('commits on Enter, and Escape reverts', () => {
+    it('commits on Enter; Escape goes back to the amount before the edit, and says so', () => {
         const onValue = vi.fn();
+        const onCommit = vi.fn();
         const onCancel = vi.fn();
-        render(<Controlled onValue={onValue} onCancel={onCancel} />);
+        render(<Controlled onValue={onValue} onValueCommit={onCommit} onCancel={onCancel} />);
         type('10k');
         fireEvent.keyDown(input(), { key: 'Enter' });
-        expect(onValue).toHaveBeenLastCalledWith(1000000);
+        expect(onCommit).toHaveBeenLastCalledWith(1000000);
         type('999');
+        expect(onValue).toHaveBeenLastCalledWith(99900);
         fireEvent.keyDown(input(), { key: 'Escape' });
         expect(input()).toHaveValue('10,000');
+        expect(onValue).toHaveBeenLastCalledWith(1000000);
+        expect(onCommit).toHaveBeenCalledTimes(1);
         expect(onCancel).toHaveBeenCalled();
     });
 
-    it('explains invalid input and keeps the value', () => {
+    it('explains text that isn’t an amount, and commits nothing', () => {
         const onValue = vi.fn();
-        render(<Controlled onValue={onValue} />);
+        const onCommit = vi.fn();
+        render(<Controlled onValue={onValue} onValueCommit={onCommit} />);
         type('five bananas');
         fireEvent.blur(input());
-        expect(onValue).not.toHaveBeenCalled();
+        expect(onValue).toHaveBeenLastCalledWith(null);
+        expect(onCommit).not.toHaveBeenCalled();
+        expect(input()).toHaveValue('five bananas');
         expect(screen.getByRole('alert')).toHaveTextContent('Not an amount. Try 32,740 or 1.5L.');
         expect(input()).toHaveAttribute('aria-invalid', 'true');
         expect(input()).toHaveAccessibleDescription(/Not an amount/);
     });
 
     it('refuses negatives and empty unless allowed', () => {
-        render(<Controlled />);
+        const onValue = vi.fn();
+        const onCommit = vi.fn();
+        render(<Controlled onValue={onValue} onValueCommit={onCommit} />);
         type('-50');
+        expect(onValue).toHaveBeenLastCalledWith(null);
         fireEvent.blur(input());
         expect(screen.getByRole('alert')).toHaveTextContent("Amount can't be negative.");
         type('');
         fireEvent.blur(input());
         expect(screen.getByRole('alert')).toHaveTextContent('Enter an amount.');
+        expect(onCommit).not.toHaveBeenCalled();
     });
 
     it('allows empty (null) and negatives when asked', () => {
-        const onValue = vi.fn();
-        render(<Controlled allowEmpty allowNegative onValue={onValue} />);
+        const onCommit = vi.fn();
+        render(<Controlled allowEmpty allowNegative onValueCommit={onCommit} />);
         type('');
         fireEvent.blur(input());
-        expect(onValue).toHaveBeenLastCalledWith(null);
+        expect(onCommit).toHaveBeenLastCalledWith(null);
         type('-50');
         fireEvent.blur(input());
-        expect(onValue).toHaveBeenLastCalledWith(-5000);
-    });
-
-    it('live mode reports every keystroke, null while invalid', () => {
-        const onValue = vi.fn();
-        render(<Controlled live onValue={onValue} />);
-        type('12');
-        expect(onValue).toHaveBeenLastCalledWith(1200);
-        type('12x');
-        expect(onValue).toHaveBeenLastCalledWith(null);
+        expect(onCommit).toHaveBeenLastCalledWith(-5000);
     });
 
     it('keeps the amount it shows when left untouched, in a comma-decimal locale', () => {
         const onValue = vi.fn();
-        render(<Controlled currency="EUR" locale="fr" value={150} onValue={onValue} />);
+        const onCommit = vi.fn();
+        render(<Controlled currency="EUR" locale="fr" value={150} onValue={onValue} onValueCommit={onCommit} />);
         expect(input()).toHaveValue('1,50');
         fireEvent.focus(input());
         fireEvent.blur(input());
-        expect(onValue).toHaveBeenLastCalledWith(150);
+        expect(onValue).not.toHaveBeenCalled();
+        expect(onCommit).not.toHaveBeenCalled();
         expect(input()).toHaveValue('1,50');
+    });
+
+    it('shows an amount set from outside, typed in or not', () => {
+        function Owner() {
+            const [value, setValue] = useState<number | null>(1200);
+            return (
+                <>
+                    <MoneyInput
+                        aria-label="Amount"
+                        currency="USD"
+                        locale="en-US"
+                        value={value}
+                        onValueChange={setValue}
+                    />
+                    <button onClick={() => setValue(99900)}>Set</button>
+                </>
+            );
+        }
+        render(<Owner />);
+        type('5');
+        fireEvent.blur(input());
+        fireEvent.click(screen.getByRole('button', { name: 'Set' }));
+        expect(input()).toHaveValue('999');
     });
 
     it('uses the locale: dollars in en-US', () => {
@@ -219,26 +261,29 @@ describe('MoneyInput convert', () => {
         expect(screen.getByRole('menuitem', { name: /^INR/, hidden: true })).toBeInTheDocument();
     });
 
-    it('converts on commit and keeps the original', async () => {
+    it('reports the converted amount as it’s typed, and shows it in the home currency on commit', async () => {
         const onValue = vi.fn();
+        const onCommit = vi.fn();
         const onForeign = vi.fn();
-        render(<Converting onValue={onValue} onForeign={onForeign} />);
+        render(<Converting onValue={onValue} onValueCommit={onCommit} onForeign={onForeign} />);
         await pick('USD');
         await screen.findByText(/1 USD =/);
         type('10');
         expect(screen.getByText(/≈ ₹800\.00/)).toBeInTheDocument();
-        fireEvent.blur(input());
         expect(onValue).toHaveBeenLastCalledWith(80000);
+        expect(onForeign).toHaveBeenLastCalledWith({ currency: 'USD', amount: 1000, rate: 80, date: '2026-09-29' });
+        fireEvent.blur(input());
+        expect(onCommit).toHaveBeenCalledExactlyOnceWith(80000);
         expect(onForeign).toHaveBeenLastCalledWith({ currency: 'USD', amount: 1000, rate: 80, date: '2026-09-29' });
         expect(input()).toHaveValue('800');
         expect(input()).toHaveAccessibleDescription(/Converted from \$10\.00 at 80\.0000/);
     });
 
-    it('live mode reports the converted amount, and only once the rate is here', async () => {
+    it('reports the converted amount only once the rate is here', async () => {
         const onValue = vi.fn();
         let resolve: (t: typeof TABLE) => void = () => {};
         const load = () => new Promise((r) => (resolve = r));
-        render(<Converting live onValue={onValue} load={load} />);
+        render(<Converting onValue={onValue} load={load} />);
         type('10');
         expect(onValue).toHaveBeenLastCalledWith(1000);
         await pick('USD');
@@ -250,12 +295,14 @@ describe('MoneyInput convert', () => {
 
     it("won't commit without a rate, and says why", async () => {
         const onValue = vi.fn();
-        render(<Converting onValue={onValue} load={() => null} />);
+        const onCommit = vi.fn();
+        render(<Converting onValue={onValue} onValueCommit={onCommit} load={() => null} />);
         await pick('USD');
         await screen.findByText(/Couldn’t get exchange rates/);
         type('10');
         fireEvent.blur(input());
-        expect(onValue).not.toHaveBeenCalled();
+        expect(onValue).toHaveBeenLastCalledWith(null);
+        expect(onCommit).not.toHaveBeenCalled();
         expect(screen.getByRole('alert')).toHaveTextContent("Couldn't get today's exchange rate.");
     });
 
@@ -266,12 +313,14 @@ describe('MoneyInput convert', () => {
         ['no rates', { base: 'EUR', date: '2026-09-29' }],
     ])('takes rates with %s as none, and says so', async (_, table) => {
         const onValue = vi.fn();
-        render(<Converting onValue={onValue} load={() => Promise.resolve(table)} />);
+        const onCommit = vi.fn();
+        render(<Converting onValue={onValue} onValueCommit={onCommit} load={() => Promise.resolve(table)} />);
         await pick('USD');
         await screen.findByText(/Couldn’t get exchange rates/);
         type('10');
         fireEvent.blur(input());
-        expect(onValue).not.toHaveBeenCalled();
+        expect(onValue).toHaveBeenLastCalledWith(null);
+        expect(onCommit).not.toHaveBeenCalled();
     });
 
     it('shows the rate’s day as the locale writes it', async () => {
@@ -280,12 +329,18 @@ describe('MoneyInput convert', () => {
         expect(await screen.findByText(/\(ECB, 3\. Sept\.\)/)).toBeInTheDocument();
     });
 
-    it('Escape goes back to the home currency', async () => {
-        render(<Converting value={5000} />);
+    it('Escape goes back to the home currency and the amount before the edit', async () => {
+        const onValue = vi.fn();
+        const onForeign = vi.fn();
+        render(<Converting value={5000} onValue={onValue} onForeign={onForeign} />);
         await pick('USD');
+        await screen.findByText(/1 USD =/);
         type('10');
+        expect(onValue).toHaveBeenLastCalledWith(80000);
         fireEvent.keyDown(input(), { key: 'Escape' });
         expect(input()).toHaveValue('50');
+        expect(onValue).toHaveBeenLastCalledWith(5000);
+        expect(onForeign).toHaveBeenLastCalledWith(null);
         expect(screen.getByRole('button', { name: /^Currency: INR/ })).toBeInTheDocument();
     });
 
@@ -320,6 +375,7 @@ describe('MoneyInput convert', () => {
 
     it('takes the input’s own props, and runs your handlers as well as its own', () => {
         const onChange = vi.fn();
+        const onCommit = vi.fn();
         const onBlur = vi.fn();
         render(
             <MoneyInput
@@ -330,6 +386,7 @@ describe('MoneyInput convert', () => {
                 value={null}
                 allowEmpty
                 onValueChange={onChange}
+                onValueCommit={onCommit}
                 onBlur={onBlur}
                 currency="INR"
                 locale="en-IN"
@@ -342,6 +399,7 @@ describe('MoneyInput convert', () => {
         fireEvent.change(input, { target: { value: '1200' } });
         fireEvent.blur(input);
         expect(onBlur).toHaveBeenCalledTimes(1);
-        expect(onChange).toHaveBeenCalledWith(120000); // its own blur still commits
+        expect(onChange).toHaveBeenCalledWith(120000);
+        expect(onCommit).toHaveBeenCalledWith(120000); // its own blur still commits
     });
 });
