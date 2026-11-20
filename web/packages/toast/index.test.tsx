@@ -248,6 +248,52 @@ describe('Toast', () => {
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
+    it('the id it gives updates the toast, starting its countdown afresh, and dismisses it', () => {
+        function Upload() {
+            const toast = useToast();
+            const [id, setId] = useState<number | null>(null);
+            return (
+                <>
+                    <button onClick={() => setId(toast('Uploading…', { timeout: 0 }))}>start</button>
+                    <button onClick={() => toast.update(id!, 'Uploaded', { tone: 'positive', timeout: 1000 })}>
+                        done
+                    </button>
+                    <button onClick={() => toast.dismiss(id!)}>stop</button>
+                </>
+            );
+        }
+        render(
+            <ToastProvider>
+                <Upload />
+            </ToastProvider>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'start' }));
+        act(() => {
+            vi.advanceTimersByTime(5000);
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'done' }));
+        expect(screen.getAllByRole('status')).toHaveLength(1);
+        expect(screen.getByRole('status')).toHaveTextContent('Uploaded');
+        act(() => {
+            vi.advanceTimersByTime(900);
+        });
+        expect(screen.getByRole('status')).toBeInTheDocument();
+        act(() => {
+            vi.advanceTimersByTime(100 + 300);
+        });
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'start' }));
+        fireEvent.click(screen.getByRole('button', { name: 'stop' }));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        // One already gone is left be.
+        fireEvent.click(screen.getByRole('button', { name: 'done' }));
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
     it('shows the newest three; older ones wait behind and come back as those go', () => {
         function Many() {
             const toast = useToast();
