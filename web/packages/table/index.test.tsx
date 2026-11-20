@@ -170,6 +170,18 @@ describe('useSort', () => {
         render(<Sorted />);
         fireEvent.click(screen.getByRole('button', { name: 'Amount' }));
         expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'ascending');
+        const onSort = vi.fn();
+        render(
+            <table>
+                <thead>
+                    <tr>
+                        <TableHead onSort={onSort}>Date</TableHead>
+                    </tr>
+                </thead>
+            </table>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Date' }));
+        expect(onSort).toHaveBeenCalledExactlyOnceWith();
         expect(screen.getByRole('columnheader').querySelector('svg')).toBeInTheDocument();
     });
 });

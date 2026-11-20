@@ -126,7 +126,7 @@ describe('ConfirmDialog', () => {
         const confirm = screen.getByRole('button', { name: 'Delete' });
         expect(confirm).toHaveClass('bg-destructive/90');
         fireEvent.click(confirm);
-        expect(onConfirm).toHaveBeenCalledTimes(1);
+        expect(onConfirm).toHaveBeenCalledExactlyOnceWith();
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 

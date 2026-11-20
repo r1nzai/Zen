@@ -21,7 +21,7 @@ describe('FilterBar', () => {
         expect(screen.getByRole('group', { name: 'Active filters' })).toHaveTextContent('Amount: $50–$500');
         expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Remove amount filter' }));
-        expect(onRemove).toHaveBeenCalledOnce();
+        expect(onRemove).toHaveBeenCalledExactlyOnceWith();
 
         rerender(
             <FilterBar onClear={onClear}>
@@ -30,7 +30,7 @@ describe('FilterBar', () => {
             </FilterBar>,
         );
         fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
-        expect(onClear).toHaveBeenCalledOnce();
+        expect(onClear).toHaveBeenCalledExactlyOnceWith();
     });
 
     it('a removed chip fades out where it was, out of reach, then goes', () => {

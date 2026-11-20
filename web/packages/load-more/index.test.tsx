@@ -22,7 +22,8 @@ describe('LoadMore', () => {
         const onLoadMore = vi.fn();
         render(<LoadMore hasMore onLoadMore={onLoadMore} />);
         fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-        expect(onLoadMore).toHaveBeenCalledTimes(1);
+        // Called with nothing: not the click event.
+        expect(onLoadMore).toHaveBeenCalledExactlyOnceWith();
         act(() => seen(true));
         expect(onLoadMore).toHaveBeenCalledTimes(2);
     });
