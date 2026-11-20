@@ -139,6 +139,8 @@ export const ENGLISH = {
     keypad: 'Keypad',
     loadMore: 'Load more',
     loadingMore: 'Loading more…',
+    loadMoreFailed: 'Couldn’t load more.',
+    tryAgain: 'Try again',
     progress: 'Progress',
     onThisPage: 'On this page',
     switchToDark: 'Switch to dark theme',

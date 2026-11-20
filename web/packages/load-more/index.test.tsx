@@ -9,11 +9,17 @@ describe('LoadMore', () => {
         vi.stubGlobal(
             'IntersectionObserver',
             class {
+                watching = false;
                 constructor(cb: IntersectionObserverCallback) {
-                    seen = (visible) => cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as never);
+                    seen = (visible) =>
+                        this.watching && cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as never);
                 }
-                observe() {}
-                disconnect() {}
+                observe() {
+                    this.watching = true;
+                }
+                disconnect() {
+                    this.watching = false;
+                }
             },
         );
     });

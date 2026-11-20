@@ -1,5 +1,6 @@
 import preview from '../../.storybook/preview';
 import DefaultExample from './examples/Default';
+import FailingExample from './examples/Failing';
 import LoadMore from './index';
 
 const meta = preview.meta({
@@ -8,3 +9,4 @@ const meta = preview.meta({
 });
 
 export const Default = meta.story({ render: () => <DefaultExample /> });
+export const Failing = meta.story({ render: () => <FailingExample /> });
