@@ -11,6 +11,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
 } from 'react';
@@ -26,8 +27,23 @@ export interface ToastOptions {
     tone?: ToastTone;
     /** e.g. { label: "Undo", onClick } */
     action?: { label: string; onClick: () => void };
-    /** Milliseconds before it goes away; 0 keeps it until dismissed. */
+    /**
+     * Milliseconds before it goes away: 5000, or 10 000 with an action, to give time to take it.
+     * 0 keeps it until dismissed.
+     */
     timeout?: number;
+}
+
+/** `toast(title, options)` shows a toast and returns its id, which updates or dismisses it. */
+export interface Toaster {
+    (title: string, options?: ToastOptions): number;
+    /**
+     * Says something else on the toast: what's given replaces all it said, and its countdown
+     * starts afresh ("Uploading…", then "Uploaded"). Nothing once it's gone.
+     */
+    update(id: number, title: string, options?: ToastOptions): void;
+    /** Takes the toast away, as its close button does. Nothing once it's gone. */
+    dismiss(id: number): void;
 }
 
 interface ToastItem extends ToastOptions {
@@ -35,7 +51,26 @@ interface ToastItem extends ToastOptions {
     title: string;
     tone: ToastTone;
     timeout: number;
+    /** Counts its updates: each one starts the countdown afresh. */
+    round: number;
     leaving?: 'fade' | 'swipe';
+}
+
+function toasterOf(
+    show: (title: string, options?: ToastOptions) => number,
+    update: Toaster['update'],
+    dismiss: Toaster['dismiss'],
+): Toaster {
+    return Object.assign((title: string, options?: ToastOptions) => show(title, options), { update, dismiss });
+}
+
+function toastItem(
+    id: number,
+    round: number,
+    title: string,
+    { description, tone = 'default', action, timeout }: ToastOptions,
+) {
+    return { id, round, title, description, tone, action, timeout: timeout ?? (action ? 10_000 : DEFAULT_TIMEOUT) };
 }
 
 const DEFAULT_TIMEOUT = 5000;
@@ -51,7 +86,10 @@ const GAP = 10;
 const SWIPE_DISTANCE = 60;
 const SWIPE_SPEED = 0.45;
 
-const ToastContext = createContext<((title: string, options?: ToastOptions) => number) | null>(null);
+const ToastContext = createContext<Toaster | null>(null);
+
+// Ids are the page's, not a provider's, so one never names another provider's toast.
+let nextId = 0;
 
 /** Registers an element the toasts should render in; returns the unregister function. */
 const ToastHostContext = createContext<((el: HTMLElement) => () => void) | null>(null);
@@ -78,11 +116,10 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
     useGraphicsMode();
     const bars = useBottomBars();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
-    const nextId = useRef(0);
     // Per toast, kept here so they survive moving between hosts (which remounts them):
     // its countdown, and whether it has already made its entrance.
-    const clocks = useRef(new Map<number, Clock>());
-    const entered = useRef(new Set<number>());
+    const [clocks] = useState(() => new Map<number, Clock>());
+    const [entered] = useState(() => new Set<number>());
 
     /*
      * Toasts sit in the browser's top layer (a manual popover), so they show above
@@ -139,24 +176,24 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
                 return rest;
             });
             setHeights(({ [id]: _gone, ...hs }) => hs); // oxlint-disable-line @typescript-eslint/no-unused-vars
-            clocks.current.delete(id);
-            entered.current.delete(id);
+            clocks.delete(id);
+            entered.delete(id);
         }, EXIT_MS);
-    }, []);
+    }, [clocks, entered]);
 
-    const add = useCallback((title: string, { description, tone = 'default', action, timeout }: ToastOptions = {}) => {
-        const id = nextId.current++;
-        const item: ToastItem = {
-            id,
-            title,
-            description,
-            tone,
-            action,
-            timeout: timeout ?? (action ? 10_000 : DEFAULT_TIMEOUT),
-        };
-        setToasts((ts) => [...ts, item]);
+    const add = useCallback((title: string, options: ToastOptions = {}) => {
+        const id = nextId++;
+        setToasts((ts) => [...ts, toastItem(id, 0, title, options)]);
         return id;
     }, []);
+    const update = useCallback(
+        (id: number, title: string, options: ToastOptions = {}) =>
+            setToasts((ts) =>
+                ts.map((t) => (t.id === id && !t.leaving ? toastItem(id, t.round + 1, title, options) : t)),
+            ),
+        [],
+    );
+    const toaster = useMemo(() => toasterOf(add, update, dismiss), [add, update, dismiss]);
 
     /*
      * The deck, newest in front. A toast's place counts the staying toasts newer than
@@ -189,7 +226,7 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
     };
 
     return (
-        <ToastContext.Provider value={add}>
+        <ToastContext.Provider value={toaster}>
             <ToastHostContext.Provider value={registerHost}>{children}</ToastHostContext.Provider>
             {host &&
                 createPortal(
@@ -230,8 +267,8 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
                                 paused={expanded}
                                 onDismiss={dismiss}
                                 onHeight={setHeight}
-                                clocks={clocks.current}
-                                entered={entered.current}
+                                clocks={clocks}
+                                entered={entered}
                             />
                         ))}
                     </section>,
@@ -265,11 +302,11 @@ function showInTopLayer(el: HTMLElement | null) {
     }
 }
 
-/** Returns `toast(title, options)`, which shows a toast and returns its id. */
-export function useToast() {
-    const add = useContext(ToastContext);
-    if (!add) throw new Error('useToast() needs a <ToastProvider> above it');
-    return add;
+/** Returns `toast(title, options)`, which shows a toast and returns its id; `toast.update` and `toast.dismiss` take the id. */
+export function useToast(): Toaster {
+    const toaster = useContext(ToastContext);
+    if (!toaster) throw new Error('useToast() needs a <ToastProvider> above it');
+    return toaster;
 }
 
 const TONE = {
@@ -296,10 +333,11 @@ const TONE = {
     },
 } as const;
 
-/** A toast's countdown: time already used up, and when the current stretch began (null while paused). */
+/** A toast's countdown: time already used up, and when the current stretch began (null while paused), in its `round`. */
 interface Clock {
     spent: number;
     since: number | null;
+    round: number;
 }
 
 /** Where a toast sits in the deck. */
@@ -357,12 +395,17 @@ function Toast({
         let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setAnnounced(true))));
         return () => cancelAnimationFrame(frame);
     }, [firstShow]);
-    if (!clocks.has(toast.id)) clocks.set(toast.id, { spent: 0, since: null });
+    if (!clocks.has(toast.id)) clocks.set(toast.id, { spent: 0, since: null, round: toast.round });
     const clock = clocks.get(toast.id)!;
     // Time used when this copy mounted, including a stretch still running (a move renders
     // the new copy before the old one's countdown stops). Fixed from then on: the timer
-    // bar's animation runs from it, and a changed delay would make the bar jump.
-    const [usedAtMount] = useState(() => clock.spent + (clock.since === null ? 0 : Date.now() - clock.since));
+    // bar's animation runs from it, and a changed delay would make the bar jump. An update
+    // starts it afresh.
+    const [mount] = useState(() => ({
+        round: toast.round,
+        used: clock.round === toast.round ? clock.spent + (clock.since === null ? 0 : Date.now() - clock.since) : 0,
+    }));
+    const usedAtMount = mount.round === toast.round ? mount.used : 0;
 
     // Its natural height (the body's; the card itself may be squeezed to the front one's).
     useEffect(() => {
@@ -379,6 +422,10 @@ function Toast({
     // the clock, so moving between hosts doesn't restart it.
     useEffect(() => {
         if (!toast.timeout || paused || toast.leaving) return;
+        if (clock.round !== toast.round) {
+            clock.round = toast.round;
+            clock.spent = 0;
+        }
         clock.since = Date.now();
         const timer = setTimeout(() => onDismiss(toast.id), Math.max(0, toast.timeout - clock.spent));
         return () => {
@@ -386,7 +433,7 @@ function Toast({
             if (clock.since !== null) clock.spent += Date.now() - clock.since;
             clock.since = null;
         };
-    }, [paused, toast.id, toast.timeout, toast.leaving, onDismiss, clock]);
+    }, [paused, toast.id, toast.timeout, toast.round, toast.leaving, onDismiss, clock]);
 
     /*
      * Swipe right to throw it away. The drag moves the card through a CSS variable,
@@ -490,6 +537,7 @@ function Toast({
                 {/* Time left before it goes away; waits while the deck is open, like the toast itself. */}
                 {toast.timeout > 0 && (
                     <span
+                        key={toast.round}
                         aria-hidden
                         className={cx(
                             'zen__toast-timer absolute start-0 bottom-0 h-0.5 w-full origin-left opacity-60 rtl:origin-right transition-opacity group-data-behind:opacity-0',

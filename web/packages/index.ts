@@ -244,6 +244,7 @@ export {
     default as ToastProvider,
     type ToastOptions,
     type ToastProviderProps,
+    type Toaster,
     type ToastTone,
     useToast,
     useToastHost,
