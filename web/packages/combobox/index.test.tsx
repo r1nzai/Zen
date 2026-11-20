@@ -134,6 +134,26 @@ describe('Combobox', () => {
         expect(shown('ışık')).toEqual(['Işık']);
     });
 
+    it('reads strings as themselves, without itemKey or itemText', () => {
+        render(
+            <Combobox items={['Lisbon', 'London']} defaultValue="London">
+                <ComboboxTrigger />
+                <ComboboxPopup>
+                    <ComboboxSearch />
+                    <ComboboxList />
+                </ComboboxPopup>
+            </Combobox>,
+        );
+        expect(field()).toHaveTextContent('London');
+        fireEvent.keyDown(field(), { key: 'Enter' });
+        fireEvent.change(search(), { target: { value: 'lis' } });
+        expect(screen.getAllByRole('option', { hidden: true }).map((o) => o.textContent)).toEqual(['Lisbon']);
+        // Any other shape says how to read it.
+        const children = null;
+        // @ts-expect-error itemKey and itemText are required
+        void (<Combobox items={ACCOUNTS}>{children}</Combobox>);
+    });
+
     it('renders your own item content, with any item shape', () => {
         render(<Single />);
         expect(option(/Checking \(chk\)/)).toBeInTheDocument();
