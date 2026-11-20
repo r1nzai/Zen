@@ -78,4 +78,55 @@ class NumberFieldTest {
         field.performKeyInput { pressKey(Key.PageUp) }
         assertEquals(5.7, runOnIdle { value })
     }
+
+    @Test
+    fun textThatIsNotANumberGivesNone() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var locale by mutableStateOf("en-US")
+        var value by mutableStateOf<Double?>(7.0)
+        val changes = mutableListOf<Double?>()
+        var committed: Double? = null
+        setContent {
+            ZenTheme {
+                NumberField(value, { n, _ -> changes += n; value = n }, onValueCommit = { n, _ -> committed = n }, locale = locale, label = "n")
+            }
+        }
+        val field = onNode(hasSetTextAction())
+        for ((tag, typed) in listOf("de-DE" to "1,234.5", "en-US" to "5-3", "en-US" to "1e3", "en-US" to "1a2", "en-US" to "12.3.4")) {
+            runOnIdle { locale = tag; value = 7.0; changes.clear(); committed = null }
+            mainClock.advanceTimeByFrame()
+            field.requestFocus()
+            field.performTextReplacement(typed)
+            field.performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            assertEquals(emptyList(), changes, "$tag $typed")
+            assertEquals(7.0, committed, "$tag $typed")
+        }
+    }
+
+    @Test
+    fun readsTextAsTheFieldWritesIt() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var locale by mutableStateOf("en-US")
+        var format by mutableStateOf(NumberOptions())
+        var value by mutableStateOf<Double?>(null)
+        setContent { ZenTheme { NumberField(value, { n, _ -> value = n }, format = format, locale = locale, label = "n") } }
+        val field = onNode(hasSetTextAction())
+        val cases = listOf(
+            Triple("en-US", NumberOptions(NumberStyle.Currency, currency = "USD"), "-$1,234.50") to -1234.5,
+            Triple("en-US", NumberOptions(NumberStyle.Unit, unit = "kilometer"), "12 km") to 12.0,
+            Triple("fr-FR", NumberOptions(), "1 234,5") to 1234.5,
+            Triple("en-IN", NumberOptions(), "1,52,000") to 152000.0,
+            Triple("ar-EG", NumberOptions(), "١٬٢٣٤٫٥") to 1234.5,
+        )
+        for ((case, expected) in cases) {
+            val (tag, options, typed) = case
+            runOnIdle { locale = tag; format = options; value = null }
+            mainClock.advanceTimeByFrame()
+            field.requestFocus()
+            field.performTextReplacement(typed)
+            waitForIdle()
+            assertEquals(expected, value, "$tag $typed")
+        }
+    }
 }
