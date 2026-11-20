@@ -24,6 +24,5 @@
             "@rinzai/zen": ["./packages/index.ts"]
         }
     },
-    "include": ["packages", ".storybook", "e2e"],
-    "references": [{ "path": "./tsconfig.node.json" }]
+    "include": ["packages", ".storybook", "e2e"]
 }

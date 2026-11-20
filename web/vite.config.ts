@@ -129,7 +129,7 @@ export default defineConfig({
             },
         },
         // .storybook: Oxlint's type checker doesn't find the tsconfig for files in a dot-folder and
-        // reports false errors there; tsc type-checks it (root tsconfig.json includes it).
+        // reports false errors there; `pnpm typecheck` covers it (root tsconfig.json includes it).
         ignorePatterns: ['node_modules/**/*', 'dist/*', '.storybook/**'],
         rules: {
             'constructor-super': 'error',

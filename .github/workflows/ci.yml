@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
     tokens:
-        name: 'Shared: generated sources match tokens/, docs tests'
+        name: 'Shared: generated sources match tokens/, docs types and tests'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -22,6 +22,7 @@ jobs:
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm generate:check
+            - run: pnpm --filter zen-docs typecheck
             - run: pnpm --filter zen-docs test
 
     check:
@@ -39,6 +40,7 @@ jobs:
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
             - run: pnpm exec vp check
+            - run: pnpm typecheck
             - run: pnpm exec vp test run
             - run: pnpm exec vp build
 

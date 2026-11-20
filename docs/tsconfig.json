@@ -2,7 +2,7 @@
     "include": ["app", ".react-router/types/**/*", "*.ts", "../web/packages/vite-env.d.ts"],
     "compilerOptions": {
         "target": "ES2022",
-        "lib": ["DOM", "DOM.Iterable", "ES2022"],
+        "lib": ["DOM", "DOM.Iterable", "ESNext"],
         "types": ["vite/client", "node"],
         "module": "ESNext",
         "moduleResolution": "bundler",

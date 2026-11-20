@@ -68,6 +68,7 @@
         "test:visual": "playwright test e2e/visual.spec.ts",
         "build": "vp build",
         "check": "vp check",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
         "lint": "vp lint",
         "lint:fix": "vp lint --fix",
         "format": "vp fmt",
