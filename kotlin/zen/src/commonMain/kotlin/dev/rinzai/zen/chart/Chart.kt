@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rinzai.zen.runs
 import dev.rinzai.zen.Ease
 import dev.rinzai.zen.followed
 import dev.rinzai.zen.LocalMessages
@@ -362,7 +363,7 @@ fun <T, X> Chart(
                         for (s in series) {
                             if (s.kind == ChartKind.Bar) continue
                             val pts = rows.mapIndexed { i, r -> s.at(r)?.let { Offset(cx0(i) * d, cy(it) * d) } }
-                            for (seg in segments(pts)) {
+                            for (seg in runs(pts)) {
                                 val line = if (s.curve == ChartCurve.Linear) linearPath(seg) else monotonePath(seg)
                                 if (s.kind == ChartKind.Area) {
                                     val fill = Path().apply {
@@ -545,21 +546,6 @@ private fun roundPrecision(v: Double): Double {
     val digits = 12 - 1 - floor(kotlin.math.log10(abs(v))).toInt()
     val k = 10.0.pow(digits)
     return kotlin.math.round(v * k) / k
-}
-
-/** Runs of consecutive points: a null (no value) breaks the line. */
-private fun segments(pts: List<Offset?>): List<List<Offset>> {
-    val out = mutableListOf<List<Offset>>()
-    var run = mutableListOf<Offset>()
-    for (p in pts) {
-        if (p != null) run += p
-        else if (run.isNotEmpty()) {
-            out += run
-            run = mutableListOf()
-        }
-    }
-    if (run.isNotEmpty()) out += run
-    return out
 }
 
 private fun linearPath(pts: List<Offset>) = Path().apply {

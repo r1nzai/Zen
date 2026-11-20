@@ -43,6 +43,7 @@ enum class MeterTone { Auto, Default, Warning, Negative }
  * A measure against a limit, e.g. spend against a budget: a bar with a label, a figure (`detail`,
  * top right) and a note (`hint`, below). Over the limit it turns red; near it, warm. `valueText`
  * is read out instead of the bare number. `marks` are milestones along the bar, in value's units.
+ * NaN (e.g. 0 of 0) is none.
  */
 @Composable
 fun Meter(
@@ -58,6 +59,8 @@ fun Meter(
     marks: List<Double> = emptyList(),
 ) {
     val t = Zen.tokens
+    // A value that isn't a number (0 of 0) is none, as in ProgressRing.
+    val value = if (value.isNaN()) 0.0 else value
     val ratio = if (max > 0) value / max else if (value > 0) 1.0 else 0.0
     val pct = (ratio * 100).roundToInt().coerceIn(0, 100)
     val resolved = when {

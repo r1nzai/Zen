@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.runs
 import dev.rinzai.zen.Ease
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.Zen
@@ -41,7 +42,9 @@ private val Draw = CubicBezierEasing(0.3f, 0.7f, 0.2f, 1f)
  */
 @Composable
 fun Sparkline(values: List<Double>, modifier: Modifier = Modifier, area: Boolean = true, tone: SparklineTone = SparklineTone.Default) {
-    if (values.size < 2) return
+    // A value that isn't a number is a gap in the line, as in Chart.
+    val numbers = values.filter { it.isFinite() }
+    if (numbers.size < 2) return
     val t = Zen.tokens
     val m = LocalMessages.current
     val color = when (tone) {
@@ -61,34 +64,41 @@ fun Sparkline(values: List<Double>, modifier: Modifier = Modifier, area: Boolean
             draw.animateTo(1f, drawSpec)
         }
     }
-    val min = values.min()
-    val span = (values.max() - min).takeIf { it != 0.0 } ?: 1.0
+    val min = numbers.min()
+    val span = (numbers.max() - min).takeIf { it != 0.0 } ?: 1.0
     Canvas(
         modifier
             .size(96.dp, 32.dp)
             .seen(seen)
             .semantics {
                 role = Role.Image
-                contentDescription = m.fromTo(values.first().toPlain(), values.last().toPlain())
+                contentDescription = m.fromTo(numbers.first().toPlain(), numbers.last().toPlain())
             },
     ) {
         // A 100×40 box stretched to fit, inset so the 2px line isn't cut at the top and bottom.
         val sx = size.width / 100f
         val sy = size.height / 40f
-        val points = values.mapIndexed { i, v -> Offset(i * 100f / (values.size - 1) * sx, (38 - ((v - min) / span * 36)).toFloat() * sy) }
-        val line = Path().apply {
-            moveTo(points[0].x, points[0].y)
-            for (p in points.drop(1)) lineTo(p.x, p.y)
+        val lines = runs(
+            values.mapIndexed { i, v ->
+                if (v.isFinite()) Offset(i * 100f / (values.size - 1) * sx, (38 - ((v - min) / span * 36)).toFloat() * sy) else null
+            },
+        )
+        fun Path.trace(run: List<Offset>) {
+            moveTo(run[0].x, run[0].y)
+            for (p in run.drop(1)) lineTo(p.x, p.y)
         }
+        val line = Path().apply { lines.forEach { trace(it) } }
         if (area) {
             val fill = Path().apply {
-                addPath(line)
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
+                for (run in lines) {
+                    trace(run)
+                    lineTo(run.last().x, size.height)
+                    lineTo(run[0].x, size.height)
+                    close()
+                }
             }
             // The gradient spans the fill's own box, from its highest point down.
-            val top = points.minOf { it.y }
+            val top = lines.minOf { run -> run.minOf { it.y } }
             drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = 0.25f), color.copy(alpha = 0f)), top, size.height), alpha = fade.value)
         }
         // Revealed from the left, as if drawn: its points only go rightwards.
