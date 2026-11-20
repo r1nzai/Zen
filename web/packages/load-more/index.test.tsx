@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 
 import LoadMore from './index';
 
@@ -36,6 +37,33 @@ describe('LoadMore', () => {
         expect(button).toHaveAttribute('aria-busy', 'true');
         act(() => seen(true));
         expect(onLoadMore).not.toHaveBeenCalled();
+    });
+
+    it('after a load fails, says so and waits to be pressed, rather than asking again and again', async () => {
+        let calls = 0;
+        function Failing() {
+            const [loading, setLoading] = useState(false);
+            const [failed, setFailed] = useState(false);
+            const more = () => {
+                calls++;
+                setLoading(true);
+                setFailed(false);
+                // The request fails at once.
+                queueMicrotask(() => {
+                    setLoading(false);
+                    setFailed(true);
+                });
+            };
+            return <LoadMore hasMore loading={loading} failed={failed} onLoadMore={more} />;
+        }
+        render(<Failing />);
+        await act(async () => seen(true));
+        // Still in view once the load has failed.
+        await act(async () => seen(true));
+        expect(calls).toBe(1);
+        expect(screen.getByRole('status')).toHaveTextContent('Couldn’t load more.');
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(calls).toBe(2);
     });
 
     it('is gone when there is no more', () => {
