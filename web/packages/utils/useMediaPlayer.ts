@@ -16,11 +16,14 @@ export interface MediaState {
     volume: number;
     muted: boolean;
     playbackRate: number;
+    /** Why the source can't play, if it can't. */
     error: MediaError | null;
+    /** The browser wouldn't start playing without a tap first (autoplay): play again from a press. Until it plays. */
+    blocked: boolean;
 }
 
 export interface MediaPlayer extends MediaState {
-    /** Rejects when the browser won't play yet (autoplay before any tap) or can't play the source. */
+    /** Settles once playing starts or doesn't; never rejects: see `blocked` and `error` for why it didn't. */
     play: () => Promise<void>;
     pause: () => void;
     toggle: () => Promise<void>;
@@ -47,7 +50,10 @@ const EVENTS = [
     'error',
 ] as const;
 
-const INITIAL: MediaState = {
+/** What the element says; `blocked` is the player's own. */
+type ElementState = Omit<MediaState, 'blocked'>;
+
+const INITIAL: ElementState = {
     playing: false,
     waiting: false,
     ended: false,
@@ -60,7 +66,7 @@ const INITIAL: MediaState = {
     error: null,
 };
 
-function read(el: HTMLMediaElement): MediaState {
+function read(el: HTMLMediaElement): ElementState {
     const time = el.currentTime;
     let buffered = 0;
     for (let i = 0; i < el.buffered.length; i++) {
@@ -80,8 +86,8 @@ function read(el: HTMLMediaElement): MediaState {
     };
 }
 
-const same = (a: MediaState, b: MediaState) =>
-    (Object.keys(a) as (keyof MediaState)[]).every((key) => Object.is(a[key], b[key]));
+const same = (a: ElementState, b: ElementState) =>
+    (Object.keys(a) as (keyof ElementState)[]).every((key) => Object.is(a[key], b[key]));
 
 /**
  * Plays audio or video through your own <audio> or <video> element, and keeps
@@ -92,12 +98,16 @@ const same = (a: MediaState, b: MediaState) =>
  */
 export function useMediaPlayer(): [ref: RefCallback<HTMLMediaElement>, player: MediaPlayer] {
     const [state, setState] = useState(INITIAL);
+    const [blocked, setBlocked] = useState(false);
     const element = useRef<HTMLMediaElement | null>(null);
 
     const ref = useCallback<RefCallback<HTMLMediaElement>>((el) => {
         if (!el) return;
         element.current = el;
-        const update = () => setState((prev) => (same(prev, read(el)) ? prev : read(el)));
+        const update = () => {
+            setState((prev) => (same(prev, read(el)) ? prev : read(el)));
+            if (!el.paused) setBlocked(false);
+        };
         update();
         for (const type of EVENTS) el.addEventListener(type, update);
         return () => {
@@ -108,11 +118,15 @@ export function useMediaPlayer(): [ref: RefCallback<HTMLMediaElement>, player: M
 
     const controls = useMemo(() => {
         const play = async () => {
+            const el = element.current;
+            if (!el) return;
             try {
-                await element.current?.play();
+                await el.play();
+                setBlocked(false);
             } catch (error) {
-                // A pause() before playback starts interrupts play(): that's the pause working.
-                if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+                // The browser wants a tap first. Otherwise a pause() interrupted it (AbortError), which is the
+                // pause working, or the source can't play (NotSupportedError), which the element's error says.
+                setBlocked(error instanceof DOMException && error.name === 'NotAllowedError');
             }
         };
         const pause = () => element.current?.pause();
@@ -135,5 +149,5 @@ export function useMediaPlayer(): [ref: RefCallback<HTMLMediaElement>, player: M
         };
     }, []);
 
-    return [ref, { ...state, ...controls }];
+    return [ref, { ...state, blocked, ...controls }];
 }

@@ -73,13 +73,7 @@ export function useMediaSession(player: MediaSessionPlayer, options: MediaSessio
         const offset = () => latest.current.options.seekOffset ?? 10;
         const now = () => latest.current.player;
         const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
-            [
-                'play',
-                () =>
-                    void now()
-                        .play()
-                        .catch(() => {}),
-            ],
+            ['play', () => void now().play()],
             ['pause', () => now().pause()],
             ['seekto', (d) => d.seekTime != null && now().seek(d.seekTime)],
             ['seekbackward', (d) => now().seek(now().currentTime - (d.seekOffset ?? offset()))],

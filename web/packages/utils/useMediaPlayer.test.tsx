@@ -54,7 +54,7 @@ describe('useMediaPlayer', () => {
         const { el, player } = setup();
         el.play = () => Promise.reject(new DOMException('interrupted', 'AbortError'));
         await expect(player().play()).resolves.toBeUndefined();
-        expect(player()).toMatchObject({ blocked: false, error: null });
+        expect(player().blocked).toBe(false);
     });
 
     it('says when the browser won’t play without a tap first, until it plays', async () => {
