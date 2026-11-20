@@ -51,6 +51,7 @@ import dev.rinzai.zen.ClockSegment
 import dev.rinzai.zen.FieldSize
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.NumberOptions
+import dev.rinzai.zen.toAsciiDigits
 import dev.rinzai.zen.ProvideText
 import dev.rinzai.zen.Text
 import dev.rinzai.zen.TextStyles
@@ -251,8 +252,6 @@ private class Clock(val locale: String) {
     val order = pattern.parts
     private val h12 = pattern.h12
     private val periods = pattern.periods
-    private val digits: Map<String, String> = formatNumber(9876543210.0, locale, NumberOptions(useGrouping = false))
-        .characters().mapIndexed { i, d -> d to (9 - i).toString() }.toMap()
 
     fun min(segment: ClockSegment) = if (segment == ClockSegment.Hour && h12) 1 else 0
     fun max(segment: ClockSegment) = if (segment == ClockSegment.Minute) 59 else if (h12) 12 else 23
@@ -289,7 +288,7 @@ private class Clock(val locale: String) {
         return parts.with(segment, lo + next.mod(size))
     }
 
-    fun digit(key: String): String? = if (key.length == 1 && key[0] in '0'..'9') key else digits[key]
+    fun digit(key: String): String? = toAsciiDigits(key).takeIf { it.length == 1 && it[0] in '0'..'9' }
 
     /** The part's number from the digits typed into it, and whether it's full (so focus moves on). */
     fun type(segment: ClockSegment, typed: String): Pair<Int, Boolean> {

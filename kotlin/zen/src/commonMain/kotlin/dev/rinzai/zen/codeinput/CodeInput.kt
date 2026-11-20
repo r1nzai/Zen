@@ -45,6 +45,7 @@ import dev.rinzai.zen.fieldControl
 import dev.rinzai.zen.fieldInvalid
 import dev.rinzai.zen.monospace
 import dev.rinzai.zen.reducedMotion
+import dev.rinzai.zen.toAsciiDigits
 import kotlinx.coroutines.delay
 
 /**
@@ -81,7 +82,7 @@ fun CodeInput(
     BasicTextField(
         field,
         { next ->
-            val code = next.text.filter(allowed).take(length)
+            val code = toAsciiDigits(next.text).filter(allowed).take(length)
             field = TextFieldValue(code, TextRange(code.length))
             if (code != current) {
                 val was = current.length

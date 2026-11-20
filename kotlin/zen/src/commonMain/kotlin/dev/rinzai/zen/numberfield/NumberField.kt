@@ -43,6 +43,8 @@ import dev.rinzai.zen.FieldSize
 import dev.rinzai.zen.Icon
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.NumberOptions
+import dev.rinzai.zen.numberSymbols
+import dev.rinzai.zen.toAsciiDigits
 import dev.rinzai.zen.NumberStyle
 import dev.rinzai.zen.TextStyles
 import dev.rinzai.zen.Zen
@@ -233,22 +235,15 @@ private fun fixed(n: Double, decimals: Int) = formatNumber(n, "en", NumberOption
 
 /** Formats numbers for a locale, and reads them back from text typed that way. */
 private class NumberReader(private val locale: String, private val options: NumberOptions) {
-    private val decimal: String
-    private val digits: Map<String, Char>
-
-    init {
-        val own = codePoints(formatNumber(9876543210.0, locale, NumberOptions(useGrouping = false)))
-        digits = own.mapIndexed { i, d -> d to '0' + (9 - i) }.toMap()
-        decimal = codePoints(formatNumber(1.5, locale, NumberOptions(minimumFractionDigits = 1))).filter { it !in digits }.joinToString("")
-    }
+    private val decimal = numberSymbols(locale).decimal
 
     fun format(n: Double) = plainSpaces(formatNumber(n, locale, options))
 
     /** The number in the text, null when it's empty, or NaN when it isn't a number (yet). */
     fun parse(text: String): Double? {
         var plain = ""
-        for (c in codePoints(text)) {
-            val d = digits[c] ?: c.singleOrNull()?.takeIf { it in '0'..'9' }
+        for (c in codePoints(toAsciiDigits(text))) {
+            val d = c.singleOrNull()?.takeIf { it in '0'..'9' }
             when {
                 d != null -> plain += d
                 c == decimal -> plain += '.'

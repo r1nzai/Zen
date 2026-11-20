@@ -54,7 +54,6 @@ private val Plain = Regex("^([+-]?)(\\d*)(?:\\.(\\d*))?$")
  */
 fun parseMoney(input: String, currency: String, locale: String): Money = parsePlain(normalize(input, locale), currency, input)
 
-private val BidiMarks = setOf("\u200E", "\u200F", "\u061C")
 
 /**
  * The text in ASCII digits with '.' for the locale's decimal and '-' for −, without the locale's
@@ -62,17 +61,13 @@ private val BidiMarks = setOf("\u200E", "\u200F", "\u061C")
  * each input is normalized once, at the public entry.
  */
 private fun normalize(input: String, locale: String): String {
-    val own = codePoints(formatNumber(9876543210.0, locale, NumberOptions(useGrouping = false)))
-    val digits = own.mapIndexed { i, d -> d to "${9 - i}" }.toMap()
-    val symbols = { n: Double -> codePoints(formatNumber(n, locale)).filter { it !in digits }.distinct().joinToString("") }
-    val group = symbols(1234567.0)
-    val point = symbols(1.5)
-    return codePoints(input).joinToString("") { c ->
+    val (point, group) = numberSymbols(locale)
+    return codePoints(toAsciiDigits(input)).joinToString("") { c ->
         when {
             c == group || c in BidiMarks -> ""
             c == point -> "."
             c == "−" -> "-"
-            else -> digits[c] ?: c
+            else -> c
         }
     }
 }

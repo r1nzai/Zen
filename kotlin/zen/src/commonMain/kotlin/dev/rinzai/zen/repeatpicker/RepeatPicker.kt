@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.DateString
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.Repeat
+import dev.rinzai.zen.toAsciiDigits
 import dev.rinzai.zen.RepeatUnit
 import dev.rinzai.zen.Text
 import dev.rinzai.zen.TextStyles
@@ -85,7 +86,7 @@ fun RepeatPicker(
             Input(
                 count,
                 { typed ->
-                    val text = typed.filter { it in '0'..'9' }.take(3)
+                    val text = toAsciiDigits(typed).filter { it in '0'..'9' }.take(3)
                     count = text
                     text.toIntOrNull()?.takeIf { it >= 1 }?.let { onValueChange(value.copy(every = it)) }
                 },
