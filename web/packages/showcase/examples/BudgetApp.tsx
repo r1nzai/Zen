@@ -1272,7 +1272,6 @@ function AddEntryDialog({
                     </Field>
                     <Field label="Amount" hint="Sums work too: 12.50+4" error={submitted ? errors.amount : undefined}>
                         <MoneyInput
-                            live
                             allowEmpty
                             value={form.amount}
                             onValueChange={(v) => set('amount', v)}

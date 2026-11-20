@@ -19,7 +19,7 @@ export default function Default() {
                         value={amount}
                         currency="INR"
                         locale="en-IN"
-                        onValueChange={(v) => {
+                        onValueCommit={(v) => {
                             setAmount(v);
                             close();
                         }}

@@ -33,8 +33,9 @@ import {
 /**
  * Amount input in one currency. Shows grouped digits for the locale (1,52,000
  * for en-IN) and accepts shorthand: 1.5L, 2cr, 10k, 1.2m, and sums: 120+45.50,
- * 3*12.99. Commits on blur or Enter; Escape reverts. Values are integer minor
- * units (paise, cents), or null when empty.
+ * 3*12.99. `onValueChange` reports every keystroke; blur or Enter tidies the
+ * text and commits (`onValueCommit`); Escape goes back. Values are integer
+ * minor units (paise, cents), or null when empty.
  *
  * With `convert`, the symbol becomes a currency switch: type an amount in e.g.
  * USD and it's converted at the rates you load (in the browser; the amount is
@@ -45,11 +46,11 @@ export default function MoneyInput({
     value,
     defaultValue,
     onValueChange,
+    onValueCommit,
     currency,
     locale,
     allowNegative,
     allowEmpty,
-    live,
     onCancel,
     convert,
     start,
@@ -58,7 +59,6 @@ export default function MoneyInput({
     size,
     disabled = false,
     className,
-    onFocus,
     onBlur,
     onKeyDown,
     'aria-describedby': describedBy,
@@ -69,11 +69,11 @@ export default function MoneyInput({
         value,
         defaultValue,
         onValueChange,
+        onValueCommit,
         currency,
         locale,
         allowNegative,
         allowEmpty,
-        live,
         onCancel,
         convert,
     });
@@ -98,10 +98,6 @@ export default function MoneyInput({
                     {...input}
                     {...money.inputProps}
                     // Yours run as well as its own.
-                    onFocus={(e) => {
-                        money.inputProps.onFocus();
-                        onFocus?.(e);
-                    }}
                     onBlur={(e) => {
                         money.inputProps.onBlur();
                         onBlur?.(e);
@@ -230,18 +226,18 @@ export function useMoneyInput({
     value: valueProp,
     defaultValue = null,
     onValueChange,
+    onValueCommit,
     currency: currencyProp,
     locale: localeProp,
     allowNegative = false,
     allowEmpty = false,
-    live = false,
     onCancel,
     convert,
 }: MoneyInputOptions) {
     const locale = useLocale(localeProp);
     const currency = currencyCode(currencyProp, 'MoneyInput');
     const m = useMessages();
-    const [value, onChange, reset] = useControllable(valueProp, defaultValue, onValueChange);
+    const [value, onChange, resetValue] = useControllable(valueProp, defaultValue, onValueChange);
     const initial = convert?.initial ?? null;
     // The currency being typed in: `currency`, or a foreign one converted into it.
     const [inputCurrency, setInputCurrency] = useState(() => initial?.currency ?? currency);
@@ -249,22 +245,19 @@ export function useMoneyInput({
     const rates = useRates(convert?.loadRates, foreign);
 
     const format = (v: Money | null) => (v === null ? '' : formatAmount(v, currency, locale));
-    const [text, setText] = useState(() =>
-        initial ? formatAmount(initial.amount, initial.currency, locale) : format(value),
+    // Text that isn't the value written in `currency` (typed, or a saved foreign amount), and what
+    // it reads as in the currency typed in, read once as it's typed. Null shows the value.
+    const [draft, setDraft] = useState<Draft | null>(() =>
+        initial ? { text: formatAmount(initial.amount, initial.currency, locale), amount: initial.amount } : null,
     );
+    // While an edit is under way: what it started from, which Escape goes back to.
+    const [before, setBefore] = useState<{ value: Money | null; converted: ForeignAmount | null } | null>(null);
     const [error, setError] = useState<string | null>(null);
     // What the shown amount was last converted from.
     const [converted, setConverted] = useState<ForeignAmount | null>(null);
-    const [focused, setFocused] = useState(false);
-    // Live mode reports while typing; an untouched field keeps showing the value it was given.
-    const [dirty, setDirty] = useState(false);
     const errorId = useId();
     const hintId = useId();
-
-    // Follow outside changes while the user isn't editing (or typing in another currency).
-    useEffect(() => {
-        if (!focused && !foreign && !(live && dirty)) setText(format(value));
-    }, [value, currency, locale]);
+    const text = draft?.text ?? format(value);
 
     const rateFor = (from: string) => {
         if (!rates.table) return null;
@@ -276,118 +269,116 @@ export function useMoneyInput({
     };
     const rate = foreign ? rateFor(inputCurrency) : null;
 
-    const example = (cur: string) =>
-        m.notAnAmount(formatAmount(3274000, cur, locale), locale.endsWith('-IN') ? '1.5L' : '10k');
-
-    /** Validates the text in `cur`; returns the amount, `null` for empty, or undefined (and shows why) if invalid. */
-    function read(t: string, cur: string): Money | null | undefined {
+    /** What `t` means in `cur`: an amount, null when empty, or undefined when it isn't one. */
+    const read = (t: string, cur: string): Money | null | undefined => {
         const trimmed = t.trim();
-        if (trimmed === '') {
-            if (allowEmpty) return null;
-            setError(m.enterAmount);
-            return undefined;
-        }
-        let parsed: Money;
+        if (trimmed === '') return null;
         try {
-            parsed = parseMoneyInput(trimmed, cur, locale);
+            return parseMoneyInput(trimmed, cur, locale);
         } catch {
-            setError(example(cur));
             return undefined;
         }
-        if (!allowNegative && parsed < 0) {
-            setError(m.noNegative);
-            return undefined;
-        }
-        setError(null);
-        return parsed;
-    }
+    };
 
-    /** Live mode: report what the text means in `cur`, converted at `r`. */
-    function report(t: string, cur: string, r: number | null) {
-        const trimmed = t.trim();
-        if (trimmed === '') {
+    /** Why `amount`, typed in `cur`, can't be the value; null when it can. */
+    const problem = (amount: Money | null | undefined, cur: string) =>
+        amount === undefined
+            ? m.notAnAmount(formatAmount(3274000, cur, locale), locale.endsWith('-IN') ? '1.5L' : '10k')
+            : amount === null
+              ? allowEmpty
+                  ? null
+                  : m.enterAmount
+              : amount < 0 && !allowNegative
+                ? m.noNegative
+                : null;
+
+    /** Reports what's typed: the amount in `currency` (converted at `r`), or null while it isn't one. */
+    function report(amount: Money | null | undefined, cur: string, r: number | null) {
+        if (amount === null || amount === undefined || problem(amount, cur)) {
             onChange(null);
-            convert?.onForeign?.(null);
-            return;
-        }
-        let parsed: Money;
-        try {
-            parsed = parseMoneyInput(trimmed, cur, locale);
-        } catch {
-            // Not an amount (yet): report null; the form's own validation says so on save.
-            onChange(null);
-            return;
-        }
-        if (cur === currency) {
-            onChange(parsed);
+            if (amount === null) convert?.onForeign?.(null);
+        } else if (cur === currency) {
+            onChange(amount);
             convert?.onForeign?.(null);
         } else if (r === null) {
-            onChange(null); // rate not here yet: never report an unconverted amount
+            onChange(null); // the rate isn't here yet: never report an unconverted amount
         } else {
-            onChange(convertMinor(parsed, r, cur, currency));
-            convert?.onForeign?.({ currency: cur, amount: parsed, rate: r, date: rates.table!.date });
+            onChange(convertMinor(amount, r, cur, currency));
+            convert?.onForeign?.({ currency: cur, amount, rate: r, date: rates.table!.date });
         }
     }
 
-    // Live mode: once the rate arrives, report the conversion of what's already typed.
-    useEffect(() => {
-        if (live && dirty && foreign) report(text, inputCurrency, rate);
-    }, [rate]);
+    /** Text the person changed: an edit starts, if it hadn't. */
+    function edit(next: Draft, cur: string, r: number | null) {
+        if (!before) setBefore({ value, converted });
+        setDraft(next);
+        setConverted(null);
+        report(next.amount, cur, r);
+    }
 
-    /** Commit mode: report the amount (converted if foreign) and tidy the text. Returns whether it was valid. */
+    // Once the rates arrive, report the conversion of what's already typed.
+    const ratesArrived = useEffectEvent(() => {
+        if (before && foreign && draft) report(draft.amount, inputCurrency, rate);
+    });
+    useEffect(() => {
+        if (rates.table) ratesArrived();
+    }, [rates.table]);
+
+    /** Ends an edit (blur, Enter): checks what's typed, shows it tidied, and commits it. Returns whether it could. */
     function commit(): boolean {
-        const parsed = read(text, inputCurrency);
-        if (parsed === undefined) return false;
-        if (parsed !== null && foreign) {
+        if (!before) return true;
+        const amount = draft ? draft.amount : value;
+        const why = problem(amount, inputCurrency);
+        if (amount === undefined || why !== null) {
+            setError(why);
+            return false;
+        }
+        if (amount !== null && foreign) {
             if (rate === null) {
                 setError(rates.status === 'error' ? m.rateFailed : m.rateLoading);
                 return false;
             }
-            const home = convertMinor(parsed, rate, inputCurrency, currency);
-            const original = { currency: inputCurrency, amount: parsed, rate, date: rates.table!.date };
-            setConverted(original);
+            const home = convertMinor(amount, rate, inputCurrency, currency);
+            setConverted({ currency: inputCurrency, amount, rate, date: rates.table!.date });
             setInputCurrency(currency);
-            setText(format(home));
-            onChange(home);
-            convert?.onForeign?.(original);
+            finish();
+            onValueCommit?.(home);
             return true;
         }
-        setText(format(parsed));
-        onChange(parsed);
-        // Re-confirming the same amount (e.g. blurring after a conversion) keeps the
-        // conversion; a different amount typed in `currency` clears it.
-        if (parsed !== value) {
-            setConverted(null);
-            convert?.onForeign?.(null);
-        }
+        finish();
+        onValueCommit?.(amount);
         return true;
     }
 
-    /** Live mode on blur/Enter: values were already reported; just validate and tidy the text. */
-    function tidy() {
-        const parsed = read(text, inputCurrency);
-        if (parsed !== undefined) setText(parsed === null ? '' : formatAmount(parsed, inputCurrency, locale));
+    function finish() {
+        setError(null);
+        setDraft(null);
+        setBefore(null);
     }
 
     /** Switches the currency being typed in. */
     function pick(cur: string) {
         setInputCurrency(cur);
         setError(null);
-        if (live && text.trim()) {
-            setDirty(true);
-            // A new currency needs its own rate; it's reported when it arrives (effect above).
-            report(text, cur, cur === currency ? null : rateFor(cur));
-        }
+        // What's there is now read in that currency; a new one's rate is reported when it arrives.
+        if (text.trim()) edit({ text, amount: read(text, cur) }, cur, cur === currency ? null : rateFor(cur));
     }
 
-    const preview = (() => {
-        if (!foreign || rate === null || !text.trim()) return null;
-        try {
-            return convertMinor(parseMoneyInput(text, inputCurrency, locale), rate, inputCurrency, currency);
-        } catch {
-            return null;
-        }
-    })();
+    const preview =
+        foreign && rate !== null && draft?.amount != null
+            ? convertMinor(draft.amount, rate, inputCurrency, currency)
+            : null;
+
+    const reset = () => {
+        resetValue();
+        setInputCurrency(initial?.currency ?? currency);
+        setDraft(
+            initial ? { text: formatAmount(initial.amount, initial.currency, locale), amount: initial.amount } : null,
+        );
+        setBefore(null);
+        setError(null);
+        setConverted(null);
+    };
 
     const hinted = foreign || !!converted;
     const inputProps = {
@@ -398,29 +389,24 @@ export function useMoneyInput({
         value: text,
         'aria-invalid': error ? true : undefined,
         'aria-describedby': cx(error ? errorId : hinted && hintId) || undefined,
-        onChange: (e: ChangeEvent<HTMLInputElement>) => {
-            setText(e.target.value);
-            setConverted(null);
-            if (!live) return;
-            setDirty(true);
-            report(e.target.value, inputCurrency, rate);
-        },
-        onFocus: () => setFocused(true),
+        onChange: (e: ChangeEvent<HTMLInputElement>) =>
+            edit({ text: e.target.value, amount: read(e.target.value, inputCurrency) }, inputCurrency, rate),
         onBlur: () => {
-            setFocused(false);
-            if (live) tidy();
-            else commit();
+            commit();
         },
         onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (live) tidy();
-                else commit();
+                commit();
             } else if (e.key === 'Escape') {
                 e.preventDefault();
                 setInputCurrency(currency);
-                setText(format(value));
-                setError(null);
+                if (before) {
+                    onChange(before.value);
+                    convert?.onForeign?.(before.converted);
+                    setConverted(before.converted);
+                }
+                finish();
                 onCancel?.();
             }
         },
@@ -439,7 +425,6 @@ export function useMoneyInput({
         /** Id of MoneyConversionHint's line, which the input is described by. */
         hintId,
         text,
-        setText,
         commit,
         /** The value formatted with its symbol, e.g. "₹1,52,000.00". */
         formatted: value === null ? '' : formatMoney(value, currency, locale),
@@ -471,6 +456,12 @@ export function useMoneyInput({
               }
             : null,
     };
+}
+
+/** Text typed in the field, and what it reads as: an amount, null when empty, or undefined when it isn't one. */
+interface Draft {
+    text: string;
+    amount: Money | null | undefined;
 }
 
 export type MoneyInputState = ReturnType<typeof useMoneyInput>;
@@ -533,20 +524,20 @@ export interface MoneyInputOptions {
     value?: Money | null;
     /** The first amount, when the field keeps its own. */
     defaultValue?: Money | null;
+    /**
+     * Every change, as it's typed: the amount (converted, when typed in another currency), or null
+     * while the text isn't one, so a Save button never misses it.
+     */
     onValueChange?: (value: Money | null) => void;
+    /** Each finished edit, on blur or Enter, once what's typed is an amount (converted, when foreign). */
+    onValueCommit?: (value: Money | null) => void;
     /** ISO 4217 code, e.g. "INR", "USD" (any case). */
     currency: string;
     /** Decides digit grouping and the symbol, e.g. "en-IN" (1,52,000) or "en-US" (152,000). Defaults to the LocaleProvider's. */
     locale?: string;
     allowNegative?: boolean;
     allowEmpty?: boolean;
-    /**
-     * For forms: report the amount (converted, when typed in another currency) on
-     * every keystroke instead of on blur, so a Save button can never miss it.
-     * Invalid text reports null.
-     */
-    live?: boolean;
-    /** Called on Escape, after reverting. */
+    /** Called on Escape, after going back to the amount from before the edit. */
     onCancel?: () => void;
     /** Let people type in another currency, converted at the rates you load. */
     convert?: CurrencyConversion;

@@ -179,7 +179,6 @@ describe('useMoneyInput', () => {
         const onChange = vi.fn();
         function Custom() {
             const money = useMoneyInput({
-                value: null,
                 onValueChange: onChange,
                 currency: 'USD',
                 locale: 'en-US',

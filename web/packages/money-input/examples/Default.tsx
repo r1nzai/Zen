@@ -1,7 +1,7 @@
 import { formatMoney, MoneyInput } from '@rinzai/zen';
 import { useState } from 'react';
 
-/** Try 1.5L, 2cr, 10k or 1,52,000. Commits on blur or Enter; Escape reverts. */
+/** Try 1.5L, 2cr, 10k or 1,52,000. The value follows what's typed; blur or Enter tidies it, and Escape goes back. */
 export default function Default() {
     const [amount, setAmount] = useState<number | null>(15200000);
     return (
