@@ -129,4 +129,36 @@ class NumberFieldTest {
             assertEquals(expected, value, "$tag $typed")
         }
     }
+
+    @Test
+    fun aStepOfZeroOrLessStepsByOne() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var step by mutableStateOf(0.0)
+        var value by mutableStateOf<Double?>(5.0)
+        setContent { ZenTheme { NumberField(value, { n, _ -> value = n }, step = step, label = "n") } }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        for (s in listOf(0.0, -2.0)) {
+            runOnIdle { step = s; value = 5.0 }
+            mainClock.advanceTimeByFrame()
+            field.performKeyInput { pressKey(Key.DirectionUp) }
+            assertEquals(6.0, runOnIdle { value }, "step $s")
+            field.performKeyInput { pressKey(Key.PageDown) }
+            assertEquals(-4.0, runOnIdle { value }, "step $s")
+        }
+    }
+
+    @Test
+    fun withMaxBelowMinMaxIsMin() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var value by mutableStateOf<Double?>(12.0)
+        setContent { ZenTheme { NumberField(value, { n, _ -> value = n }, min = 10.0, max = 5.0, label = "n") } }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performKeyInput { pressKey(Key.MoveEnd) }
+        assertEquals(10.0, runOnIdle { value })
+        field.performTextReplacement("3")
+        field.performKeyInput { pressKey(Key.Enter) }
+        assertEquals(10.0, runOnIdle { value })
+    }
 }

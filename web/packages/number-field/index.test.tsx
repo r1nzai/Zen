@@ -141,6 +141,36 @@ describe('NumberField', () => {
         expect(field()).toHaveAttribute('aria-valuenow', '5.7');
     });
 
+    it('a step of 0 or less is no step: it steps by 1', () => {
+        for (const step of [0, -2]) {
+            const { unmount } = render(<NumberField aria-label="n" defaultValue={5} step={step} />);
+            fireEvent.keyDown(field(), { key: 'ArrowUp' });
+            expect(field()).toHaveAttribute('aria-valuenow', '6');
+            fireEvent.keyDown(field(), { key: 'PageDown' });
+            expect(field()).toHaveAttribute('aria-valuenow', '-4');
+            unmount();
+        }
+    });
+
+    it('steps by a step too small for JavaScript to write without an exponent', () => {
+        render(<NumberField aria-label="n" defaultValue={0} step={1e-7} formatOptions={{ maximumFractionDigits: 7 }} />);
+        fireEvent.keyDown(field(), { key: 'ArrowUp' });
+        expect(field()).toHaveAttribute('aria-valuenow', '1e-7');
+        fireEvent.keyDown(field(), { key: 'ArrowUp' });
+        expect(field()).toHaveAttribute('aria-valuenow', '2e-7');
+    });
+
+    it('with max below min, max is min, as in a native range', () => {
+        render(<NumberField aria-label="n" defaultValue={12} min={10} max={5} />);
+        expect(field()).toHaveAttribute('aria-valuemax', '10');
+        fireEvent.keyDown(field(), { key: 'End' });
+        expect(field()).toHaveAttribute('aria-valuenow', '10');
+        fireEvent.focus(field());
+        fireEvent.change(field(), { target: { value: '3' } });
+        fireEvent.blur(field());
+        expect(field()).toHaveAttribute('aria-valuenow', '10');
+    });
+
     it('− and + step, and stop at the ends', () => {
         render(<NumberField aria-label="Guests" defaultValue={1} min={1} max={2} />);
         expect(screen.getByRole('button', { name: 'Decrease' })).toBeDisabled();

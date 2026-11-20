@@ -43,6 +43,7 @@ import dev.rinzai.zen.FieldSize
 import dev.rinzai.zen.Icon
 import dev.rinzai.zen.LocalMessages
 import dev.rinzai.zen.NumberOptions
+import dev.rinzai.zen.BidiMarks
 import dev.rinzai.zen.numberSymbols
 import dev.rinzai.zen.toAsciiDigits
 import dev.rinzai.zen.NumberStyle
@@ -233,28 +234,62 @@ private fun places(n: Double) = formatNumber(abs(n), "en", NumberOptions(maximum
 
 private fun fixed(n: Double, decimals: Int) = formatNumber(n, "en", NumberOptions(maximumFractionDigits = decimals, useGrouping = false)).toDouble()
 
+private val Signs = setOf("-", "−", "+")
+private fun String.isDigit() = length == 1 && this[0] in '0'..'9'
+private fun String.isSpace() = isNotEmpty() && all(Char::isWhitespace)
+
 /** Formats numbers for a locale, and reads them back from text typed that way. */
 private class NumberReader(private val locale: String, private val options: NumberOptions) {
-    private val decimal = numberSymbols(locale).decimal
+    private val symbols = numberSymbols(locale)
+    /** What the format itself writes around the number: a % sign, a unit, a currency. */
+    private val affix = codePoints(toAsciiDigits(format(-1234567.5) + format(1234567.5)))
+        .filter { !it.isDigit() && !it.isSpace() && it !in Signs && it !in BidiMarks && it != symbols.decimal && it != symbols.group }
+        .toSet()
 
     fun format(n: Double) = plainSpaces(formatNumber(n, locale, options))
 
-    /** The number in the text, null when it's empty, or NaN when it isn't a number (yet). */
+    /**
+     * The number in the text, null when it's empty, or NaN when it isn't a number (yet). It takes
+     * digits in any script, the locale's grouping (or spaces) between whole digits, its decimal
+     * separator, a sign before them, and what the format writes around the number; any other
+     * character means it isn't a number.
+     */
     fun parse(text: String): Double? {
-        var plain = ""
-        for (c in codePoints(toAsciiDigits(text))) {
-            val d = c.singleOrNull()?.takeIf { it in '0'..'9' }
+        val chars = codePoints(toAsciiDigits(text)).filter { it !in BidiMarks }
+        if (chars.all { it.isSpace() }) return null
+        val around = { c: String -> c.isSpace() || c in affix }
+        var start = 0
+        var negative = false
+        while (start < chars.size) {
+            val c = chars[start]
+            if (c == "-" || c == "−") {
+                if (negative) return Double.NaN
+                negative = true
+            } else if (c != "+" && !around(c)) break
+            start++
+        }
+        var end = chars.size
+        while (end > start && around(chars[end - 1])) end--
+        val whole = StringBuilder()
+        var fraction: StringBuilder? = null
+        var afterDigit = false
+        for (c in chars.subList(start, end)) {
             when {
-                d != null -> plain += d
-                c == decimal -> plain += '.'
-                (c == "-" || c == "−") && plain.isEmpty() -> plain = "-"
+                c.isDigit() -> {
+                    (fraction ?: whole).append(c)
+                    afterDigit = true
+                }
+                afterDigit && c == symbols.decimal && fraction == null -> {
+                    fraction = StringBuilder()
+                    afterDigit = false
+                }
+                afterDigit && fraction == null && (c == symbols.group || c.isSpace()) -> afterDigit = false
+                else -> return Double.NaN
             }
         }
-        if (plain.isEmpty() && text.isBlank()) return null
-        if (!Plain.matches(plain)) return Double.NaN
+        if (!afterDigit) return Double.NaN
+        val plain = (if (negative) "-" else "") + whole + (fraction?.let { ".$it" } ?: "")
         // Hundredths in decimal, so 33.3% is 0.333, not 33.3 / 100 (0.33299999999999996).
         return (if (options.style == NumberStyle.Percent) "${plain}e-2" else plain).toDouble()
     }
 }
-
-private val Plain = Regex("^-?\\d+(\\.\\d+)?$")
