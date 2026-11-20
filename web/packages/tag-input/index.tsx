@@ -61,6 +61,7 @@ export default function TagInput({
                 FIELD,
                 'flex h-auto max-h-36 min-h-10 w-full cursor-text flex-col gap-1.5 py-1.5',
                 'has-[input:focus-visible]:border-glow/60 has-[input:focus-visible]:bg-tint/[0.05] has-[input:focus-visible]:shadow-glow-focus has-[input:focus-visible]:[--glow-border-color:transparent]',
+                'has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]:focus-visible]:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)]',
                 disabled && 'cursor-not-allowed opacity-50',
                 className,
             )}

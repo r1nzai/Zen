@@ -1,11 +1,15 @@
 import { cx } from './cx';
 
-/** Shared field look: faint glass, a hairline in the glow colour (white would grey it out) lit by the pointer, violet glow on focus. */
+/**
+ * Shared field look: faint glass, a hairline in the glow colour (white would grey it out) lit by the pointer, violet glow on focus.
+ * Invalid (aria-invalid, as a Field with an error sets), a red border, with a red halo while focused.
+ */
 export const FIELD =
     'glow-border h-10 rounded-lg border [--glow-border-color:oklch(var(--glow)/0.22)] bg-tint/[0.035] px-3 text-sm text-foreground ' +
     'shadow-[inset_0_1px_0_hsl(0_0%_100%/0.04)] transition-[border-color,background-color,box-shadow,--glow-border-color,--zen-glow-on] duration-[200ms,200ms,200ms,200ms,400ms] ' +
     'placeholder:text-[color:oklch(var(--muted-foreground)/var(--zen-placeholder))] hover:[--glow-border-color:oklch(var(--glow)/0.4)] ' +
     'focus-visible:border-glow/60 focus-visible:[--glow-border-color:transparent] focus-visible:bg-tint/[0.05] focus-visible:shadow-glow-focus focus-visible:outline-hidden ' +
+    'aria-invalid:border-destructive aria-invalid:focus-visible:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
     'disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Field heights, matching Button's sizes (sm, default, lg) so a row of both lines up. */
@@ -28,8 +32,9 @@ export const PICKER_MONTH =
     'cursor-pointer rounded-lg py-2 text-sm outline-hidden transition-colors disabled:cursor-not-allowed disabled:opacity-35 focus-ring hover:bg-tint/[0.07]';
 export const PICKER_MONTH_ON = 'bg-primary text-primary-foreground hover:bg-primary';
 
-/** Glow a trigger carries while its popup is open. */
-export const TRIGGER_OPEN = 'border-glow/60 [--glow-border-color:transparent] shadow-glow-focus';
+/** Glow a trigger carries while its popup is open (red, as when focused, when it's invalid). */
+export const TRIGGER_OPEN =
+    'border-glow/60 [--glow-border-color:transparent] shadow-glow-focus aria-invalid:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)]';
 
 /** Trigger for popup fields (dropdown): a field that glows while open. */
 export const TRIGGER = cx(FIELD, 'inline-flex cursor-pointer items-center justify-between gap-2 whitespace-nowrap');
@@ -54,7 +59,7 @@ export const PILL =
 
 /**
  * For a wrapper whose child input takes focus (InputGroup): FIELD, lit by
- * focus-within. Written out in full rather than derived from FIELD, because
+ * focus-within, and invalid when it says so (data-invalid) or its input does. Written out in full rather than derived from FIELD, because
  * Tailwind only generates classes that appear literally in the source.
  */
 export const FIELD_WITHIN =
@@ -62,4 +67,6 @@ export const FIELD_WITHIN =
     'shadow-[inset_0_1px_0_hsl(0_0%_100%/0.04)] transition-[border-color,background-color,box-shadow,--glow-border-color,--zen-glow-on] duration-[200ms,200ms,200ms,200ms,400ms] ' +
     'placeholder:text-[color:oklch(var(--muted-foreground)/var(--zen-placeholder))] hover:[--glow-border-color:oklch(var(--glow)/0.4)] ' +
     'focus-within:border-glow/60 focus-within:[--glow-border-color:transparent] focus-within:bg-tint/[0.05] focus-within:shadow-glow-focus focus-within:outline-hidden ' +
+    'data-invalid:border-destructive data-invalid:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
+    'has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
     'disabled:cursor-not-allowed disabled:opacity-50';

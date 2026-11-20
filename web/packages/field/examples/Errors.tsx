@@ -39,7 +39,7 @@ export default function Errors() {
             </Field>
             <Field label="Account" error="Pick an account.">
                 <Combobox items={['Checking', 'Savings']}>
-                    <ComboboxTrigger placeholder="Pick an account" />
+                    <ComboboxTrigger placeholder="Pick an account" className="w-full" />
                     <ComboboxPopup>
                         <ComboboxSearch />
                         <ComboboxList />

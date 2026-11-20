@@ -18,8 +18,6 @@ export default function InputGroup({ invalid, size = 'default', className, onMou
                 FIELD_WITHIN,
                 FIELD_SIZE[size],
                 'has-disabled:bg-muted has-disabled:text-muted-foreground has-disabled:cursor-not-allowed',
-                // Red, focused or not: the focused state is named too, so it outranks the field's focus glow.
-                'data-invalid:border-destructive data-invalid:focus-within:border-destructive data-invalid:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)]',
                 className,
             )}
             onMouseDown={(e) => {

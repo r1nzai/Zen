@@ -53,15 +53,18 @@ describe('InputGroup', () => {
         expect(container.firstChild).toHaveAttribute('data-invalid');
         expect(container.firstChild).toHaveClass(
             'data-invalid:border-destructive',
-            'data-invalid:focus-within:border-destructive',
+            'data-invalid:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)]',
         );
     });
 
     it('keeps FIELD_WITHIN in step with FIELD (written out for Tailwind, so check they match)', async () => {
         const { FIELD, FIELD_WITHIN } = await import('../utils/styles');
-        const derived = new Set(
-            `flex w-full items-center gap-1.5 ${FIELD.replace(/focus-visible:/g, 'focus-within:')}`.split(/\s+/),
+        // Invalid when it says so, or its input does.
+        const within = FIELD.replace(/focus-visible:/g, 'focus-within:').replace(
+            /aria-invalid:(\S+)/g,
+            'data-invalid:$1 has-[[aria-invalid=true]]:$1',
         );
+        const derived = new Set(`flex w-full items-center gap-1.5 ${within}`.split(/\s+/));
         expect(new Set(FIELD_WITHIN.split(/\s+/))).toEqual(derived);
     });
 });

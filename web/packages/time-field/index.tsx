@@ -147,7 +147,7 @@ export default function TimeField({
             role="group"
             aria-labelledby={rest['aria-label'] ? undefined : field?.labelId}
             aria-disabled={disabled || undefined}
-            data-invalid={invalid || undefined}
+            data-invalid={(invalid ?? field?.['aria-invalid']) || undefined}
             {...rest}
             onMouseDown={(e) => {
                 onMouseDown?.(e);
@@ -162,7 +162,6 @@ export default function TimeField({
                 FIELD_SIZE[size],
                 'w-fit cursor-text gap-0',
                 disabled && 'bg-muted text-muted-foreground cursor-not-allowed opacity-50',
-                'data-invalid:border-destructive',
                 className,
             )}
         >
