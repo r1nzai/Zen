@@ -11,11 +11,7 @@ export default function Default() {
         <div className="flex min-h-16 w-full max-w-md flex-col items-start gap-3">
             <FilterBar onClear={() => setOn([])}>
                 {on.map((key) => (
-                    <FilterChip
-                        key={key}
-                        onRemove={() => setOn((keys) => keys.filter((k) => k !== key))}
-                        removeLabel={`Remove ${key} filter`}
-                    >
+                    <FilterChip key={key} onRemove={() => setOn((keys) => keys.filter((k) => k !== key))}>
                         {ALL[key]}
                     </FilterChip>
                 ))}

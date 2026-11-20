@@ -1,6 +1,7 @@
 import { useMessages } from '@zen/locale-provider';
 import XMark from '@zen/icons/micro/x-mark';
 import { cx } from '@zen/utils/cx';
+import { nextTabbable } from '@zen/utils/focus';
 import { EASE_OUT_SOFT, reducedMotion } from '@zen/utils/motion';
 import { Children, ComponentProps, ReactNode, RefObject, useRef } from 'react';
 import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
@@ -44,7 +45,10 @@ export default function FilterBar({
             {count > 1 && onClear && (
                 <button
                     type="button"
-                    onClick={() => onClear()}
+                    onClick={(e) => {
+                        handOff(e.currentTarget);
+                        onClear();
+                    }}
                     className="zen__filter-clear text-muted-foreground hover:text-foreground touch-target focus-ring ms-1 cursor-pointer rounded-md px-1.5 py-1 text-xs outline-hidden"
                 >
                     {clearLabel}
@@ -101,10 +105,21 @@ function useSlide(ref: RefObject<HTMLDivElement | null>) {
     });
 }
 
+/**
+ * Before the focused × or Clear all takes itself away: focus the × now in its chip's place, else
+ * the one before, else what follows the bar.
+ */
+function handOff(button: HTMLElement) {
+    const bar = button.closest('.zen__filter-bar');
+    if (!bar || document.activeElement !== button) return;
+    const xs = [...bar.querySelectorAll<HTMLElement>(':scope > .zen__filter-chip:not([data-zen-leaving]) > button')];
+    const i = xs.indexOf(button);
+    ((i < 0 ? undefined : (xs[i + 1] ?? xs[i - 1])) ?? nextTabbable(bar))?.focus();
+}
+
 /** One filter in a FilterBar: what it is (e.g. "Amount: $50–$500"), and its × to remove it. */
-export function FilterChip({ onRemove, removeLabel: removeLabelProp, className, children }: FilterChipProps) {
+export function FilterChip({ onRemove, removeLabel, className, children }: FilterChipProps) {
     const m = useMessages();
-    const removeLabel = removeLabelProp ?? m.removeFilter;
     return (
         <span
             className={cx(
@@ -115,8 +130,11 @@ export function FilterChip({ onRemove, removeLabel: removeLabelProp, className, 
             {children}
             <button
                 type="button"
-                aria-label={removeLabel}
-                onClick={() => onRemove()}
+                aria-label={removeLabel ?? m.remove(children as string)}
+                onClick={(e) => {
+                    handOff(e.currentTarget);
+                    onRemove();
+                }}
                 className="text-muted-foreground hover:text-foreground hover:bg-tint/10 touch-target focus-ring grid size-5 cursor-pointer place-items-center rounded-full outline-hidden"
             >
                 <XMark className="size-3" />
@@ -131,10 +149,15 @@ export interface FilterBarProps extends ComponentProps<'div'> {
     clearLabel?: ReactNode;
 }
 
-export interface FilterChipProps {
-    onRemove: () => void;
-    /** The × button's name for screen readers, e.g. "Remove amount filter". */
-    removeLabel?: string;
-    className?: string;
-    children: ReactNode;
-}
+export type FilterChipProps = { onRemove: () => void; className?: string } & (
+    | {
+          /** What the filter is, as text: its × is named after it ("Remove Amount: $50–$500"). */
+          children: string;
+          removeLabel?: string;
+      }
+    | {
+          children: ReactNode;
+          /** The × button's name for screen readers, e.g. "Remove amount filter". */
+          removeLabel: string;
+      }
+);

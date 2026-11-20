@@ -64,7 +64,9 @@ export default function TagInput({
                 disabled && 'cursor-not-allowed opacity-50',
                 className,
             )}
-            onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}
+            onClick={(e) => {
+                if (!(e.target as Element).closest('.zen__tag button')) e.currentTarget.querySelector('input')?.focus();
+            }}
         >
             {count > 0 && (
                 <div ref={tags} className="flex min-h-0 flex-wrap gap-1.5 overflow-y-auto">
@@ -78,7 +80,10 @@ export default function TagInput({
                                 type="button"
                                 disabled={disabled}
                                 aria-label={removeLabel(tag)}
-                                onClick={() => set(value.filter((t) => t !== tag))}
+                                onClick={(e) => {
+                                    handOff(e.currentTarget);
+                                    set(value.filter((t) => t !== tag));
+                                }}
                                 className="text-muted-foreground hover:text-foreground hover:bg-tint/10 touch-target focus-ring grid size-4 cursor-pointer place-items-center rounded-sm outline-hidden"
                             >
                                 <XMark className="size-3" />
@@ -126,6 +131,15 @@ export default function TagInput({
 }
 
 const SEPARATORS = /[,\n]/;
+
+/** Before a tag's × takes itself away: focus the next ×, else the one before, else the field (that if it hadn't focus). */
+function handOff(button: HTMLElement) {
+    const field = button.closest('.zen__tag-input')!;
+    const xs = [...field.querySelectorAll<HTMLElement>('.zen__tag button')];
+    const i = xs.indexOf(button);
+    const next = document.activeElement === button ? (xs[i + 1] ?? xs[i - 1]) : undefined;
+    (next ?? field.querySelector('input'))?.focus();
+}
 
 export interface TagInputProps extends Omit<ComponentProps<'input'>, 'value' | 'defaultValue'> {
     value?: string[];
