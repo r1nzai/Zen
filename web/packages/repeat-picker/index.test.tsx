@@ -35,6 +35,13 @@ describe('RepeatPicker', () => {
         expect(screen.getByText(/Every 3 days/)).toBeInTheDocument();
     });
 
+    it.each(['١٢', '۱۲', '१२', '１２'])('reads how many in any script’s digits: %s', (typed) => {
+        const onChange = vi.fn();
+        render(<Picker initial={{ every: 1, unit: 'day' }} onChange={onChange} />);
+        fireEvent.change(screen.getByRole('textbox', { name: 'How many' }), { target: { value: typed } });
+        expect(onChange).toHaveBeenLastCalledWith({ every: 12, unit: 'day' });
+    });
+
     it('picks weekdays, keeping at least one', () => {
         const onChange = vi.fn();
         render(<Picker initial={{ every: 1, unit: 'week', weekdays: [3] }} onChange={onChange} />);
