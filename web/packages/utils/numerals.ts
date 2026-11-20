@@ -10,15 +10,15 @@ const DIGITS = /\p{Nd}/gu;
  */
 export function toAsciiDigits(text: string): string {
     return text.replace(DIGITS, (d) => {
-        let cp = d.codePointAt(0)!;
+        const cp = d.codePointAt(0)!;
         let n = 0;
-        while (DIGIT.test(String.fromCodePoint(cp - 1))) (cp--, n++);
+        while (DIGIT.test(String.fromCodePoint(cp - n - 1))) n++;
         return String(n % 10);
     });
 }
 
 /** The marks that keep right-to-left text in order; never part of what a number says. */
-export const BIDI_MARKS = /[‎‏؜]/g;
+export const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
 
 /** The locale's decimal separator and grouping separator: "." and "," in English, "," and "." in German. */
 export function numberSymbols(locale: string): { decimal: string; group: string } {
