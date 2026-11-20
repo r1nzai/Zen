@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
@@ -68,8 +71,13 @@ fun Modifier.control(
     notAllowed: Boolean = false,
     onClick: () -> Unit,
 ): Modifier =
-    if (!enabled) (if (notAllowed) pointerHoverIcon(cssCursor(CssCursor.NotAllowed)) else this)
-    else this
+    if (!enabled) {
+        // Still the control it is, as a disabled <button> is, said to be off.
+        (if (notAllowed) pointerHoverIcon(cssCursor(CssCursor.NotAllowed)) else this).semantics(mergeDescendants = true) {
+            if (role != null) this.role = role
+            disabled()
+        }
+    } else this
         .hoverable(state.source)
         .pointerHoverIcon(PointerIcon.Hand)
         .activeElement()
