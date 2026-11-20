@@ -53,12 +53,19 @@ describe('CodeInput', () => {
         expect(input).toHaveValue('1234');
     });
 
-    it('takes other characters when allowed', () => {
+    it('asks allowed about each character: a pasted code keeps every one it allows', () => {
         const onValueChange = vi.fn();
-        render(<CodeInput aria-label="Code" length={3} allowed={/[A-Z]/} onValueChange={onValueChange} />);
+        render(
+            <CodeInput
+                aria-label="Code"
+                length={6}
+                allowed={(c) => /[A-Z0-9]/.test(c)}
+                onValueChange={onValueChange}
+            />,
+        );
         const input = screen.getByRole('textbox', { name: 'Code' });
         expect(input).toHaveAttribute('inputmode', 'text');
-        fireEvent.change(input, { target: { value: 'Ab1C' } });
-        expect(onValueChange).toHaveBeenLastCalledWith('AC');
+        fireEvent.change(input, { target: { value: 'AB-12c3' } });
+        expect(onValueChange).toHaveBeenLastCalledWith('AB123');
     });
 });
