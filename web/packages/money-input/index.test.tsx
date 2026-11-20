@@ -194,6 +194,21 @@ describe('MoneyInput convert', () => {
         fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${code}`), hidden: true }));
     };
 
+    it('takes the currency code in any case', async () => {
+        render(<Converting currency="inr" />);
+        expect(screen.getByRole('button', { name: /^Currency:/ })).toHaveTextContent('₹');
+        await pick('USD');
+        await screen.findByText(/1 USD = ₹80\.00 \(ECB/);
+    });
+
+    it('says which prop is wrong when the currency isn’t a code', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect(() => render(<MoneyInput aria-label="Amount" currency="US" />)).toThrow(
+            new RangeError('MoneyInput: currency "US" isn’t an ISO 4217 code, such as "USD"'),
+        );
+        error.mockRestore();
+    });
+
     it('offers only currencies the rates have, once loaded', async () => {
         render(<Converting />);
         await pick('USD');
