@@ -306,14 +306,3 @@ private class Clock(val locale: String) {
         return null
     }
 }
-
-private fun String.characters(): List<String> {
-    val out = mutableListOf<String>()
-    var i = 0
-    while (i < length) {
-        val n = if (this[i].isHighSurrogate() && i + 1 < length) 2 else 1
-        out += substring(i, i + n)
-        i += n
-    }
-    return out
-}
