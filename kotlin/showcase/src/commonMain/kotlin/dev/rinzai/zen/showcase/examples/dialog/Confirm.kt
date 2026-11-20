@@ -9,7 +9,9 @@ import dev.rinzai.zen.Text
 import dev.rinzai.zen.button.Button
 import dev.rinzai.zen.button.ButtonTone
 import dev.rinzai.zen.confirmdialog.ConfirmDialog
+import kotlinx.coroutines.delay
 
+/** `onConfirm` is waited for: the dialog stays open, the button spinning, until it's done. */
 @Composable
 fun Confirm() {
     var open by remember { mutableStateOf(false) }
@@ -21,6 +23,7 @@ fun Confirm() {
         description = "Its progress history is removed too. This can't be undone.",
         confirmLabel = "Delete",
         tone = ButtonTone.Negative,
-        onConfirm = {},
+        // Stands in for a request; were it to throw, the dialog would stay open to try again.
+        onConfirm = { delay(1200) },
     )
 }
