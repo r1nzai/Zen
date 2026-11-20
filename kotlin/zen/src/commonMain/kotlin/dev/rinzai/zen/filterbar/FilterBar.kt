@@ -10,22 +10,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +52,7 @@ import dev.rinzai.zen.box
 import dev.rinzai.zen.control
 import dev.rinzai.zen.focusRing
 import dev.rinzai.zen.icons.Icons
+import dev.rinzai.zen.inert
 import dev.rinzai.zen.radii
 import dev.rinzai.zen.reducedMotion
 import dev.rinzai.zen.rememberControlState
@@ -60,6 +67,7 @@ private const val LEAVE = 120
 /** One child of the bar as it shows: in the row, or fading out where it was. */
 @Stable
 private class Slot(val key: Any, var content: @Composable () -> Unit) {
+    val focus = FocusRequester()
     var leaving by mutableStateOf(false)
     var at: IntOffset? = null
     var dx by mutableFloatStateOf(0f)
@@ -69,6 +77,22 @@ private class Slot(val key: Any, var content: @Composable () -> Unit) {
 }
 
 private object ClearKey
+
+/** What a FilterChip's × has of its bar: a way to be focused, and to hand focus on as it goes. */
+private class ChipSlot(val focus: FocusRequester, val handOff: () -> Unit)
+
+private val LocalChipSlot = staticCompositionLocalOf<ChipSlot?> { null }
+
+/**
+ * Before the focused × of `from` takes it away: focus the × now in its place, else the one
+ * before, else what follows the bar (Clear all, `from` null, straight there).
+ */
+private fun handOff(slots: List<Slot>, from: Slot?, focusManager: FocusManager) {
+    val chips = slots.filter { !it.leaving && it.key !== ClearKey }
+    val i = chips.indexOf(from)
+    val to = if (i < 0) null else chips.getOrNull(i + 1) ?: chips.getOrNull(i - 1)
+    if (to != null) to.focus.requestFocus() else focusManager.moveFocus(FocusDirection.Next)
+}
 
 /**
  * The filters in effect, as chips (a FilterChip from `chip`) each removed with its ×, and "Clear
@@ -90,6 +114,7 @@ fun <T> FilterBar(
     val m = LocalMessages.current
     val reduced = reducedMotion()
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     // Plain lists, worked out as the filters change; `gone` redraws once a chip has faded out.
     val slots = remember { mutableListOf<Slot>() }
     val left = remember { booleanArrayOf(false) }
@@ -103,7 +128,10 @@ fun <T> FilterBar(
 
     // The children as they are now, in order: each filter, then Clear all when it's offered.
     val wanted = filters.map { f -> key(f) to @Composable { chip(f) } } +
-        (if (filters.size > 1 && onClear != null) listOf(ClearKey to @Composable { ClearAll(clearLabel ?: m.clearAll, onClear) }) else emptyList())
+        (if (filters.size > 1 && onClear != null) listOf(ClearKey to @Composable { ClearAll(clearLabel ?: m.clearAll) { focused ->
+            if (focused) handOff(slots, null, focusManager)
+            onClear()
+        } }) else emptyList())
     val keys = wanted.map { it.first }.toSet()
     val next = wanted.map { (k, c) -> (slots.firstOrNull { it.key == k && !it.leaving } ?: Slot(k, c)).also { it.content = c } }
     val going = slots.filter { it.key !in keys && !it.leaving }
@@ -138,8 +166,8 @@ fun <T> FilterBar(
                             scaleX = s.scale
                             scaleY = s.scale
                         }
-                        .then(if (s.leaving) Modifier.clearAndSetSemantics {} else Modifier),
-                ) { s.content() }
+                        .inert(s.leaving),
+                ) { CompositionLocalProvider(LocalChipSlot provides ChipSlot(s.focus) { handOff(slots, s, focusManager) }, content = s.content) }
             }
         },
         modifier = modifier.semantics {
@@ -211,7 +239,7 @@ private fun Slot.moved(was: IntOffset?, to: IntOffset, wait: Int, scope: Corouti
 }
 
 @Composable
-private fun ClearAll(label: String, onClear: () -> Unit) {
+private fun ClearAll(label: String, onClear: (focused: Boolean) -> Unit) {
     val t = Zen.tokens
     val state = rememberControlState()
     val ink by animateColorAsState(if (state.hovered) t.foreground.color() else t.mutedForeground.color(), transition(150, Ease.Css))
@@ -220,24 +248,31 @@ private fun ClearAll(label: String, onClear: () -> Unit) {
         Modifier
             .padding(start = 4.dp)
             .box(Zen.radii.md, shadows = focusRing(state.focusVisible))
-            .control(state, onClick = onClear)
+            .control(state) { onClear(state.focused) }
             .padding(horizontal = 6.dp, vertical = 4.dp),
         style = TextStyles.xs,
         color = ink,
     )
 }
 
-/** One filter in a FilterBar: what it is (e.g. "Amount: $50–$500"), and its × to remove it. */
+/**
+ * One filter in a FilterBar: what it is, as text (e.g. "Amount: $50–$500"), and its × to remove
+ * it, named after it ("Remove Amount: $50–$500") unless `removeLabel` says otherwise.
+ */
+@Composable
+fun FilterChip(text: String, onRemove: () -> Unit, modifier: Modifier = Modifier, removeLabel: String? = null) =
+    FilterChip(onRemove, removeLabel ?: LocalMessages.current.remove(text), modifier) { Text(text) }
+
+/** One filter in a FilterBar, shown as `content`, and its × to remove it, named `removeLabel` (e.g. "Remove amount filter"). */
 @Composable
 fun FilterChip(
     onRemove: () -> Unit,
+    removeLabel: String,
     modifier: Modifier = Modifier,
-    /** The × button's name for screen readers, e.g. "Remove amount filter". */
-    removeLabel: String? = null,
     content: @Composable () -> Unit,
 ) {
     val t = Zen.tokens
-    val name = removeLabel ?: LocalMessages.current.removeFilter
+    val chip = LocalChipSlot.current
     val state = rememberControlState()
     val ink by animateColorAsState(if (state.hovered) t.foreground.color() else t.mutedForeground.color(), transition(150, Ease.Css))
     val fill by animateColorAsState(t.tint.color(if (state.hovered) 0.1f else 0f), transition(150, Ease.Css))
@@ -253,8 +288,12 @@ fun FilterChip(
             Modifier
                 .size(20.dp)
                 .box(CircleShape, fill = SolidColor(fill), shadows = focusRing(state.focusVisible))
-                .control(state, onClick = onRemove)
-                .semantics { contentDescription = name },
+                .then(if (chip != null) Modifier.focusRequester(chip.focus) else Modifier)
+                .control(state) {
+                    if (state.focused) chip?.handOff()
+                    onRemove()
+                }
+                .semantics { contentDescription = removeLabel },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.XMark, size = 12.dp, color = ink) }
     }

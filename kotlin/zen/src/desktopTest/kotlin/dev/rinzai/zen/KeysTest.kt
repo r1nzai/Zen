@@ -795,7 +795,7 @@ class KeysTest {
         var on by mutableStateOf(listOf("amount", "tag"))
         setContent {
             ZenTheme {
-                FilterBar(on, onClear = { on = emptyList() }) { key -> FilterChip({ on = on - key }, removeLabel = "Remove $key") { Text(key) } }
+                FilterBar(on, onClear = { on = emptyList() }) { key -> FilterChip(key, { on = on - key }) }
             }
         }
         mainClock.advanceTimeBy(300)

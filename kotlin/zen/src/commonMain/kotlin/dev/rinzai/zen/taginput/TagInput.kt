@@ -103,6 +103,8 @@ fun TagInput(
     var within by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val focus = remember { FocusRequester() }
+    val xs = remember { HashMap<String, FocusRequester>() }
+    xs.keys.retainAll(value.toSet())
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
     val scroll = rememberScrollState()
@@ -147,7 +149,15 @@ fun TagInput(
     ) {
         if (value.isNotEmpty()) ScrollArea(Modifier.weight(1f, fill = false), vertical = scroll) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (tag in value) key(tag) { Tag(tag, remove(tag), enabled) { change(current - tag) } }
+                for (tag in value) key(tag) {
+                    Tag(tag, remove(tag), enabled, xs.getOrPut(tag) { FocusRequester() }) { focused ->
+                        // Hand focus to the next ×, else the one before, else the field (that if it hadn't focus).
+                        val i = current.indexOf(tag)
+                        val next = if (focused) (current.getOrNull(i + 1) ?: current.getOrNull(i - 1))?.let { xs[it] } else null
+                        (next ?: focus).requestFocus()
+                        change(current - tag)
+                    }
+                }
             }
         }
         val style = TextStyles.sm.copy(color = t.foreground.color())
@@ -213,7 +223,7 @@ fun TagInput(
 }
 
 @Composable
-private fun Tag(tag: String, removeLabel: String, enabled: Boolean, onRemove: () -> Unit) {
+private fun Tag(tag: String, removeLabel: String, enabled: Boolean, focus: FocusRequester, onRemove: (focused: Boolean) -> Unit) {
     val t = Zen.tokens
     val state = rememberControlState()
     Row(
@@ -228,7 +238,8 @@ private fun Tag(tag: String, removeLabel: String, enabled: Boolean, onRemove: ()
             Modifier
                 .size(16.dp)
                 .box(Zen.radii.sm, fill = if (state.hovered) SolidColor(t.tint.color(0.1f)) else null, shadows = focusRing(state.focusVisible))
-                .control(state, enabled) { onRemove() }
+                .focusRequester(focus)
+                .control(state, enabled) { onRemove(state.focused) }
                 .semantics { contentDescription = removeLabel },
             contentAlignment = Alignment.Center,
         ) {

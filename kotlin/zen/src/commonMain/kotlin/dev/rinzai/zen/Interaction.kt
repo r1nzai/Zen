@@ -47,6 +47,8 @@ class ControlState internal constructor(
     val hovered: Boolean,
     val pressed: Boolean,
     val focusVisible: Boolean,
+    /** Focused however it got there (the pointer too), not only from the keyboard. */
+    val focused: Boolean,
 )
 
 /** Tracks a control's hover, press and keyboard focus; `popupOpen` holds the hover look while its popup is open. */
@@ -55,7 +57,7 @@ fun rememberControlState(source: MutableInteractionSource = remember { MutableIn
     val hovered = source.collectIsHoveredAsState().value && !coarsePointer
     val pressed = source.collectIsPressedAsState().value
     val focused = source.collectIsFocusedAsState().value
-    return ControlState(source, hovered || popupOpen, pressed, focused && Zen.page.keyboard)
+    return ControlState(source, hovered || popupOpen, pressed, focused && Zen.page.keyboard, focused)
 }
 
 /**

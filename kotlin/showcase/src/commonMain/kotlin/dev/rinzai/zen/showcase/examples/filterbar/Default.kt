@@ -27,7 +27,7 @@ fun Default() {
     var on by remember { mutableStateOf(ALL.keys.toList()) }
     Column(Modifier.heightIn(min = 64.dp).widthIn(max = 448.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FilterBar(on, onClear = { on = emptyList() }) { key ->
-            FilterChip({ on = on - key }, removeLabel = "Remove $key filter") { Text(ALL.getValue(key)) }
+            FilterChip(ALL.getValue(key), { on = on - key })
         }
         if (on.isEmpty()) Button({ on = ALL.keys.toList() }, variant = ButtonVariant.Outline, size = ButtonSize.Sm) { Text("Filter again") }
     }
