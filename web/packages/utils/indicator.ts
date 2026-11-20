@@ -1,4 +1,4 @@
-import { CSSProperties, DependencyList, RefObject, useLayoutEffect, useState } from 'react';
+import { CSSProperties, RefObject, useLayoutEffect, useState } from 'react';
 
 /** Where an item sits in its track, in the track's own coordinates. */
 export interface IndicatorBox {
@@ -42,7 +42,7 @@ export function indicatorProps(
  * Measures again when the track resizes (labels change width as fonts load; a
  * row can wrap), when items are added or removed or their aria-current or
  * aria-selected changes (a router marking the current link itself), and when
- * `deps` change (state the DOM doesn't show as an attribute, like a checked radio).
+ * `watch` changes (state the DOM doesn't show as an attribute, like a checked radio).
  *
  * Call it in the component that renders the track element: React attaches a
  * parent's refs after its children's effects run, so a child measuring a
@@ -51,7 +51,7 @@ export function indicatorProps(
 export function useIndicator(
     trackRef: RefObject<HTMLElement | null>,
     selector: string,
-    deps: DependencyList = [],
+    watch?: unknown,
 ): IndicatorBox | null {
     const [box, setBox] = useState<IndicatorBox | null>(null);
 
@@ -77,6 +77,7 @@ export function useIndicator(
         mutations?.observe(track, {
             subtree: true,
             childList: true,
+            characterData: true,
             attributes: true,
             attributeFilter: ['aria-current', 'aria-selected'],
         });
@@ -86,7 +87,7 @@ export function useIndicator(
             mutations?.disconnect();
             resizes?.disconnect();
         };
-    }, [trackRef, selector, ...deps]);
+    }, [trackRef, selector, watch]);
 
     return box;
 }

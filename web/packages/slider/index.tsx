@@ -1,7 +1,7 @@
 import { cx } from '@zen/utils/cx';
 import { useFormReset } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
-import { ComponentProps, CSSProperties, useEffect, useRef } from 'react';
+import { ComponentProps, CSSProperties, useEffect, useEffectEvent, useRef } from 'react';
 
 /**
  * A range slider on the native <input type="range"> (keyboard, forms and
@@ -30,12 +30,11 @@ export default function Slider({
     const ref = useRef<HTMLInputElement>(null);
     useFormReset(ref, reset);
     // The native change event fires once the user lets go (pointer up, key up).
-    const commit = useRef(onValueCommit);
-    commit.current = onValueCommit;
+    const commit = useEffectEvent((v: number) => onValueCommit?.(v));
     useEffect(() => {
         const input = ref.current;
         if (!input) return;
-        const onChange = () => commit.current?.(Number(input.value));
+        const onChange = () => commit(Number(input.value));
         input.addEventListener('change', onChange);
         return () => input.removeEventListener('change', onChange);
     }, []);

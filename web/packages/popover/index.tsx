@@ -4,7 +4,7 @@ import { useGraphicsMode } from '@zen/utils/graphics';
 import { Slot } from '@zen/utils/slot';
 import { POPUP } from '@zen/utils/styles';
 import { anchoredStyle, useAnchoredPopup } from '@zen/utils/useAnchoredPopup';
-import { ComponentProps, createContext, MouseEvent, ReactNode, useContext, useEffect } from 'react';
+import { ComponentProps, createContext, MouseEvent, ReactNode, useContext, useEffect, useState } from 'react';
 
 type Popup = ReturnType<typeof useAnchoredPopup<HTMLDivElement>>;
 
@@ -31,10 +31,10 @@ export default function Popover({ open, defaultOpen = false, onOpenChange, child
     useEffect(() => {
         if (open !== undefined) setOpen(open);
     }, [open, setOpen]);
+    const [openAtFirst] = useState(defaultOpen);
     useEffect(() => {
-        // Only when it first appears.
-        if (defaultOpen) setOpen(true);
-    }, []);
+        if (openAtFirst) setOpen(true);
+    }, [openAtFirst, setOpen]);
 
     return <PopoverContext.Provider value={popup}>{children}</PopoverContext.Provider>;
 }

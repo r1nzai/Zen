@@ -37,7 +37,7 @@ export default function Segmented<V extends string>({
     // Where the checked option is, for the sliding indicator (null until measured:
     // before then, e.g. in server HTML, the checked option has its own background).
     // A radio's checked state isn't an attribute, so the value is a dependency.
-    const box = useIndicator(trackRef, 'label:has(input:checked)', [value, children]);
+    const box = useIndicator(trackRef, 'label:has(input:checked)', value);
 
     return (
         <div className={cx('zen__segmented flex flex-col gap-2', className)} {...rest}>

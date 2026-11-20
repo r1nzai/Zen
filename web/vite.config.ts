@@ -262,9 +262,11 @@ export default defineConfig({
             },
             {
                 // expect(el.showPopover) reads a mock to inspect it; nothing calls it unbound.
+                // ThemeScript's test runs the inline script it writes, as the page would.
                 files: ['**/*.test.ts', '**/*.test.tsx'],
                 rules: {
                     'typescript/unbound-method': 'off',
+                    'typescript/no-implied-eval': 'off',
                 },
             },
             {

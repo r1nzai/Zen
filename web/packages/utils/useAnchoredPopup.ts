@@ -1,6 +1,7 @@
 import { CSSProperties, RefObject, useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { popupMotion } from './popupMotion';
+import { useIsoLayoutEffect } from './useIsoLayoutEffect';
 
 /**
  * A popup anchored to a trigger, on the native Popover API: opens below the
@@ -18,7 +19,9 @@ export function useAnchoredPopup<T extends HTMLElement = HTMLDivElement>({
     const popupRef = useRef<T>(null);
     const [open, setOpenState] = useState(false);
     const onOpenChangeRef = useRef(onOpenChange);
-    onOpenChangeRef.current = onOpenChange;
+    useIsoLayoutEffect(() => {
+        onOpenChangeRef.current = onOpenChange;
+    });
     // Opening from code and the browser's toggle event both report here; repeats are ignored.
     const lastOpen = useRef(false);
     const report = useCallback((next: boolean) => {

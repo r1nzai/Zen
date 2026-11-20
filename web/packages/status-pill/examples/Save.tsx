@@ -10,13 +10,13 @@ export default function Save() {
     const [state, setState] = useState<Save>('saved');
     const [quiet, setQuiet] = useState(false);
     useEffect(() => {
-        setQuiet(false);
         if (state !== 'saved') return;
         const t = window.setTimeout(() => setQuiet(true), 2500);
         return () => window.clearTimeout(t);
     }, [state]);
     const save = (ok: boolean) => {
         setState('saving');
+        setQuiet(false);
         window.setTimeout(() => setState(ok ? 'saved' : 'error'), 1200);
     };
 

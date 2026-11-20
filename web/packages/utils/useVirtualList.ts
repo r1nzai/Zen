@@ -1,5 +1,14 @@
 import { RefObject, useLayoutEffect, useState } from 'react';
 
+// Until the list can be measured (hidden, or rendering on the server), assume ten rows.
+function rangeFor(scrollTop: number, viewHeight: number, itemHeight: number, overscan: number, count: number) {
+    const height = viewHeight || itemHeight * 10;
+    return {
+        first: Math.max(0, Math.floor(scrollTop / itemHeight) - overscan),
+        last: Math.min(count, Math.ceil((scrollTop + height) / itemHeight) + overscan),
+    };
+}
+
 export interface VirtualItem {
     index: number;
     /** Offset from the top of the list, in px. */
@@ -13,22 +22,14 @@ export interface VirtualItem {
  * absolutely at `start` inside a container `totalSize` px tall.
  */
 export function useVirtualList({ count, itemHeight, scrollRef, overscan = 6, keep }: VirtualListOptions) {
-    // Until the list can be measured (hidden, or rendering on the server), assume ten rows.
-    const rangeFor = (scrollTop: number, viewHeight: number) => {
-        const height = viewHeight || itemHeight * 10;
-        return {
-            first: Math.max(0, Math.floor(scrollTop / itemHeight) - overscan),
-            last: Math.min(count, Math.ceil((scrollTop + height) / itemHeight) + overscan),
-        };
-    };
-    const [range, setRange] = useState(() => rangeFor(0, 0));
+    const [range, setRange] = useState(() => rangeFor(0, 0, itemHeight, overscan, count));
 
     useLayoutEffect(() => {
         const el = scrollRef.current;
         if (!el) return;
         // Re-render only when a row enters or leaves the window, not on every pixel of scroll.
         const update = () => {
-            const next = rangeFor(el.scrollTop, el.clientHeight);
+            const next = rangeFor(el.scrollTop, el.clientHeight, itemHeight, overscan, count);
             setRange((r) => (r.first === next.first && r.last === next.last ? r : next));
         };
         update();
