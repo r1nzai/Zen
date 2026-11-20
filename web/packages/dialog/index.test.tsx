@@ -44,6 +44,12 @@ describe('Dialog', () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
+    it('needs onOpenChange: without it, Escape and its close button would do nothing', () => {
+        // @ts-expect-error A dialog that can't be closed is a trap.
+        const trap = <Dialog open title="Rename" />;
+        expect(trap.props.onOpenChange).toBeUndefined();
+    });
+
     it('ignores Escape and backdrop clicks when not dismissible', () => {
         const onOpenChange = vi.fn();
         render(<Dialog open dismissible={false} title="Rename" onOpenChange={onOpenChange} />);
