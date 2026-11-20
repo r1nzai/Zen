@@ -24,7 +24,7 @@ private class AndroidEngine : AudioEngine {
         setVolume(volume)
     }
 
-    override fun play() {
+    override fun play(blocked: () -> Unit) {
         done = false
         player?.start()
     }

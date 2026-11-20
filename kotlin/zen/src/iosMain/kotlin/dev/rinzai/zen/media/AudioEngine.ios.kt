@@ -33,7 +33,7 @@ private class AppleEngine : AudioEngine {
         setVolume(volume)
     }
 
-    override fun play() {
+    override fun play(blocked: () -> Unit) {
         done = false
         // Media, as Safari plays an <audio>: through the silent switch, and the app's on the lock screen's now playing.
         AVAudioSession.sharedInstance().run {

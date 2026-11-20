@@ -18,7 +18,9 @@ private fun whenLoaded(audio: HTMLAudioElement, done: (Boolean) -> Unit): Unit =
 }""",
 )
 
-private fun play(audio: HTMLAudioElement): Unit = js("audio.play().catch(() => {})")
+// A pause before it starts rejects too (AbortError): only the autoplay rule is a refusal.
+private fun play(audio: HTMLAudioElement, blocked: () -> Unit): Unit =
+    js("audio.play().catch((e) => { if (e.name === 'NotAllowedError') blocked(); })")
 
 private fun release(audio: HTMLAudioElement): Unit = js(
     """{
@@ -45,8 +47,8 @@ private class ElementEngine : AudioEngine {
         }
     }
 
-    override fun play() {
-        audio?.let(::play)
+    override fun play(blocked: () -> Unit) {
+        audio?.let { play(it, blocked) }
     }
 
     override fun pause() {

@@ -69,6 +69,13 @@ class MediaPlayer internal constructor() : MediaSessionPlayer {
     var error by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * The platform wouldn't start playing without a tap first (a browser's autoplay rule): play
+     * again from a press. Until it plays.
+     */
+    var blocked by mutableStateOf(false)
+        private set
+
     internal var engine: AudioEngine? = null
         set(value) {
             field = value
@@ -78,9 +85,16 @@ class MediaPlayer internal constructor() : MediaSessionPlayer {
     override fun play() {
         val e = engine ?: return
         if (ended) seek(0.0)
-        e.play()
+        blocked = false
         playing = true
         ended = false
+        start(e)
+    }
+
+    // The engine may refuse later (a browser's play() promise), so playing is undone then.
+    private fun start(e: AudioEngine) = e.play {
+        blocked = true
+        playing = false
     }
 
     override fun pause() {
@@ -118,7 +132,7 @@ class MediaPlayer internal constructor() : MediaSessionPlayer {
         if (e.finished) {
             if (loop) {
                 e.seek(0.0)
-                e.play()
+                start(e)
                 currentTime = 0.0
                 return false
             }
@@ -180,7 +194,9 @@ fun Audio(player: MediaPlayer, source: MediaSource?, autoPlay: Boolean = false, 
 internal interface AudioEngine {
     /** Decodes a whole file; throws when it can't. */
     suspend fun load(bytes: ByteArray)
-    fun play()
+
+    /** Starts playing; calls `blocked` if the platform won't until the user taps. */
+    fun play(blocked: () -> Unit)
     fun pause()
     fun seek(seconds: Double)
     fun setVolume(volume: Double)

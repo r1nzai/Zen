@@ -33,7 +33,7 @@ private class ClipEngine : AudioEngine {
         setVolume(volume)
     }
 
-    override fun play() {
+    override fun play(blocked: () -> Unit) {
         val c = clip
         if (c != null) c.start() else if (since == null) since = System.nanoTime()
     }
