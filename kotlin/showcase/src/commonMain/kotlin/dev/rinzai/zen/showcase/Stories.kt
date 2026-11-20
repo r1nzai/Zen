@@ -170,6 +170,7 @@ val Stories: Map<String, @Composable () -> Unit> = mapOf(
     "components-stepper--default" to { dev.rinzai.zen.showcase.examples.stepper.Default() },
     "components-tableofcontents--default" to { dev.rinzai.zen.showcase.examples.tableofcontents.Default() },
     "components-loadmore--default" to { dev.rinzai.zen.showcase.examples.loadmore.Default() },
+    "components-loadmore--failing" to { dev.rinzai.zen.showcase.examples.loadmore.Failing() },
     "components-sidenav--default" to { dev.rinzai.zen.showcase.examples.sidenav.Default() },
     "components-togglegroup--default" to { dev.rinzai.zen.showcase.examples.togglegroup.Default() },
     "components-togglegroup--single" to { dev.rinzai.zen.showcase.examples.togglegroup.Single() },

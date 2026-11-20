@@ -146,6 +146,8 @@ open class Messages {
     open val keypad = "Keypad"
     open val loadMore = "Load more"
     open val loadingMore = "Loading more…"
+    open val loadMoreFailed = "Couldn’t load more."
+    open val tryAgain = "Try again"
     open val progress = "Progress"
     open val onThisPage = "On this page"
     open val switchToDark = "Switch to dark theme"
