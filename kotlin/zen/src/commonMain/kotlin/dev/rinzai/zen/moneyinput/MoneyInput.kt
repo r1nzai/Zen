@@ -58,6 +58,7 @@ import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.control
 import dev.rinzai.zen.convertMinor
+import dev.rinzai.zen.currencyCode
 import dev.rinzai.zen.currencyDigits
 import dev.rinzai.zen.currencySymbol
 import dev.rinzai.zen.field.FieldError
@@ -325,6 +326,7 @@ fun rememberMoneyInput(
     convert: CurrencyConversion? = null,
 ): MoneyInputState {
     val loc = locale(locale)
+    val currency = currencyCode(currency, "MoneyInput")
     val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
     val state = remember {

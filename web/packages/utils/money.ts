@@ -6,6 +6,14 @@ import { BIDI_MARKS, numberSymbols, toAsciiDigits } from './numerals';
  */
 export type Money = number;
 
+/** `code` as an ISO 4217 code, in capitals ("usd" is "USD"); a RangeError naming `owner` when it isn't one. */
+export function currencyCode(code: string, owner: string): string {
+    const upper = code.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(upper))
+        throw new RangeError(`${owner}: currency "${code}" isn’t an ISO 4217 code, such as "USD"`);
+    return upper;
+}
+
 /** Decimal places the currency uses: 2 for USD and INR, 0 for JPY. */
 export function minorDigits(currency: string): number {
     return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;

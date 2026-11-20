@@ -8,7 +8,15 @@ import { FormValue } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
 import { FieldChevron } from '@zen/utils/field-chevron';
 import { convertMinor, type ForeignAmount, rateBetween, type RateTable } from '@zen/utils/fx';
-import { currencySymbol, formatAmount, formatMoney, minorDigits, type Money, parseMoneyInput } from '@zen/utils/money';
+import {
+    currencyCode,
+    currencySymbol,
+    formatAmount,
+    formatMoney,
+    minorDigits,
+    type Money,
+    parseMoneyInput,
+} from '@zen/utils/money';
 import { AlertIcon, InfoIcon } from '@zen/utils/status-icons';
 import { ChangeEvent, ComponentProps, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from 'react';
 
@@ -212,7 +220,7 @@ export function useMoneyInput({
     value: valueProp,
     defaultValue = null,
     onValueChange,
-    currency,
+    currency: currencyProp,
     locale: localeProp,
     allowNegative = false,
     allowEmpty = false,
@@ -221,6 +229,7 @@ export function useMoneyInput({
     convert,
 }: MoneyInputOptions) {
     const locale = useLocale(localeProp);
+    const currency = currencyCode(currencyProp, 'MoneyInput');
     const m = useMessages();
     const [value, onChange, reset] = useControllable(valueProp, defaultValue, onValueChange);
     const initial = convert?.initial ?? null;
@@ -514,7 +523,7 @@ export interface MoneyInputOptions {
     /** The first amount, when the field keeps its own. */
     defaultValue?: Money | null;
     onValueChange?: (value: Money | null) => void;
-    /** ISO 4217 code, e.g. "INR", "USD". */
+    /** ISO 4217 code, e.g. "INR", "USD" (any case). */
     currency: string;
     /** Decides digit grouping and the symbol, e.g. "en-IN" (1,52,000) or "en-US" (152,000). Defaults to the LocaleProvider's. */
     locale?: string;

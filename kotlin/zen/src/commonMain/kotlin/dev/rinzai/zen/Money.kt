@@ -38,6 +38,13 @@ fun formatAmount(amount: Money, currency: String, locale: String): String {
     return platformFormatDecimal(decimal(amount, digits), locale, NumberStyle.Decimal, null, if (fraction) digits else 0, digits)
 }
 
+/** `code` as an ISO 4217 code, in capitals ("usd" is "USD"); an IllegalArgumentException naming `owner` when it isn't one. */
+internal fun currencyCode(code: String, owner: String): String {
+    val upper = code.trim().uppercase()
+    require(upper.length == 3 && upper.all { it in 'A'..'Z' }) { "$owner: currency \"$code\" isn’t an ISO 4217 code, such as \"USD\"" }
+    return upper
+}
+
 class MoneyParseError(input: String) : IllegalArgumentException("Not an amount: $input")
 
 private fun safe(digits: String, input: String): Long =
