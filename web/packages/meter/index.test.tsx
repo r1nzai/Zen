@@ -37,6 +37,11 @@ describe('Meter', () => {
         expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
     });
 
+    it('takes a value that isn’t a number as none, as ProgressRing does', () => {
+        render(<Meter value={NaN} max={200} label="Spent" />);
+        expect(screen.getByRole('meter', { name: 'Spent' })).toHaveAttribute('aria-valuenow', '0');
+    });
+
     it('takes a fixed tone', () => {
         const { container } = render(<Meter value={10} tone="negative" />);
         expect(container.querySelector('[style]')).toHaveClass('bg-destructive');
