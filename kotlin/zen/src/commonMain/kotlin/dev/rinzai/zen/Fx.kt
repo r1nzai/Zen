@@ -24,6 +24,14 @@ data class ForeignAmount(
 
 class RateUnavailableError(message: String) : IllegalArgumentException(message)
 
+private val CODE = Regex("^[A-Z]{3}$")
+
+/** Whether a table (e.g. decoded from a fetched response) is well-formed: codes, a date, and rates above 0. */
+fun isRateTable(table: RateTable): Boolean =
+    CODE.matches(table.base) &&
+        parseDate(table.date) != null &&
+        table.rates.all { (code, rate) -> CODE.matches(code) && rate.isFinite() && rate > 0 }
+
 /** How many `to` per 1 `from`, via the table's base. Throws RateUnavailableError for a currency it lacks. */
 fun rateBetween(table: RateTable, from: String, to: String): Double {
     if (from == to) return 1.0

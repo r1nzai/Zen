@@ -52,6 +52,8 @@ import dev.rinzai.zen.NumberOptions
 import dev.rinzai.zen.PopupAlign
 import dev.rinzai.zen.ProvideText
 import dev.rinzai.zen.RateTable
+import dev.rinzai.zen.isRateTable
+import dev.rinzai.zen.toDate
 import dev.rinzai.zen.Text
 import dev.rinzai.zen.TextStyles
 import dev.rinzai.zen.Zen
@@ -356,8 +358,10 @@ fun rememberMoneyInput(
             } catch (_: Exception) {
                 null
             }
-            state.table = table
-            state.status = if (table != null) RatesStatus.Ready else RatesStatus.Error
+            // What came back is checked: it's often a fetched response.
+            val good = table?.takeIf(::isRateTable)?.let { it.copy(date = toDate(it.date)) }
+            state.table = good
+            state.status = if (good != null) RatesStatus.Ready else RatesStatus.Error
         }
     }
     // Live: once the rate arrives, report the conversion of what's already typed.
