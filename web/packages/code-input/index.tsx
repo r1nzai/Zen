@@ -6,6 +6,8 @@ import { useMergedRefs } from '@zen/utils/refs';
 import { useControllable } from '@zen/utils/useControllable';
 import { ComponentProps, useRef, useState } from 'react';
 
+const isDigit = (c: string) => c >= '0' && c <= '9';
+
 /**
  * A one-time code (sign-in, verification): a box per character. It's one real
  * field under the boxes, so typing, pasting, deleting and the phone's
@@ -18,7 +20,7 @@ export default function CodeInput({
     defaultValue = '',
     onValueChange,
     onComplete,
-    allowed = /\d/,
+    allowed = isDigit,
     className,
     disabled,
     ...rest
@@ -29,13 +31,12 @@ export default function CodeInput({
     useFormReset(input, reset);
     const [focused, setFocused] = useState(false);
     const field = useFieldProps(rest);
-    const digits = allowed.source === '\\d';
 
     return (
         <div className={cx('zen__code-input relative inline-flex gap-2', disabled && 'opacity-50', className)}>
             <input
                 autoComplete="one-time-code"
-                inputMode={digits ? 'numeric' : 'text'}
+                inputMode={allowed === isDigit ? 'numeric' : 'text'}
                 spellCheck={false}
                 {...rest}
                 {...field}
@@ -44,7 +45,7 @@ export default function CodeInput({
                 value={value}
                 onChange={(e) => {
                     const next = Array.from(toAsciiDigits(e.target.value))
-                        .filter((c) => allowed.test(c))
+                        .filter((c) => allowed(c))
                         .join('')
                         .slice(0, length);
                     rest.onChange?.(e);
@@ -98,6 +99,6 @@ export interface CodeInputProps extends Omit<ComponentProps<'input'>, 'value' | 
     onValueChange?: (value: string) => void;
     /** Called with the code when the last box is filled. */
     onComplete?: (code: string) => void;
-    /** Which characters count (one at a time); digits by default. Others typed or pasted are dropped. */
-    allowed?: RegExp;
+    /** Whether a character counts; digits by default. Others typed or pasted are dropped. */
+    allowed?: (char: string) => boolean;
 }
