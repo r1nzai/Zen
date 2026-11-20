@@ -568,7 +568,9 @@ function Budget({ nav }: { nav: boolean }) {
                 description={deleting ? `${deleting.label} (${money(deleting.amount)}) will be removed.` : undefined}
                 confirmLabel="Delete"
                 tone="negative"
-                onConfirm={() => deleting && remove(deleting)}
+                onConfirm={() => {
+                    if (deleting) remove(deleting);
+                }}
             />
             <ConfirmDialog
                 open={resetting}
