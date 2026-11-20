@@ -77,6 +77,11 @@ describe('ColorPanel', () => {
         expect(shown()).toBe('#00ff00');
     });
 
+    it('opens on its value as it keeps it: opaque without alpha', () => {
+        render(<ColorPanel defaultValue="#FF000080" />);
+        expect(screen.getByRole('textbox', { name: 'Hex' })).toHaveValue('#ff0000');
+    });
+
     it('picks a swatch, and marks the one that is the value', () => {
         render(
             <Panel
@@ -104,6 +109,17 @@ describe('ColorPicker', () => {
         expect(trigger).toHaveTextContent('#7c5cff');
         expect(trigger).toHaveAccessibleDescription('Used for titles');
         expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('reads its value once, as the picker keeps it: lower-case, and opaque without alpha', () => {
+        render(
+            <form data-testid="form">
+                <ColorPicker aria-label="Colour" name="colour" defaultValue="#FF000080" />
+            </form>,
+        );
+        expect(screen.getByRole('button', { name: 'Colour' })).toHaveTextContent('#ff0000');
+        expect(screen.getByRole('textbox', { name: 'Hex', hidden: true })).toHaveValue('#ff0000');
+        expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('colour')).toBe('#ff0000');
     });
 
     it('changes the value from its panel', () => {
