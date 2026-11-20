@@ -105,8 +105,9 @@ class ComboboxState<T> internal constructor(internal val popup: PopupState) {
     internal var multiple = false
     internal var keyOf: (T) -> String = { it.toString() }
     internal var textOf: (T) -> String = { it.toString() }
-    internal var items: List<T> = emptyList()
-    internal var selectedItems: List<T> = emptyList()
+    // State, so the list follows items that change while it's open (found on a server).
+    internal var items: List<T> by mutableStateOf(emptyList())
+    internal var selectedItems: List<T> by mutableStateOf(emptyList())
     internal var filter: (T, String) -> Boolean = { _, _ -> true }
     internal var choose: (String) -> Unit = {}
 
@@ -114,9 +115,17 @@ class ComboboxState<T> internal constructor(internal val popup: PopupState) {
     var chosen: List<String> by mutableStateOf(emptyList())
         internal set
 
+    internal var onQueryChange: ((String) -> Unit)? = null
+    private var typed by mutableStateOf("")
+
     /** What's typed in the search. */
-    var query by mutableStateOf("")
-        internal set
+    var query: String
+        get() = typed
+        internal set(value) {
+            if (value == typed) return
+            typed = value
+            onQueryChange?.invoke(value)
+        }
 
     /** The item the keyboard (or pointer) is on. */
     var active by mutableStateOf<String?>(null)
@@ -169,10 +178,16 @@ fun <T> Combobox(
     filter: (T, String) -> Boolean = containsSearch(itemText),
     /** Chosen items that aren't in `items` (e.g. just created), so the field can still show them. */
     selectedItems: List<T> = emptyList(),
+    /**
+     * What's typed in the search, as it changes ("" as the panel closes): for items searched
+     * elsewhere, e.g. on a server. Give `filter = { _, _ -> true }` to show them as they come, and
+     * say it's searching in ComboboxEmpty.
+     */
+    onQueryChange: ((String) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val change by rememberUpdatedState(onValueChange)
-    ComboboxRoot(items, listOfNotNull(value), false, { change(it) }, itemText, itemKey, filter, selectedItems, content)
+    ComboboxRoot(items, listOfNotNull(value), false, { change(it) }, itemText, itemKey, filter, selectedItems, onQueryChange, content)
 }
 
 /** Combobox for several items at once: they show as removable chips in the field, and choosing one keeps it open. */
@@ -185,11 +200,12 @@ fun <T> Combobox(
     itemKey: (T) -> String = itemText,
     filter: (T, String) -> Boolean = containsSearch(itemText),
     selectedItems: List<T> = emptyList(),
+    onQueryChange: ((String) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
-    ComboboxRoot(items, value, true, { key -> change(if (key in current) current - key else current + key) }, itemText, itemKey, filter, selectedItems, content)
+    ComboboxRoot(items, value, true, { key -> change(if (key in current) current - key else current + key) }, itemText, itemKey, filter, selectedItems, onQueryChange, content)
 }
 
 /** Whether an item's text contains the search, whatever the case and accents, by the locale's rules. */
@@ -209,6 +225,7 @@ private fun <T> ComboboxRoot(
     itemKey: (T) -> String,
     filter: (T, String) -> Boolean,
     selectedItems: List<T>,
+    onQueryChange: ((String) -> Unit)?,
     content: @Composable () -> Unit,
 ) {
     lateinit var box: ComboboxState<T>
@@ -227,6 +244,7 @@ private fun <T> ComboboxRoot(
     box.keyOf = itemKey
     box.textOf = itemText
     box.filter = filter
+    box.onQueryChange = onQueryChange
     box.choose = choose
     box.chosen = chosen
     CompositionLocalProvider(LocalCombobox provides box, content = content)

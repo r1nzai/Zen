@@ -93,7 +93,12 @@ export default function Combobox<T>(props: ComboboxProps<T>) {
     );
     const chosen = typeof value === 'string' ? [value] : (value ?? []);
 
-    const [query, setQuery] = useState('');
+    const [query, setOwnQuery] = useState('');
+    const setQuery = (next: string) => {
+        if (next === query) return;
+        setOwnQuery(next);
+        props.onQueryChange?.(next);
+    };
     const [active, setActive] = useState<string | null>(null);
     const [listLabelledBy, setListLabelledBy] = useState<string>();
     const create = useRef<((text: string) => void) | null>(null);
@@ -485,6 +490,12 @@ interface ComboboxBaseProps<T> {
     items: readonly T[];
     /** Whether an item matches the search (default: its text contains it, whatever the case and accents, by the locale's rules). */
     filter?: (item: T, query: string) => boolean;
+    /**
+     * What's typed in the search, as it changes ("" as the panel closes): for items searched
+     * elsewhere, e.g. on a server. Give `filter={() => true}` to show them as they come, and say
+     * it's searching in ComboboxEmpty.
+     */
+    onQueryChange?: (query: string) => void;
     /** Chosen items that aren't in `items` (e.g. just created), so the field can still show them. */
     selectedItems?: readonly T[];
     /** Form field name: the chosen key is submitted with the form (with `multiple`, each key). */
