@@ -67,8 +67,7 @@ export default function ConfirmDialog({
 }
 
 /** Other props (data-*, an id) go on the <dialog>. */
-export interface ConfirmDialogProps extends Omit<DialogProps, 'children' | 'role' | 'onOpenChange'> {
-    onOpenChange: (open: boolean) => void;
+export interface ConfirmDialogProps extends Omit<DialogProps, 'children' | 'role'> {
     confirmLabel: string;
     cancelLabel?: string;
     /** `negative` for a destructive action: the confirm button is red. */

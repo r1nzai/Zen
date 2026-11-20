@@ -157,7 +157,7 @@ const components = {
         </Card>
     ),
     ConfirmDialog: <ConfirmDialog open onOpenChange={() => {}} title="Sure?" confirmLabel="Yes" onConfirm={() => {}} />,
-    Dialog: <Dialog open title="Title" />,
+    Dialog: <Dialog onOpenChange={() => {}} open title="Title" />,
     ProgressRing: <ProgressRing value={0.5} label="Progress" />,
     Segmented: (
         <Segmented label="Pick" value="a" onValueChange={() => {}}>

@@ -50,7 +50,7 @@ export default function Dialog({
     const merged = useMergedRefs(ref, refProp);
     const titleId = useId();
     const descriptionId = useId();
-    useSheetSwipe(ref, dismissible && open ? side : undefined, () => onOpenChange?.(false));
+    useSheetSwipe(ref, dismissible && open ? side : undefined, () => onOpenChange(false));
     useModal(ref, open, initialFocus);
 
     return (
@@ -77,11 +77,11 @@ export default function Dialog({
             onCancel={(e) => {
                 // Escape: keep our `open` prop the source of truth.
                 e.preventDefault();
-                if (dismissible) onOpenChange?.(false);
+                if (dismissible) onOpenChange(false);
             }}
             onClick={(e) => {
                 // Only the backdrop hits the <dialog> itself; the content fills it edge to edge.
-                if (e.target === e.currentTarget && dismissible) onOpenChange?.(false);
+                if (e.target === e.currentTarget && dismissible) onOpenChange(false);
             }}
         >
             <div
@@ -106,14 +106,14 @@ export default function Dialog({
                         </p>
                     )}
                 </div>
-                <CloseContext.Provider value={() => onOpenChange?.(false)}>{children}</CloseContext.Provider>
+                <CloseContext.Provider value={() => onOpenChange(false)}>{children}</CloseContext.Provider>
             </div>
             {/* Last, so the dialog's own first field still gets focus when it opens. */}
             {dismissible && (
                 <button
                     type="button"
                     aria-label={closeLabel}
-                    onClick={() => onOpenChange?.(false)}
+                    onClick={() => onOpenChange(false)}
                     className={cx(
                         'text-muted-foreground hover:bg-tint/[0.07] hover:text-foreground absolute end-4 grid size-8 cursor-pointer place-items-center rounded-lg outline-hidden transition-colors focus-ring',
                         side === 'bottom'
@@ -198,7 +198,8 @@ export function DialogClose({ onClick, ...rest }: ButtonProps) {
 /** Other props (data-*, an id) go on the <dialog>. */
 export interface DialogProps extends Omit<ComponentProps<'dialog'>, 'open' | 'title'> {
     open: boolean;
-    onOpenChange?: (open: boolean) => void;
+    /** Asked to close (Escape, the close button, the backdrop, DialogClose): set `open` from it. */
+    onOpenChange: (open: boolean) => void;
     title: ReactNode;
     description?: ReactNode;
     children?: ReactNode;

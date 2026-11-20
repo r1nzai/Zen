@@ -63,7 +63,7 @@ describe('Toast', () => {
             const toast = useToast();
             const [open, setOpen] = useState(true);
             return open ? (
-                <Dialog open title="Change currency">
+                <Dialog onOpenChange={() => {}} open title="Change currency">
                     <button
                         onClick={() => {
                             toast('Converted to USD');

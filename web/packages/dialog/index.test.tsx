@@ -9,7 +9,7 @@ const dialogEl = () => document.querySelector('dialog')!;
 describe('Dialog', () => {
     it('opens as a modal when open', () => {
         render(
-            <Dialog open title="Rename" description="Pick a new name">
+            <Dialog onOpenChange={() => {}} open title="Rename" description="Pick a new name">
                 <p>body</p>
             </Dialog>,
         );
@@ -19,7 +19,7 @@ describe('Dialog', () => {
     });
 
     it('with side, is a sheet on that edge, still a labelled modal dialog', () => {
-        render(<Dialog open side="bottom" title="Filters" />);
+        render(<Dialog onOpenChange={() => {}} open side="bottom" title="Filters" />);
         const sheet = screen.getByRole('dialog', { name: 'Filters' });
         expect(sheet).toHaveAttribute('data-side', 'bottom');
         expect(sheet).toHaveClass('rounded-t-2xl');
@@ -27,11 +27,11 @@ describe('Dialog', () => {
     });
 
     it('stays closed when not open, and closes when open turns false', () => {
-        const { rerender } = render(<Dialog open={false} title="Rename" />);
+        const { rerender } = render(<Dialog onOpenChange={() => {}} open={false} title="Rename" />);
         expect(dialogEl().open).toBe(false);
-        rerender(<Dialog open title="Rename" />);
+        rerender(<Dialog onOpenChange={() => {}} open title="Rename" />);
         expect(dialogEl().open).toBe(true);
-        rerender(<Dialog open={false} title="Rename" />);
+        rerender(<Dialog onOpenChange={() => {}} open={false} title="Rename" />);
         expect(dialogEl().open).toBe(false);
     });
 
@@ -90,7 +90,7 @@ describe('Dialog', () => {
         function WithFocus() {
             const ref = useRef<HTMLInputElement>(null);
             return (
-                <Dialog open title="Rename" initialFocus={ref}>
+                <Dialog onOpenChange={() => {}} open title="Rename" initialFocus={ref}>
                     <input aria-label="first" />
                     <input aria-label="name" ref={ref} />
                 </Dialog>
@@ -391,7 +391,7 @@ describe('Dialog sheet swipe', () => {
         it('a swipe that began on a button is not a tap on it', () => {
             const onClick = vi.fn();
             render(
-                <Dialog open side="bottom" title="Filters">
+                <Dialog onOpenChange={() => {}} open side="bottom" title="Filters">
                     <button type="button" onClick={onClick}>
                         Pick
                     </button>
