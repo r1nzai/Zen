@@ -53,6 +53,30 @@ describe('LocaleProvider', () => {
         expect(screen.getByText('October 2026')).toBeInTheDocument();
     });
 
+    it('reads a locale as Intl does, underscores and case and all', () => {
+        render(
+            <LocaleProvider locale="FR_fr">
+                <Probe />
+                <Calendar defaultValue="2026-10-12" />
+                <Calendar defaultValue="2026-10-12" locale="de_DE" />
+            </LocaleProvider>,
+        );
+        expect(screen.getByText('fr-FR Clear')).toBeInTheDocument();
+        expect(screen.getByText('octobre 2026')).toBeInTheDocument();
+        expect(screen.getByText('Oktober 2026')).toBeInTheDocument();
+    });
+
+    it('takes a locale that isn’t one as en-US', () => {
+        render(
+            <LocaleProvider locale="not a locale">
+                <Probe />
+                <Calendar defaultValue="2026-10-12" />
+            </LocaleProvider>,
+        );
+        expect(screen.getByText('en-US Clear')).toBeInTheDocument();
+        expect(screen.getByText('October 2026')).toBeInTheDocument();
+    });
+
     it('words that take a value are functions', () => {
         render(
             <LocaleProvider messages={{ page: (n) => `Seite ${n}` }}>
