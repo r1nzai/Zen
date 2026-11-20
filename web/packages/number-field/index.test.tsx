@@ -23,6 +23,53 @@ describe('NumberField', () => {
         expect(onValueChange).toHaveBeenLastCalledWith(null, { reason: 'input' });
     });
 
+    it.each([
+        ['de-DE', '1,234.5'],
+        ['en-US', '5-3'],
+        ['en-US', '1e3'],
+        ['en-US', '1a2'],
+        ['en-US', '12.3.4'],
+    ])('in %s, takes nothing from %s: it isn’t a number', (locale, typed) => {
+        const onValueChange = vi.fn();
+        const onValueCommit = vi.fn();
+        render(
+            <NumberField
+                aria-label="Amount"
+                locale={locale}
+                defaultValue={7}
+                onValueChange={onValueChange}
+                onValueCommit={onValueCommit}
+            />,
+        );
+        fireEvent.focus(field());
+        fireEvent.change(field(), { target: { value: typed } });
+        expect(onValueChange).not.toHaveBeenCalled();
+        fireEvent.blur(field());
+        expect(onValueCommit).toHaveBeenLastCalledWith(7, { reason: 'input' });
+        expect(field()).toHaveValue('7');
+    });
+
+    it.each([
+        ['en-US', { style: 'currency', currency: 'USD' } as const, '-$1,234.50', -1234.5],
+        ['en-US', { style: 'unit', unit: 'kilometer' } as const, '12 km', 12],
+        ['fr-FR', undefined, '1 234,5', 1234.5],
+        ['en-IN', undefined, '1,52,000', 152000],
+        ['ar-EG', undefined, '١٬٢٣٤٫٥', 1234.5],
+    ])('in %s with %o, reads %s, as the field writes it', (locale, formatOptions, typed, expected) => {
+        const onValueChange = vi.fn();
+        render(
+            <NumberField
+                aria-label="Amount"
+                locale={locale}
+                formatOptions={formatOptions}
+                onValueChange={onValueChange}
+            />,
+        );
+        fireEvent.focus(field());
+        fireEvent.change(field(), { target: { value: typed } });
+        expect(onValueChange).toHaveBeenLastCalledWith(expected, { reason: 'input' });
+    });
+
     it('reads percentages as fractions', () => {
         const onValueChange = vi.fn();
         render(<NumberField aria-label="Rate" formatOptions={{ style: 'percent' }} onValueChange={onValueChange} />);
