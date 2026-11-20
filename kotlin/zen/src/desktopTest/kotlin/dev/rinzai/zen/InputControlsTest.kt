@@ -22,7 +22,9 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.codeinput.CodeInput
 import dev.rinzai.zen.rangeslider.RangeSlider
+import dev.rinzai.zen.repeatpicker.RepeatPicker
 import dev.rinzai.zen.taginput.TagInput
 import dev.rinzai.zen.timefield.TimeField
 import kotlin.test.Test
@@ -157,5 +159,37 @@ class InputControlsTest {
         drag(800f, 700f)
         assertEquals(700f..800f, value)
         assertEquals(listOf(200f..300f, 300f..400f, 800f..900f, 700f..800f), commits)
+    }
+
+    @Test
+    fun codeInputTakesDigitsFromAnyScriptAsAscii() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var code by mutableStateOf("")
+        setContent { ZenTheme { CodeInput(code, { code = it }, length = 4, label = "Code") } }
+        mainClock.advanceTimeBy(300)
+        val field = onNodeWithContentDescription("Code")
+        field.requestFocus()
+        for (typed in listOf("١٢٣٤", "۱۲۳۴", "१२३४", "１２３４")) {
+            code = ""
+            mainClock.advanceTimeBy(100)
+            field.performTextReplacement(typed)
+            mainClock.advanceTimeBy(100)
+            assertEquals("1234", code, typed)
+        }
+    }
+
+    @Test
+    fun repeatPickerReadsHowManyInAnyScriptsDigits() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var rule by mutableStateOf(Repeat(1, RepeatUnit.Day))
+        setContent { ZenTheme { RepeatPicker(rule, { rule = it }, locale = "en-US") } }
+        mainClock.advanceTimeBy(300)
+        for (typed in listOf("١٢", "۱۲", "१२", "１２")) {
+            rule = Repeat(1, RepeatUnit.Day)
+            mainClock.advanceTimeBy(100)
+            onNodeWithContentDescription("How many").performTextReplacement(typed)
+            mainClock.advanceTimeBy(100)
+            assertEquals(Repeat(12, RepeatUnit.Day), rule, typed)
+        }
     }
 }
