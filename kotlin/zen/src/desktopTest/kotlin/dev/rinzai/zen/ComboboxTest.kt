@@ -61,4 +61,26 @@ class ComboboxTest {
         mainClock.advanceTimeBy(500)
         assertEquals(listOf("nyc", ""), asked)
     }
+
+    @Test
+    fun saysTheListIsEmptyBeforeAnythingIsTyped() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent {
+            ZenTheme {
+                Combobox(emptyList<String>(), null, {}) {
+                    ComboboxTrigger(label = "Payee")
+                    ComboboxPopup {
+                        ComboboxSearch()
+                        ComboboxList<String> { ComboboxEmpty { Text("Type to search") } }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        val trigger = onNodeWithContentDescription("Payee")
+        trigger.requestFocus()
+        trigger.performKeyInput { pressKey(Key.DirectionDown) }
+        mainClock.advanceTimeBy(500)
+        onNodeWithText("Type to search").assertExists()
+    }
 }

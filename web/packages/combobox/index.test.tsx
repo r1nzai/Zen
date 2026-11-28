@@ -195,6 +195,22 @@ describe('Combobox', () => {
         expect(asked).toEqual(['nyc', '']);
     });
 
+    it('says the list is empty before anything is typed, as after', () => {
+        render(
+            <Combobox items={[] as string[]}>
+                <ComboboxTrigger />
+                <ComboboxPopup>
+                    <ComboboxSearch />
+                    <ComboboxList>
+                        <ComboboxEmpty>Type to search</ComboboxEmpty>
+                    </ComboboxList>
+                </ComboboxPopup>
+            </Combobox>,
+        );
+        fireEvent.keyDown(field(), { key: 'Enter' });
+        expect(screen.getByText('Type to search')).toBeInTheDocument();
+    });
+
     it('renders your own item content, with any item shape', () => {
         render(<Single />);
         expect(option(/Checking \(chk\)/)).toBeInTheDocument();
