@@ -437,11 +437,11 @@ export function ComboboxItem<T>({ item, className, children }: ComboboxItemProps
     );
 }
 
-/** Shown when the search matches nothing. */
+/** Shown when the list has nothing: the search matches nothing, or there are no items (yet). */
 export function ComboboxEmpty({ children }: { children?: ReactNode }) {
     const box = useCombobox();
     const m = useMessages();
-    if (!box.query || box.matches.length) return null;
+    if (box.matches.length) return null;
     return <li className="text-muted-foreground cursor-not-allowed px-3 py-2 text-sm">{children ?? m.noResults}</li>;
 }
 

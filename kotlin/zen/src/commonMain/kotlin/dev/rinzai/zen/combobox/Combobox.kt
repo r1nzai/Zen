@@ -509,11 +509,11 @@ fun <T> ComboboxItem(item: T, modifier: Modifier = Modifier, content: (@Composab
     }
 }
 
-/** Shown when the search matches nothing. */
+/** Shown when the list has nothing: the search matches nothing, or there are no items (yet). */
 @Composable
 fun ComboboxEmpty(content: (@Composable () -> Unit)? = null) {
     val box = combobox<Any?>()
-    if (box.query.isEmpty() || box.matches.isNotEmpty()) return
+    if (box.matches.isNotEmpty()) return
     ProvideText(color = Zen.tokens.mutedForeground.color(), style = TextStyles.sm) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             content?.invoke() ?: Text(LocalMessages.current.noResults)
