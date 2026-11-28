@@ -166,20 +166,23 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
         return () => document.removeEventListener('keydown', onKeyDown);
     }, []);
 
-    const dismiss = useCallback((id: number, how: 'fade' | 'swipe' = 'fade') => {
-        setToasts((ts) => ts.map((t) => (t.id === id ? { ...t, leaving: how } : t)));
-        setTimeout(() => {
-            setToasts((ts) => {
-                const rest = ts.filter((t) => t.id !== id);
-                // The deck is gone from under the pointer, so no leave event will come.
-                if (!rest.length) setHovered(false);
-                return rest;
-            });
-            setHeights(({ [id]: _gone, ...hs }) => hs); // oxlint-disable-line @typescript-eslint/no-unused-vars
-            clocks.delete(id);
-            entered.delete(id);
-        }, EXIT_MS);
-    }, [clocks, entered]);
+    const dismiss = useCallback(
+        (id: number, how: 'fade' | 'swipe' = 'fade') => {
+            setToasts((ts) => ts.map((t) => (t.id === id ? { ...t, leaving: how } : t)));
+            setTimeout(() => {
+                setToasts((ts) => {
+                    const rest = ts.filter((t) => t.id !== id);
+                    // The deck is gone from under the pointer, so no leave event will come.
+                    if (!rest.length) setHovered(false);
+                    return rest;
+                });
+                setHeights(({ [id]: _gone, ...hs }) => hs); // oxlint-disable-line @typescript-eslint/no-unused-vars
+                clocks.delete(id);
+                entered.delete(id);
+            }, EXIT_MS);
+        },
+        [clocks, entered],
+    );
 
     const add = useCallback((title: string, options: ToastOptions = {}) => {
         const id = nextId++;
