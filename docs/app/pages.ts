@@ -207,7 +207,7 @@ export const COMPONENTS: ComponentDoc[] = [
             'ComboboxEmpty',
             'ComboboxCreate',
         ],
-        examples: ['Accounts', 'Tags', 'ManyItems'],
+        examples: ['Accounts', 'Tags', 'ServerSearch', 'ManyItems'],
     },
     {
         slug: 'command-palette',
@@ -221,9 +221,10 @@ export const COMPONENTS: ComponentDoc[] = [
         slug: 'date-picker',
         title: 'Date Picker',
         description:
-            'A field that opens a calendar: one date, or a range previewed as you point. Dates are "YYYY-MM-DD" strings, so they never shift with time zones.',
+            'A field that opens a calendar: one date, or a range previewed as you point. Dates are "YYYY-MM-DD" strings, so they never shift with time zones; parseDate reads one from text.',
         parts: ['DatePicker', 'DateRangePicker'],
-        examples: ['Default', 'Range', 'Presets', 'InField'],
+        imports: ['DatePicker', 'DateRangePicker', 'parseDate', 'parseDateRange'],
+        examples: ['Default', 'Range', 'Presets', 'InField', 'FromText'],
     },
     {
         slug: 'dialog',
@@ -650,6 +651,7 @@ export const COMPONENTS: ComponentDoc[] = [
         description:
             'Short messages that confirm an action or report a problem, with an optional action like Undo. They stack into a deck that fans out when pointed at, and swipe away.',
         parts: ['ToastProvider'],
+        examples: ['Tones', 'Progress'],
     },
     { slug: 'toggle', title: 'Toggle', description: 'An on/off switch.', parts: ['Toggle'] },
     {
