@@ -1,6 +1,8 @@
 package dev.rinzai.zen
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,11 +34,13 @@ import dev.rinzai.zen.table.TableRow
 import dev.rinzai.zen.table.TableSelectCell
 import dev.rinzai.zen.table.TableSelectHead
 import dev.rinzai.zen.table.TableSelection
+import dev.rinzai.zen.table.TableSpacerCell
 import dev.rinzai.zen.table.TableSpacerRow
 import dev.rinzai.zen.table.TableSwipeAction
 import dev.rinzai.zen.table.TableSwipeRow
 import dev.rinzai.zen.table.rememberTableScrollState
 import dev.rinzai.zen.table.rememberTableSelection
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -129,5 +134,49 @@ class TableRowsTest {
         mainClock.advanceTimeBy(2000)
         onNodeWithText("Row $count").assertIsDisplayed()
         assertTrue(onAllNodesWithText("Row", substring = true).fetchSemanticsNodes().size < 30)
+    }
+
+    @Test
+    fun windowedColumnsScrollSidewaysToTheirEndAligned() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        lateinit var sideways: ScrollState
+        setContent {
+            ZenTheme {
+                sideways = rememberScrollState()
+                val months = rememberVirtualColumns(360, 100.dp, sideways, offset = 150.dp)
+                TableContainer(Modifier.width(500.dp).height(240.dp), horizontalScroll = sideways) {
+                    Table {
+                        TableHeader {
+                            TableRow {
+                                TableHead(width = 150.dp, sticky = true) { Text("Line") }
+                                TableSpacerCell(months.paddingStart)
+                                for (m in months.items) TableHead(width = 100.dp) { Text("M${m.index + 1}") }
+                                TableSpacerCell(months.paddingEnd)
+                            }
+                        }
+                        TableBody(listOf("Rent", "Food"), key = { it }) { line ->
+                            TableRow {
+                                TableCell(width = 150.dp, sticky = true) { Text(line) }
+                                TableSpacerCell(months.paddingStart)
+                                for (m in months.items) TableCell(width = 100.dp) { Text("$line ${m.index + 1}") }
+                                TableSpacerCell(months.paddingEnd)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(300)
+        val heads = { onAllNodesWithText("M", substring = true).fetchSemanticsNodes().size }
+        assertTrue(heads() < 15, "${heads()} month headings")
+        assertEquals(150 + 360 * 100, with(density) { (sideways.maxValue + sideways.viewportSize).toDp().value.toInt() })
+        runOnIdle { runBlocking { sideways.scrollTo(sideways.maxValue) } }
+        mainClock.advanceTimeBy(300)
+        onNodeWithText("M360").assertIsDisplayed()
+        onNodeWithText("Rent 360").assertIsDisplayed()
+        assertTrue(heads() < 15, "${heads()} month headings")
+        assertEquals(onNodeWithText("M360").getBoundsInRoot().left, onNodeWithText("Rent 360").getBoundsInRoot().left)
+        // The sticky first column stays at the start.
+        assertTrue(onNodeWithText("Rent").getBoundsInRoot().left < 20.dp)
     }
 }
