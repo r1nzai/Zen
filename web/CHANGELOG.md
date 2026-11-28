@@ -5,6 +5,18 @@
 ### Breaking changes
 
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, as `formatAmount` does: `parseMoneyInput(text, currency, locale)`. They read the locale's digits, decimal separator and grouping, so what `formatAmount` writes reads back as the same amount. `'en-US'` reads text as they did before.
+- **`Repeat`** has an optional `weekStartsOn`: weekly rules count their weeks from it (Sunday when it's missing, as before). **RepeatPicker** writes its week start into the weekly rules it gives, and **`describeRepeat`** lists the days in that week's order ("Mon, Sun" in en-GB).
+- **`DateString`**, **`Month`** and **`TimeString`** are template-literal types (`` `${number}-${number}-${number}` ``, `` `${number}-${number}` ``, `` `${number}:${number}` ``), not `string`: state that holds one is typed `useState<DateString | null>`. Text from elsewhere goes through the new **`parseDate`**, **`parseDateRange`**, **`parseMonth`** and **`parseTime`**, which give null for a date, month or time that isn't one.
+- The date and month helpers (`formatDate`, `addDays`, `dayOfWeek`, `daysInMonth`, `monthIndex`, `formatMonth`, `nextOccurrences`…) throw a `RangeError` for a date or month that isn't one (`"2026-02-31"`), instead of rolling it over to another day. They take dates written without their 0s (`"2026-9-3"`) and give dates back in full. New: **`toDate`**, **`toMonth`** and **`monthOf`**.
+- **CodeInput**'s `allowed` is a predicate on one character, `(char: string) => boolean`, not a RegExp. The default keeps digits and keeps the numeric keyboard; any other `allowed` gets the text keyboard.
+- **MoneyInput** throws a `RangeError` naming the prop when `currency` isn't an ISO 4217 code; `"usd"` is read as `"USD"`.
+- **MoneyInput**'s `onValueChange` reports every keystroke (null while the text isn't an amount, as `live` did), and the new **`onValueCommit`** gives each finished edit, on blur or Enter. `live` is gone. Escape goes back to the amount from before the edit, and reports it. An editor that saved and closed on `onValueChange` (in an EditableCell) moves to `onValueCommit`. `useMoneyInput` no longer returns `setText`.
+- **`RateTable`**'s and **`ForeignAmount`**'s `date` is a `DateString`. **MoneyInput** checks what `loadRates` gives with `isRateTable`: a table that isn't one is "couldn't get the rate".
+- **Dialog**'s `onOpenChange` is required, as in Kotlin: without it, its close button, Escape and the backdrop did nothing.
+- **ConfirmDialog**'s `onConfirm` may return a promise, and is typed `() => void | Promise<unknown>`: the confirm button spins and the dialog stays until it settles, closing when it fulfils and staying open for another try when it rejects. A function that returned something else (`() => deleting && remove(deleting)`) needs braces.
+- **`useMediaPlayer`**'s `play()` no longer rejects. A play the browser won't start without a tap first (the autoplay rule) sets the new **`blocked`** until it plays; show a play button for it.
+- **Combobox** needs `itemKey` and `itemText` for items other than strings, numbers and `{ key, text }`: without them, `[{ id, name }]` showed blank options and threw on typing. Strings and numbers read as themselves, as in Kotlin.
+- **FilterChip**'s × is named after the chip, "Remove Amount: $50–$500", when its content is plain text; content that isn't text needs `removeLabel`. `FilterChipProps` is a type, not an interface.
 
 ### Added to existing components
 
@@ -15,12 +27,59 @@
 - **Field**'s error turns every control in it red, as InputGroup's `invalid` already did: Input, Textarea, Select, Combobox, the date, month and time pickers, TagInput and InputGroup, with a red halo while focused or open.
 - **MoneyInput** keeps the amount it shows, in every locale. Before, it read its own text as English: with a decimal comma (French, German, Spanish and most of Europe), €1.50 showed as 1,50 and was saved as €150.00 when the field was only focused and left. A minus written − (Finnish, Swedish, Norwegian) was dropped, and Swiss apostrophe grouping and Arabic, Persian or Devanagari digits weren't taken at all.
 - **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units (about $70 trillion) exactly. Before, the last digit could change.
+- **Dates before 1970** have the right weekday: Calendar, CalendarHeatmap, RepeatPicker and `nextOccurrences` were a weekday off or failed for them. Years 0 to 99 are themselves, not 1900 to 1999. Without the browser's week data, the first day of the week now agrees with CLDR for every region (the UAE, China, Iceland and the Maldives were wrong).
+- **Weekly repeats** count weeks from the week's first day: "every 2 weeks on Mon and Sun" from a Monday in a Monday-first locale includes that week's Sunday.
+- **Calendar**: arrow keys from a day of the next or previous month move from that day; keys held with Alt, Ctrl or ⌘ are the browser's. A Calendar with no `value` hydrates when the server's day isn't the reader's: until then it shows the month's outline.
+- **`cx`** keeps classes that set other properties: `text-shadow-*` with a text colour, `inset-shadow-*` and `inset-ring-*` with `inset-*`, `bg-blend-*`, `bg-size-*` and `bg-position-*` with a background colour, `stroke-[1.5]` (a width) with a stroke colour, and the rest of Tailwind 4.3's newer families. Arbitrary values are read as Tailwind reads them.
+- **NumberField** with `style: 'percent'` gives 0.333 for 33.3%, not 0.33299999999999996. ↑ and ↓ from a value between steps go to the next step (2.5 → 3), as a native input does.
+- **AnimatedNumber** ends on the exact value, not a rounded one. **ProgressRing** shows an empty ring for NaN (e.g. 0 of 0) instead of crashing. **Meter** reports no value below 0.
+- **`convertMinor`** rounds halves away from zero, so a refund converts to exactly the negative of the charge.
+- **AllocationBar**, **DonutChart** and **Chart**'s default number format write numbers in the LocaleProvider's locale (DonutChart takes a `locale` too).
+- **Select** and **Menu** typeahead: the same letter again moves to the next option starting with it, and a space while typing is part of the search ("united k"), as in a native select.
+- **CommandPalette** search and **Combobox**'s default filter ignore case and accents by the locale's rules: "istanbul" finds İstanbul, "cafe" finds Café.
+- **Toolbar**, **ToggleGroup**, **Menubar**, **Tabs**, **SeekBar**, submenus and **TimeField** leave keys held with Alt, Ctrl or ⌘ to the browser (Back, Forward, print, switching tabs).
+- **CodeInput** keeps every digit of a code pasted with a separator ("123-456").
+- **RangeSlider** commits only when the value changed (tabbing through no longer does), and thumbs that have met can be dragged apart either way.
+- **TimeField** shows a value set from outside, or a form reset, after a part was cleared.
+- **TagInput** keeps text that `validate` refuses, to be put right.
+- **Table** sorting descending keeps rows that tie in their order. **Tree** groups opened or closed in quick succession all finish.
+- Controls that take part in a form go back to their first value when it resets, with or without a `name`.
+- **Calendar**, **DatePicker**, **DateRangePicker**, **MonthPicker**, **TimeField**, **CalendarHeatmap** and **RepeatPicker** read a date, month or time written without its 0s (`"2026-9-3"`, `"2026-9"`, `"9:30"`) as the one it looks like, and one that isn't real (`"2026-02-31"`) as none, rather than the 3rd of March or a blank grid.
+- **NumberField** takes nothing from text that isn't a number ("5-3", "1e3", "12.3.4", "1,234.5" in German): the value stays as it was and the text goes back to it on leaving. Before, it read the digits it could find. A `step` of 0 or less steps by 1; a `step` too small to write without an exponent (1e-7) steps; `max` below `min` is `min`, as in a native range.
+- **CodeInput** and **RepeatPicker** take digits from any script (Arabic-Indic, Persian, Devanagari, full-width) as ASCII digits; TimeField and MoneyInput read them through the same helper.
+- **LocaleProvider** and `useLocale` read a locale as Intl does: `"en_US"` is `en-US`, `"EN-us"` is `en-US`, and a tag Intl can't read is `en-US` instead of an exception at the first format.
+- **ThemeToggle**'s wave reports a theme change that throws once, rather than again as an unhandled rejection.
+- **MoneyInput** takes loaded rates that aren't rates (a rate of 0 or a string, a date that isn't one, no rates) as none and says so, instead of crashing or converting at a nonsense rate. The rate's day is written as the locale writes a day.
+- **Sparkline** leaves a gap for a value that isn't a number, as Chart does, instead of an `NaN` path; **Meter** takes NaN as none, as ProgressRing does.
+- **ColorPicker** and **ColorPanel** read their value once, as they keep it: `"#FF000080"` without `alpha` is `#ff0000` in the trigger, the hex field and the form value alike.
+- **LoadMore**, **ConfirmDialog**, **FilterBar**, **FilterChip** and **TableHead** call `onLoadMore`, `onConfirm`, `onClear`, `onRemove` and `onSort` with nothing, not the click event.
+- **LoadMore** has `failed`: after a load fails it says so and waits for Try again, instead of asking again in a tight loop while it's in view. New messages `loadMoreFailed` and `tryAgain`.
+- **`useToast`**'s toast takes its id back: `toast.update(id, title, options)` says something else on it, its countdown starting afresh ("Uploading…", then "Uploaded"), and `toast.dismiss(id)` takes it away. The new **`Toaster`** type is what `useToast` returns.
+- **MediaSession**'s play from the lock screen or headset no longer leaves an unhandled rejection when the browser refuses it.
+- **`useMediaSession`** in more than one place: the one that came last shows on the lock screen, and when it goes the one before shows again. Before, any of them going cleared the page's controls while another still played.
+- **Combobox** has `onQueryChange`: it says what's typed in the search, for items searched on a server (give `filter={() => true}` to show them as they come, and say it's searching in ComboboxEmpty).
+- **FileDrop** has `onReject`: it gets the files it doesn't take (those `accept` refuses, and those past the first without `multiple`), which before went without a word.
+- **FilterBar** and **TagInput**: a × (or Clear all) that has focus hands it to the × now in its place, else the one before, else what follows the bar (TagInput: the field), instead of losing it to the page.
 
 ### Kotlin
 
 - **Field**'s error turns every control in it red, as on the web; before, only Input took it.
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, and **MoneyInput** keeps the amount it shows in every locale, as on the web. **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units exactly, except on iOS, whose number formatter rounds them as a double.
+- **`Repeat`** has `weekStartsOn`, and **`search`** takes a `locale`, as on the web.
+- The same fixes as the web, where Kotlin had the fault: weekly repeats, the week-start fallback (wasm), Calendar keys, NumberField, ProgressRing, Meter, `convertMinor`, Chart and DonutChart locale, typeahead, search, modifier keys, RangeSlider, TimeField, TagInput, Table sorting and Tree.
+- **`parseDate`**, **`parseDateRange`**, **`parseMonth`**, **`parseTime`**, **`toDate`**, **`toMonth`** and **`monthOf`**, and the components reading their dates, months and times with them, as on the web. The date helpers throw `IllegalArgumentException` for a date that isn't one (`"Not a date: \"2026-02-31\""`); **`formatTime`** for a time that isn't one.
+- **NumberField** reads text strictly, and sanitises `step`, `largeStep` and `max`, as on the web. **MoneyInput** checks loaded rates with the new **`isRateTable`**. **Meter** no longer throws for NaN, and **Sparkline** leaves a gap for it. **ColorPicker** reads its value once. **LoadMore** has `failed`. **CodeInput** and **RepeatPicker** take digits from any script. **MoneyInput** reads its currency code once, in any case, and fails naming the parameter for one that isn't a code.
+- **ConfirmDialog**'s `onConfirm` is a `suspend` function, waited for as on the web.
+- **Toaster** has `update(id, …)` and `dismiss(id)`, as on the web.
+- **MoneyInput** reports every keystroke and has `onValueCommit`, as on the web; `live` is gone, and `MoneyInputState.text` is read-only.
+- A disabled or busy **Button** (and every control built the same way) is still a button to a screen reader, said to be off. Before, it was bare text.
+- **MediaPlayer** has `blocked`, as on the web: on wasm a play the browser refuses no longer shows as playing.
+- **Combobox** has `onQueryChange`, as on the web, and its open list follows items that change.
+- **FileDrop** has `onReject`, as on the web.
+- **FilterChip(text, onRemove)** names its × "Remove <text>"; the overload taking content requires `removeLabel`. **FilterBar** and **TagInput** hand focus on from a removed ×, as on the web, and a chip fading out is inert. **ControlState** has `focused`.
+- **MediaSession** in more than one place shows the one composed last, and the one before again when it goes, on every platform (BackgroundMediaSession too). Before, any of them going cleared the app's now playing (on Android, its notification and playback service) while another still played.
 - **`rememberVirtualColumns`** and **TableSpacerCell**, as on the web; **TableContainer** takes its sideways scroll as `horizontalScroll`, to window columns by.
+- **BackgroundMediaSession** (Android): the MediaSession for a Service that owns the player, so the music outlives the activity (swiped away from recents, or destroyed in the background). It takes the same `MediaSessionPlayer`, runs the same playback service while it plays, and is closed when the player goes.
 
 ## 0.19.0
 
