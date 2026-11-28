@@ -64,6 +64,7 @@
 
 ### Kotlin
 
+- **Toast**: the first toast shows whole. Before, it could show as a line at the bottom of the window.
 - **ComboboxEmpty** shows whenever the list has nothing, as on the web.
 - **Field**'s error turns every control in it red, as on the web; before, only Input took it.
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, and **MoneyInput** keeps the amount it shows in every locale, as on the web. **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units exactly, except on iOS, whose number formatter rounds them as a double.
