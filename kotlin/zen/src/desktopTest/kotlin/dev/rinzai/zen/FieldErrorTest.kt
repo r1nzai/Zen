@@ -2,6 +2,7 @@ package dev.rinzai.zen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
@@ -41,15 +42,20 @@ class FieldErrorTest {
         var error by mutableStateOf<String?>(null)
         setContent {
             ZenTheme {
-                Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Field("Payee", error = error) { Input("", {}) }
-                    Field("Note", error = error) { Textarea("", {}) }
-                    Field("Category", error = error) { Select(null, {}) { SelectItem("rent", "Rent") } }
-                    Field("Account", error = error) { Combobox(listOf("Checking"), null, {}) { ComboboxTrigger() } }
-                    Field("Due", error = error) { DatePicker(null, {}) }
-                    Field("Month", error = error) { MonthPicker(null, {}) }
-                    Field("Labels", error = error) { TagInput(emptyList(), {}) }
-                    Field("Amount", error = error) { InputGroup { InputGroupInput("", {}) } }
+                // Two columns: one would run past the bottom of the 768px window.
+                Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Field("Payee", error = error) { Input("", {}) }
+                        Field("Note", error = error) { Textarea("", {}) }
+                        Field("Category", error = error) { Select(null, {}) { SelectItem("rent", "Rent") } }
+                        Field("Account", error = error) { Combobox(listOf("Checking"), null, {}) { ComboboxTrigger() } }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Field("Due", error = error) { DatePicker(null, {}) }
+                        Field("Month", error = error) { MonthPicker(null, {}) }
+                        Field("Labels", error = error) { TagInput(emptyList(), {}) }
+                        Field("Amount", error = error) { InputGroup { InputGroupInput("", {}) } }
+                    }
                 }
             }
         }
