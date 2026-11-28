@@ -280,6 +280,16 @@ export function TableSpacerRow({ height, colSpan }: { height: number; colSpan: n
     );
 }
 
+/**
+ * An empty cell of a given width, standing in for columns scrolled out of view
+ * (see useVirtualColumns): one before and one after the rendered columns, in
+ * every row. Give the real cells `aria-colindex`, and the Table `aria-colcount`.
+ */
+export function TableSpacerCell({ width }: { width: number }) {
+    if (width <= 0) return null;
+    return <td aria-hidden style={{ width, minWidth: width, padding: 0, border: 0 }} />;
+}
+
 /** One row spanning the table, for "nothing here" messages. */
 export function TableEmpty({ colSpan, children }: { colSpan: number; children?: ReactNode }) {
     const m = useMessages();

@@ -206,6 +206,7 @@ export {
     type TableSelectCellProps,
     TableSelectHead,
     type TableSelectHeadProps,
+    TableSpacerCell,
     TableSpacerRow,
     TableSwipeAction,
     type TableSwipeActionProps,
@@ -325,7 +326,13 @@ export {
     weekStart,
 } from './utils/date';
 export { type AnchoredPopupOptions, useAnchoredPopup } from './utils/useAnchoredPopup';
-export { useVirtualList, type VirtualItem, type VirtualListOptions } from './utils/useVirtualList';
+export {
+    useVirtualColumns,
+    useVirtualList,
+    type VirtualColumnsOptions,
+    type VirtualItem,
+    type VirtualListOptions,
+} from './utils/useVirtualList';
 export { applyGraphicsMode, detectGraphicsMode, type GraphicsMode } from './utils/graphics';
 export {
     currencySymbol,

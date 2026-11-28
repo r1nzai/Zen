@@ -582,7 +582,7 @@ export const COMPONENTS: ComponentDoc[] = [
         slug: 'table',
         title: 'Table',
         description:
-            'Composable tables: a glass panel that scrolls, sticky headers, first column and totals, sortable columns, rows reordered by drag and drop (into groups and under other rows), and virtual rows for long lists.',
+            'Composable tables: a glass panel that scrolls, sticky headers, first column and totals, sortable columns, rows reordered by drag and drop (into groups and under other rows), and virtual rows and columns for long lists (useVirtualList, useVirtualColumns).',
         parts: [
             'TableContainer',
             'Table',
@@ -591,6 +591,7 @@ export const COMPONENTS: ComponentDoc[] = [
             'TableFooter',
             'TableFooterCell',
             'TableSpacerRow',
+            'TableSpacerCell',
             'TableSelectCell',
             'TableSelectHead',
             'SelectionBar',
@@ -691,7 +692,7 @@ export const COMPONENTS: ComponentDoc[] = [
         title: 'Tree Table',
         kotlinPackage: 'treetable',
         description:
-            'Rows that open into child rows, animated, built from useTree and the Table parts. With virtual rows and editable cells, enough for a budget planner.',
+            'Rows that open into child rows, animated, built from useTree and the Table parts. With virtual rows and columns and editable cells, enough for a budget planner over years.',
         parts: ['TreeRow', 'TreeCell', 'TreeLabel', 'TreeToggle'],
         examples: ['Basic', 'Planner'],
     },
