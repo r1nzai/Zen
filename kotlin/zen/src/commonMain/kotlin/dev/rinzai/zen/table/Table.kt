@@ -19,6 +19,7 @@ import dev.rinzai.zen.viewTransition
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -225,8 +226,7 @@ internal class CellData(
  * they frost), not with it, so that what scrolls under them is what they frost.
  */
 @Stable
-private class Sticky(val v: TableScrollState) {
-    val h = ScrollState(0)
+private class Sticky(val v: TableScrollState, val h: ScrollState) {
     val scroller = TableScroller(v)
     /** The table's size, measured in the look-ahead pass: whether it overflows the view, so takes scrollbars. */
     val gutter = Gutter()
@@ -287,11 +287,13 @@ fun TableContainer(
     label: String? = null,
     /** Its vertical scroll, to window the rows by (rememberVirtualList). */
     scroll: TableScrollState = rememberTableScrollState(),
+    /** Its sideways scroll, to window the columns by (rememberVirtualColumns). */
+    horizontalScroll: ScrollState = rememberScrollState(),
     content: @Composable () -> Unit,
 ) {
     val shape = Zen.radii.xl
     val t = Zen.tokens
-    val sticky = remember(scroll) { Sticky(scroll) }
+    val sticky = remember(scroll, horizontalScroll) { Sticky(scroll, horizontalScroll) }
     // Where there's no live blur (a touch screen), solid.
     val fill = if (coarsePointer) t.card.color() else t.card.color(0.6f)
     // What's under the panel, which its sticky parts frost along with the rows: the page's
@@ -606,6 +608,17 @@ fun TableSpacerRow(height: Dp) {
         val px = with(LocalDensity.current) { height.roundToPx() }
         Box(Modifier.then(CellData(LocalRow.current!!, LocalPart.current, null, start = false, span = true, extent = px)).semantics { hideFromAccessibility() })
     }
+}
+
+/**
+ * An empty cell `width` wide, standing in for the columns scrolled out of view (rememberVirtualColumns'
+ * paddingStart and paddingEnd): one before and one after the columns had, in every row.
+ */
+@Composable
+fun TableSpacerCell(width: Dp) {
+    if (width <= 0.dp) return
+    val row = LocalRow.current ?: error("TableSpacerCell must be inside TableRow")
+    Box(Modifier.then(CellData(row, LocalPart.current, width, start = false, span = false)).semantics { hideFromAccessibility() })
 }
 
 /** The column headings: a row over the rest, which stays at the top as the body scrolls in a TableContainer. */

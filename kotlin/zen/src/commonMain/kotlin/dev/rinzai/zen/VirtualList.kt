@@ -13,13 +13,17 @@ import dev.rinzai.zen.table.TableScrollState
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** One item a virtual list has now: its place, and where it starts from the top of the list. */
+/** One item a virtual list has now: its place, and where it starts from the start of the list. */
 @Immutable
 data class VirtualItem(val index: Int, val start: Dp, val size: Dp)
 
 /** The items in view (and a few either side), and the room the others take above and below. */
 @Immutable
 class VirtualList internal constructor(val items: List<VirtualItem>, val totalSize: Dp, val paddingTop: Dp, val paddingBottom: Dp)
+
+/** The columns in view (and a few either side), and the room the others take before and after. */
+@Immutable
+class VirtualColumns internal constructor(val items: List<VirtualItem>, val totalSize: Dp, val paddingStart: Dp, val paddingEnd: Dp)
 
 /**
  * Windowing for a scrolling list whose rows are all `itemHeight` tall: only the rows in view of
@@ -29,32 +33,43 @@ class VirtualList internal constructor(val items: List<VirtualItem>, val totalSi
  */
 @Composable
 fun rememberVirtualList(count: Int, itemHeight: Dp, scroll: ScrollState, overscan: Int = 6, keep: Int? = null): VirtualList =
-    virtualList(count, itemHeight, scroll, { scroll.value }, { scroll.viewportSize }, overscan, keep)
+    window(count, itemHeight, scroll, { scroll.value }, { scroll.viewportSize }, 0.dp, overscan, keep).let { VirtualList(it.items, it.total, it.before, it.after) }
 
 /** For a TableContainer's rows: give the container the same `scroll`. */
 @Composable
 fun rememberVirtualList(count: Int, itemHeight: Dp, scroll: TableScrollState, overscan: Int = 6, keep: Int? = null): VirtualList =
-    virtualList(count, itemHeight, scroll, { scroll.value }, { scroll.viewportSize }, overscan, keep)
+    window(count, itemHeight, scroll, { scroll.value }, { scroll.viewportSize }, 0.dp, overscan, keep).let { VirtualList(it.items, it.total, it.before, it.after) }
+
+/**
+ * Windowing for columns that are all `itemWidth` wide, scrolling sideways by `scroll` (a
+ * TableContainer's `horizontalScroll`): only the columns in view (plus `overscan` either side) are
+ * had. In a table, put a TableSpacerCell `paddingStart` wide before them in every row and one
+ * `paddingEnd` wide after. `offset` is what comes before the first column (a sticky first column's
+ * width); `keep` is a column to have even out of view (one with a cell being edited), and those
+ * between it and the rest.
+ */
+@Composable
+fun rememberVirtualColumns(count: Int, itemWidth: Dp, scroll: ScrollState, offset: Dp = 0.dp, overscan: Int = 2, keep: Int? = null): VirtualColumns =
+    window(count, itemWidth, scroll, { scroll.value }, { scroll.viewportSize }, offset, overscan, keep).let { VirtualColumns(it.items, it.total, it.before, it.after) }
+
+private class Window(val items: List<VirtualItem>, val total: Dp, val before: Dp, val after: Dp)
 
 @Composable
-private fun virtualList(count: Int, itemHeight: Dp, scroll: Any, offset: () -> Int, viewport: () -> Int, overscan: Int, keep: Int?): VirtualList {
-    val row = with(LocalDensity.current) { itemHeight.toPx() }
-    val range by remember(scroll, count, row, overscan) {
+private fun window(count: Int, itemSize: Dp, scroll: Any, position: () -> Int, viewport: () -> Int, offset: Dp, overscan: Int, keep: Int?): Window {
+    val (size, before) = with(LocalDensity.current) { itemSize.toPx() to offset.toPx() }
+    val range by remember(scroll, count, size, before, overscan) {
         derivedStateOf {
-            // Until it can be measured, ten rows.
-            val height = viewport().takeIf { it > 0 }?.toFloat() ?: (row * 10)
-            maxOf(0, floor(offset() / row).toInt() - overscan) to minOf(count, ceil((offset() + height) / row).toInt() + overscan)
+            // Until it can be measured, ten items.
+            val length = viewport().takeIf { it > 0 }?.toFloat() ?: (size * 10)
+            val at = position() - before
+            val first = maxOf(0, floor(at / size).toInt() - overscan)
+            first to maxOf(first, minOf(count, ceil((at + length) / size).toInt() + overscan))
         }
     }
     val kept = keep != null && keep in 0 until count
     val first = minOf(if (kept) minOf(range.first, keep!!) else range.first, count)
-    val last = minOf(if (kept) maxOf(range.second, keep!! + 1) else range.second, count)
-    val items = (first until last).map { VirtualItem(it, itemHeight * it, itemHeight) }
-    val total = itemHeight * count
-    return VirtualList(
-        items,
-        total,
-        items.firstOrNull()?.start ?: 0.dp,
-        items.lastOrNull()?.let { total - (it.start + itemHeight) } ?: 0.dp,
-    )
+    val last = maxOf(first, minOf(if (kept) maxOf(range.second, keep!! + 1) else range.second, count))
+    val items = (first until last).map { VirtualItem(it, itemSize * it, itemSize) }
+    val total = itemSize * count
+    return Window(items, total, itemSize * first, total - itemSize * last)
 }
