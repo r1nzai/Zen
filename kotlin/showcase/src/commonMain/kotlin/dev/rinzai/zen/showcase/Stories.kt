@@ -52,6 +52,7 @@ val Stories: Map<String, @Composable () -> Unit> = mapOf(
     "components-table--swipe" to { dev.rinzai.zen.showcase.examples.table.Swipe() },
     "components-table--virtual" to { dev.rinzai.zen.showcase.examples.table.Virtual() },
     "components-field--default" to { dev.rinzai.zen.showcase.examples.field.Default() },
+    "components-field--errors" to { dev.rinzai.zen.showcase.examples.field.Errors() },
     "components-select--default" to { dev.rinzai.zen.showcase.examples.select.Default() },
     "components-select--custom-options" to { dev.rinzai.zen.showcase.examples.select.CustomOptions() },
     "components-timefield--default" to { dev.rinzai.zen.showcase.examples.timefield.Default() },
