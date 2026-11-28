@@ -12,11 +12,13 @@
 
 ### Fixes
 
+- **Field**'s error turns every control in it red, as InputGroup's `invalid` already did: Input, Textarea, Select, Combobox, the date, month and time pickers, TagInput and InputGroup, with a red halo while focused or open.
 - **MoneyInput** keeps the amount it shows, in every locale. Before, it read its own text as English: with a decimal comma (French, German, Spanish and most of Europe), €1.50 showed as 1,50 and was saved as €150.00 when the field was only focused and left. A minus written − (Finnish, Swedish, Norwegian) was dropped, and Swiss apostrophe grouping and Arabic, Persian or Devanagari digits weren't taken at all.
 - **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units (about $70 trillion) exactly. Before, the last digit could change.
 
 ### Kotlin
 
+- **Field**'s error turns every control in it red, as on the web; before, only Input took it.
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, and **MoneyInput** keeps the amount it shows in every locale, as on the web. **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units exactly, except on iOS, whose number formatter rounds them as a double.
 - **`rememberVirtualColumns`** and **TableSpacerCell**, as on the web; **TableContainer** takes its sideways scroll as `horizontalScroll`, to window columns by.
 
