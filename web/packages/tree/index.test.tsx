@@ -125,6 +125,14 @@ describe('Tree', () => {
             expect(screen.getAllByRole('row').map((r) => r.textContent)).toEqual(['docs', 'packages', 'README.md']);
         });
 
+        it('leaves no timer behind when it goes mid-motion', () => {
+            const { unmount } = render(<Files />);
+            press('docs', 'ArrowRight');
+            press('packages', 'ArrowRight');
+            unmount();
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
         it('shrinks every group closing, and grows every group opening', () => {
             openBoth();
             press('docs', 'ArrowLeft');
