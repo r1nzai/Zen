@@ -6,6 +6,10 @@
 
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, as `formatAmount` does: `parseMoneyInput(text, currency, locale)`. They read the locale's digits, decimal separator and grouping, so what `formatAmount` writes reads back as the same amount. `'en-US'` reads text as they did before.
 
+### Added to existing components
+
+- **`useVirtualColumns`** windows columns that all have the same width, as `useVirtualList` windows rows, and can share its scroller: only the columns in view (plus `overscan`) are rendered, with `paddingStart` and `paddingEnd` for the rest. `offset` allows for what comes before them (a sticky first column), `keep` holds one out of view (a cell being edited), and right-to-left scrolling reads the same. **TableSpacerCell** stands in for the columns either side, in every row; give the cells `aria-colindex` and the Table `aria-colcount`. The Tree Table's Planner spans ten years with both.
+
 ### Fixes
 
 - **MoneyInput** keeps the amount it shows, in every locale. Before, it read its own text as English: with a decimal comma (French, German, Spanish and most of Europe), €1.50 showed as 1,50 and was saved as €150.00 when the field was only focused and left. A minus written − (Finnish, Swedish, Norwegian) was dropped, and Swiss apostrophe grouping and Arabic, Persian or Devanagari digits weren't taken at all.
@@ -14,6 +18,7 @@
 ### Kotlin
 
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, and **MoneyInput** keeps the amount it shows in every locale, as on the web. **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units exactly, except on iOS, whose number formatter rounds them as a double.
+- **`rememberVirtualColumns`** and **TableSpacerCell**, as on the web; **TableContainer** takes its sideways scroll as `horizontalScroll`, to window columns by.
 
 ## 0.19.0
 
