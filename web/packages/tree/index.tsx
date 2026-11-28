@@ -10,6 +10,7 @@ import {
     KeyboardEvent,
     ReactNode,
     useCallback,
+    useEffect,
     useMemo,
     useRef,
     useState,
@@ -46,7 +47,14 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
     // Groups just opened (their rows grow in) and closing (their rows shrink before they go), in the order they started.
     const [moving, setMoving] = useState<ReadonlyMap<string, 'open' | 'close'>>(() => new Map());
     // Each moving group's end; a newer toggle of the group replaces it.
-    const ends = useRef(new Map<string, () => void>());
+    const ends = useRef(new Map<string, { finish: () => void; timer: ReturnType<typeof setTimeout> }>());
+    useEffect(() => {
+        const all = ends.current;
+        return () => {
+            for (const { timer } of all.values()) clearTimeout(timer);
+            all.clear();
+        };
+    }, []);
 
     const isExpanded = useCallback((key: string) => toggled.has(key) !== defaultExpanded, [toggled, defaultExpanded]);
 
@@ -110,7 +118,7 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
             return next.set(key, motion);
         });
         const finish = () => {
-            if (ends.current.get(key) !== finish) return;
+            if (ends.current.get(key)?.finish !== finish) return;
             ends.current.delete(key);
             end?.();
             setMoving((m) => {
@@ -119,8 +127,8 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
                 return next;
             });
         };
-        ends.current.set(key, finish);
-        setTimeout(finish, ms);
+        clearTimeout(ends.current.get(key)?.timer);
+        ends.current.set(key, { finish, timer: setTimeout(finish, ms) });
     };
 
     /** Opens or closes a row, animating its children. */
@@ -196,7 +204,7 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
         style: { '--row-h': `${rowHeight - 1}px` } as CSSProperties,
         onAnimationEnd: (e: { animationName: string }) => {
             const key = e.animationName === 'zen-row-close' ? closingOver(row) : undefined;
-            if (key !== undefined) ends.current.get(key)?.();
+            if (key !== undefined) ends.current.get(key)?.finish();
         },
     });
 
