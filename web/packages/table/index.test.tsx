@@ -10,6 +10,7 @@ import Table, {
     TableHead,
     TableHeader,
     TableRow,
+    TableSpacerCell,
     TableSpacerRow,
     useSort,
 } from './index';
@@ -107,6 +108,34 @@ describe('Table', () => {
             </table>,
         );
         expect(container.querySelector('tr')).toBeNull();
+    });
+
+    it('spacer cells hold scrolled-out columns, hidden, and vanish at zero', () => {
+        const { container, rerender } = render(
+            <table aria-colcount={361}>
+                <tbody>
+                    <tr>
+                        <TableCell aria-colindex={1}>Rent</TableCell>
+                        <TableSpacerCell width={4800} />
+                        <TableCell aria-colindex={50}>18,500</TableCell>
+                    </tr>
+                </tbody>
+            </table>,
+        );
+        const spacer = container.querySelectorAll('td')[1];
+        expect(spacer).toHaveStyle({ width: '4800px', minWidth: '4800px' });
+        expect(spacer).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getAllByRole('cell').map((c) => c.getAttribute('aria-colindex'))).toEqual(['1', '50']);
+        rerender(
+            <table>
+                <tbody>
+                    <tr>
+                        <TableSpacerCell width={0} />
+                    </tr>
+                </tbody>
+            </table>,
+        );
+        expect(container.querySelector('td')).toBeNull();
     });
 
     it('shows an empty message across the table', () => {
