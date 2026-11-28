@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.movableContentWithReceiverOf
@@ -338,6 +339,8 @@ private fun ToastCard(
     }
     Box(
         modifier
+            // Its own height, not the deck's: the deck grows from 0 to fit the front card, as the web's are placed absolutely.
+            .wrapContentHeight(Alignment.Bottom, unbounded = true)
             .fillMaxWidth()
             .then(if (frontHeight != null || behind) Modifier.layoutHeight(clampHeight) else Modifier)
             .zIndex(z)
