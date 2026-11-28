@@ -80,8 +80,8 @@ enum class FieldSize(internal val height: Dp, internal val padding: Dp) {
 
 /**
  * A text field's box (FIELD in the web library): faintly tinted, with a border the pointer light
- * runs along, brighter on hover; focused, a glowing border and halo. `invalid` makes it red,
- * focused or not. A disabled field's look differs between an Input and an InputGroup, so each
+ * runs along, brighter on hover; focused, a glowing border and halo. `invalid`, or a Field
+ * showing an error, makes it red, focused or not. A disabled field's look differs between an Input and an InputGroup, so each
  * sets its own.
  */
 @Composable
@@ -95,6 +95,7 @@ internal fun Modifier.fieldBox(
     padding: PaddingValues = PaddingValues(horizontal = size.padding),
     border: Color? = null,
 ): Modifier {
+    val red = fieldInvalid(invalid)
     val t = Zen.tokens
     val shape = Zen.radii.lg
     val bg by animateColorAsState(
@@ -108,7 +109,7 @@ internal fun Modifier.fieldBox(
     // The border colour beneath the light, and the border drawn over it (focus, error).
     val under by animateColorAsState(
         when {
-            focused || invalid -> t.glow.color(0f)
+            focused || red -> t.glow.color(0f)
             hovered -> t.glow.color(0.4f)
             else -> t.glow.color(0.22f)
         },
@@ -116,7 +117,7 @@ internal fun Modifier.fieldBox(
     )
     val over by animateColorAsState(
         when {
-            invalid -> t.destructive.color()
+            red -> t.destructive.color()
             border != null -> border
             focused -> t.glow.color(0.6f)
             else -> t.glow.color(0f)
@@ -125,7 +126,7 @@ internal fun Modifier.fieldBox(
     )
     // Not interpolable (an inset shadow and outer ones): it changes at once, as in CSS.
     val shadows = when {
-        focused && invalid -> listOf(ring(t.destructive.color(0.16f), 3f))
+        focused && red -> listOf(ring(t.destructive.color(0.16f), 3f))
         focused -> t.glowFocus
         else -> listOf(Shadow(y = 1f, color = Color.White.copy(alpha = 0.04f), inset = true))
     }
