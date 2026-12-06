@@ -57,9 +57,9 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** md: a 10px track and 20px thumb; sm: a thin track and small thumb, for a compact control such as a volume slider. */
+/** Default: a 10px track and 20px thumb; Sm: a thin track and small thumb, for a compact control such as a volume slider. Named as FieldSize is. */
 enum class SliderSize(internal val track: Float, internal val thumb: Float, internal val border: Float) {
-    Md(10f, 20f, 2f),
+    Default(10f, 20f, 2f),
     Sm(4f, 12f, 1.5f),
 }
 
@@ -81,7 +81,7 @@ fun Slider(
     step: Float? = 1f,
     onValueCommit: ((Float) -> Unit)? = null,
     enabled: Boolean = true,
-    size: SliderSize = SliderSize.Md,
+    size: SliderSize = SliderSize.Default,
     track: ((Float) -> Brush)? = null,
     thumbColor: Color? = null,
     label: String? = null,

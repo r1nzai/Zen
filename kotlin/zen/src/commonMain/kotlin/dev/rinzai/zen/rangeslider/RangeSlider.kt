@@ -80,7 +80,7 @@ fun RangeSlider(
     thumbLabels: Pair<String, String>? = null,
     /** Spoken value of a thumb, e.g. { "$$it" }. */
     valueText: ((Float) -> String)? = null,
-    size: SliderSize = SliderSize.Md,
+    size: SliderSize = SliderSize.Default,
     enabled: Boolean = true,
 ) {
     val t = Zen.tokens
