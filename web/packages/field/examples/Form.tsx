@@ -12,7 +12,7 @@ export default function Form() {
             className="flex w-80 flex-col gap-4"
             onSubmit={(e: FormEvent<HTMLFormElement>) => {
                 e.preventDefault();
-                setSent([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v)]));
+                setSent([...new FormData(e.currentTarget)].map(([k, v]) => [k, typeof v === 'string' ? v : v.name]));
             }}
             onReset={() => setSent(null)}
         >

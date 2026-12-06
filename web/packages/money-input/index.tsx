@@ -495,6 +495,8 @@ function useRates(load: CurrencyConversion['loadRates'] | undefined, needed: boo
         } else done(result);
     });
     useEffect(() => {
+        // Starting a load is this effect's job (it follows `needed`); its 'loading' is set as it starts.
+        // oxlint-disable-next-line react/set-state-in-effect
         if (needed) start();
     }, [needed]);
     return state;

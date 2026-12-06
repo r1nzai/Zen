@@ -81,7 +81,7 @@ export default function Backdrop({ pattern, topoSrc, className, style, ref: refP
                 // Not drawable (e.g. a cross-origin image): keep using it as it is.
             }
         };
-        render();
+        void render();
         const resizes =
             typeof ResizeObserver === 'undefined'
                 ? null
