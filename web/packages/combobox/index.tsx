@@ -265,21 +265,21 @@ function ComboboxValue({ placeholder }: { placeholder: string }) {
     if (!box.multiple) return <>{chosen[0].text}</>;
     return (
         <Collapse
-            items={chosen.map((c) => c.text)}
-            data={chosen}
+            items={chosen}
+            itemKey={(chip) => chip.key}
             badgeVariant="secondary"
             badgeClassName="h-6 min-w-min gap-2"
             className="w-full gap-1"
         >
-            {(text, index, chip) => (
-                <Badge key={chip?.key ?? index} className="flex h-6 min-w-min gap-2 pe-1" variant="secondary">
-                    {text}
+            {(chip) => (
+                <Badge className="flex h-6 min-w-min gap-2 pe-1" variant="secondary">
+                    {chip.text}
                     <Button
-                        aria-label={m.remove(text)}
+                        aria-label={m.remove(chip.text)}
                         onClick={(e) => {
                             // Removing a chip doesn't open the list.
                             e.stopPropagation();
-                            if (chip) box.toggle(chip.key);
+                            box.toggle(chip.key);
                         }}
                         variant="ghost"
                         size="icon"

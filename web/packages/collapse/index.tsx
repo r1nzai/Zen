@@ -12,9 +12,9 @@ import { ComponentProps, ReactNode, useEffect, useLayoutEffect, useRef, useState
  * is the room it's given, not its items': size the row with className (e.g.
  * w-full, max-w-md, gap-1).
  */
-export default function Collapse<TData>({
+export default function Collapse<T>({
     items,
-    data,
+    itemKey,
     children,
     moreLabel = '',
     badgeVariant = 'secondary',
@@ -22,14 +22,20 @@ export default function Collapse<TData>({
     className,
     ref,
     ...rest
-}: CollapseProps<TData>) {
+}: CollapseProps<T>) {
     const m = useMessages();
     const rowRef = useRef<HTMLDivElement>(null);
     const mergedRef = useMergedRefs(rowRef, ref);
     // How many items fit; null while measuring, when every item is rendered (also in server HTML).
     const [count, setCount] = useState<number | null>(null);
     const sizes = useRef({ items: [] as number[], more: 0, gap: 0 });
-    const key = items.join('\u0000');
+    const keyOf = (item: T) => {
+        if (itemKey) return itemKey(item);
+        if (typeof item === 'string' || typeof item === 'number') return String(item);
+        throw new Error('Collapse: items other than strings and numbers need itemKey');
+    };
+    const keys = items.map(keyOf);
+    const key = keys.join('\u0000');
 
     // New items: render them all to measure again.
     useLayoutEffect(() => setCount(null), [key]);
@@ -87,8 +93,8 @@ export default function Collapse<TData>({
             className={cx('zen__collapse flex min-w-0 items-center overflow-hidden [contain:inline-size]', className)}
         >
             {items.slice(0, shown).map((item, i) => (
-                <span key={item} data-collapse-item className="flex shrink-0">
-                    {children(item, i, data?.[i])}
+                <span key={keys[i]} data-collapse-item className="flex shrink-0">
+                    {children(item, i)}
                 </span>
             ))}
             {count === null ? (
@@ -115,8 +121,8 @@ export default function Collapse<TData>({
                         <PopoverContent aria-label={label(hidden.length).slice(1)}>
                             <div className="grid max-h-60 grid-flow-row grid-cols-2 gap-3 overflow-auto p-2">
                                 {hidden.map((item, i) => (
-                                    <span key={item} className="flex">
-                                        {children(item, shown + i, data?.[shown + i])}
+                                    <span key={keys[shown + i]} className="flex">
+                                        {children(item, shown + i)}
                                     </span>
                                 ))}
                             </div>
@@ -129,12 +135,15 @@ export default function Collapse<TData>({
 }
 
 /** Other props (data-*, an id) go on the row. */
-export interface CollapseProps<TData> extends Omit<ComponentProps<'div'>, 'children'> {
-    items: string[];
-    /** Extra data per item, passed to `children` with it. */
-    data?: TData[];
+export type CollapseProps<T> = CollapseBaseProps<T> &
+    (T extends string | number
+        ? { /** Each item's key; strings and numbers are their own. */ itemKey?: (item: T) => string }
+        : { /** Each item's key, unique among them. */ itemKey: (item: T) => string });
+
+interface CollapseBaseProps<T> extends Omit<ComponentProps<'div'>, 'children'> {
+    items: readonly T[];
     /** Renders one item (in the row, or in the popover when it doesn't fit). */
-    children: (item: string, index: number, itemData?: TData) => ReactNode;
+    children: (item: T, index: number) => ReactNode;
     /** Text after the count on the "+N" button, e.g. "tags". */
     moreLabel?: string;
     badgeVariant?: BadgeProps['variant'];
