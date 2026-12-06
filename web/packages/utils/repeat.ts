@@ -14,6 +14,7 @@ import {
     weekdayOrder,
     weekdayPlace,
 } from './date';
+import { listFormat } from './intl';
 
 /**
  * How often something comes round: every `every` days, weeks, months or
@@ -51,7 +52,7 @@ export function describeRepeat(
         const days = weekdayOrder(repeat.weekStartsOn ?? 0)
             .filter((d) => chosen.has(d))
             .map((d) => names[d]);
-        return m.repeatOn(what, new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(days));
+        return m.repeatOn(what, listFormat(locale, { style: 'short', type: 'unit' }).format(days));
     }
     if (unit === 'month' && repeat.day !== undefined) {
         return m.repeatOn(what, repeat.day === -1 ? m.repeatLastDay : m.repeatDay(repeat.day));

@@ -13,6 +13,7 @@ import {
 } from '@zen/utils/date';
 import { formatMonth, type Month, toMonth } from '@zen/utils/month';
 import { ComponentProps } from 'react';
+import { numberFormat } from '@zen/utils/intl';
 
 /**
  * A month as a grid of days, each shaded by its value (e.g. what was spent
@@ -32,7 +33,7 @@ export default function CalendarHeatmap({
     ...rest
 }: CalendarHeatmapProps) {
     const locale = useLocale(localeProp);
-    const digits = new Intl.NumberFormat(locale);
+    const digits = numberFormat(locale);
     const weekStartsOn = weekStartsOnProp ?? weekStart(locale);
     const month = toMonth(monthProp);
     const selected = parseDate(selectedProp);

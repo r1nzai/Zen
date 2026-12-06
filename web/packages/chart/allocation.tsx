@@ -4,6 +4,7 @@ import { useSeen } from '@zen/utils/useSeen';
 import { CSSProperties, useRef, useState } from 'react';
 
 import { type ChartPalette, paletteColor } from './palette';
+import { numberFormat } from '@zen/utils/intl';
 
 /**
  * Where a whole went, as one bar split into its parts (e.g. income across
@@ -32,7 +33,7 @@ export default function AllocationBar({
         const i = items.findIndex((it) => it.key === key);
         return items[i].color ?? paletteColor(palette, i, items.length);
     };
-    const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+    const percent = numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
     const describe = (it: AllocationItem) =>
         `${it.label}: ${formatValue(it.value)}, ${percent.format(total ? it.value / total : 0)}`;
 

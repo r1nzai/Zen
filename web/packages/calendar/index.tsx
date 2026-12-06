@@ -25,6 +25,7 @@ import { addMonths, formatMonth, fromMonthIndex, type Month, monthIndex, monthNa
 import { ComponentProps, KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { readingKey } from '@zen/utils/direction';
 import { useHydrated } from '@zen/utils/useHydrated';
+import { numberFormat } from '@zen/utils/intl';
 
 /**
  * A month grid to pick a date, or a range of dates, fully keyboard-driven:
@@ -51,7 +52,7 @@ export default function Calendar(props: CalendarProps) {
         ...rest
     } = props;
     const locale = useLocale(localeProp);
-    const digits = new Intl.NumberFormat(locale);
+    const digits = numberFormat(locale);
     const m = useMessages();
     const weekStartsOn = weekStartsOnProp ?? weekStart(locale);
     const [value, set] = useControllable<DateString | DateRange | null>(

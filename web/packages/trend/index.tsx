@@ -1,6 +1,7 @@
 import { useLocale } from '@zen/locale-provider';
 import ArrowTrendingDownMicro from '@zen/icons/micro/arrow-trending-down';
 import ArrowTrendingUpMicro from '@zen/icons/micro/arrow-trending-up';
+import { numberFormat } from '@zen/utils/intl';
 import { cx } from '@zen/utils/cx';
 import { ComponentProps } from 'react';
 
@@ -23,7 +24,7 @@ export default function Trend({
     const format =
         formatProp ??
         ((v: number) =>
-            new Intl.NumberFormat(locale, {
+            numberFormat(locale, {
                 style: 'percent',
                 maximumFractionDigits: 1,
                 signDisplay: 'exceptZero',

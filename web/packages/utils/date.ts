@@ -1,4 +1,5 @@
 import { type Month } from './month';
+import { dateTimeFormat } from './intl';
 
 /**
  * Calendar date as "YYYY-MM-DD": no time and no time zone, so it never shifts
@@ -156,7 +157,7 @@ export function daysBetween(from: DateString, to: DateString): number {
 export type DateStyle = 'day' | 'short' | 'medium' | 'long' | 'full';
 
 const dateFormat = (locale: string, style: DateStyle) =>
-    new Intl.DateTimeFormat(
+    dateTimeFormat(
         locale,
         style === 'day' ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { dateStyle: style, timeZone: 'UTC' },
     );
@@ -171,7 +172,7 @@ export function formatDate(date: DateString, locale: string, style: DateStyle = 
 
 /** Short weekday names for a locale, Sunday first. */
 export function weekdayNames(locale: string, style: 'narrow' | 'short' | 'long' = 'short'): string[] {
-    const fmt = new Intl.DateTimeFormat(locale, { weekday: style, timeZone: 'UTC' });
+    const fmt = dateTimeFormat(locale, { weekday: style, timeZone: 'UTC' });
     return Array.from({ length: 7 }, (_, i) => fmt.format(Date.UTC(2023, 0, 1 + i))); // 2023-01-01 was a Sunday
 }
 

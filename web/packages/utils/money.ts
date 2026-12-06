@@ -1,4 +1,5 @@
 import { BIDI_MARKS, numberSymbols, toAsciiDigits } from './numerals';
+import { numberFormat } from './intl';
 
 /**
  * Money as an integer number of minor units (paise, cents). Never do arithmetic
@@ -16,7 +17,7 @@ export function currencyCode(code: string, owner: string): string {
 
 /** Decimal places the currency uses: 2 for USD and INR, 0 for JPY. */
 export function minorDigits(currency: string): number {
-    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    return numberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
 /** With symbol: en-IN gives lakh/crore grouping (₹1,52,000.00); en-US gives $152,000.00. */
@@ -27,7 +28,7 @@ export function formatMoney(
     { showDecimals = true }: { showDecimals?: boolean } = {},
 ): string {
     const digits = minorDigits(currency);
-    return new Intl.NumberFormat(locale, {
+    return numberFormat(locale, {
         style: 'currency',
         currency,
         minimumFractionDigits: showDecimals ? digits : 0,
@@ -39,7 +40,7 @@ export function formatMoney(
 export function formatAmount(amount: Money, currency: string, locale: string): string {
     const digits = minorDigits(currency);
     const hasFraction = amount % 10 ** digits !== 0;
-    return new Intl.NumberFormat(locale, {
+    return numberFormat(locale, {
         minimumFractionDigits: hasFraction ? digits : 0,
         maximumFractionDigits: digits,
     }).format(decimal(amount, digits));
@@ -55,7 +56,7 @@ function decimal(amount: Money, digits: number): `${number}` {
 /** The currency's symbol in a locale: "₹", "$", "US$", "€". */
 export function currencySymbol(currency: string, locale: string): string {
     return (
-        new Intl.NumberFormat(locale, { style: 'currency', currency })
+        numberFormat(locale, { style: 'currency', currency })
             .formatToParts(0)
             .find((p) => p.type === 'currency')?.value ?? currency
     );

@@ -1,6 +1,7 @@
 import { useField } from '@zen/field';
 import { useLocale, useMessages } from '@zen/locale-provider';
 import { cx } from '@zen/utils/cx';
+import { dateTimeFormat, numberFormat } from '@zen/utils/intl';
 import { plainSpaces } from '@zen/utils/date';
 import { toAsciiDigits } from '@zen/utils/numerals';
 import { readingKey } from '@zen/utils/direction';
@@ -187,14 +188,14 @@ class Clock {
     private readonly one: Intl.NumberFormat;
 
     constructor(locale: string) {
-        const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+        const format = dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
         this.h12 = format.resolvedOptions().hourCycle?.startsWith('h1') ?? false;
         const at = (h: number) => format.formatToParts(Date.UTC(2020, 0, 1, h, 5));
         this.order = at(15).map((p) => ({ type: p.type as Segment | 'literal', value: plainSpaces(p.value) }));
         const period = (h: number) => plainSpaces(at(h).find((p) => p.type === 'dayPeriod')?.value ?? '');
         this.periods = [period(9), period(15)];
-        this.two = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
-        this.one = new Intl.NumberFormat(locale, { useGrouping: false });
+        this.two = numberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
+        this.one = numberFormat(locale, { useGrouping: false });
     }
 
     min = (segment: 'hour' | 'minute') => (segment === 'hour' && this.h12 ? 1 : 0);

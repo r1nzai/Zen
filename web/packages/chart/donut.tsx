@@ -5,6 +5,7 @@ import { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { type ChartPalette, paletteColor } from './palette';
 import { ChartTooltipCard } from './tooltip';
+import { numberFormat } from '@zen/utils/intl';
 
 /**
  * A ring of parts of a whole (e.g. spending by category), with your content in
@@ -28,7 +29,7 @@ export default function DonutChart({
 }: DonutChartProps) {
     const [active, setActive] = useState<number | null>(null);
     const total = items.reduce((s, it) => s + Math.max(0, it.value), 0);
-    const percent = new Intl.NumberFormat(useLocale(localeProp), { style: 'percent', maximumFractionDigits: 0 });
+    const percent = numberFormat(useLocale(localeProp), { style: 'percent', maximumFractionDigits: 0 });
     const percentOf = (value: number) => percent.format(total ? value / total : 0);
     const r = size / 2;
     const inner = r * (1 - thickness);

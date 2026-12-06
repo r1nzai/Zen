@@ -4,6 +4,7 @@ import ChevronRight from '@zen/icons/chevron-right';
 import { buttonVariants } from '@zen/button';
 import { cx } from '@zen/utils/cx';
 import { ComponentProps, ReactNode } from 'react';
+import { numberFormat } from '@zen/utils/intl';
 
 /**
  * The pages a long list is split into: previous and next, the first and last
@@ -22,7 +23,7 @@ export default function Pagination({
     'aria-label': labelProp,
 }: PaginationProps) {
     const m = useMessages();
-    const digits = new Intl.NumberFormat(useLocale());
+    const digits = numberFormat(useLocale());
     const label = labelProp ?? m.pages;
     if (count < 2) return null;
     const item = (to: number, content: ReactNode, props: { 'aria-label'?: string; current?: boolean }) => {

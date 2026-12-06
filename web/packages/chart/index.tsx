@@ -21,6 +21,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { numberFormat } from '@zen/utils/intl';
 
 type Row = Record<string, unknown>;
 
@@ -562,7 +563,7 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
 }
 
 const compact = (locale: string) => {
-    const format = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+    const format = numberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
     return (n: number) => format.format(n);
 };
 

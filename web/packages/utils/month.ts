@@ -1,4 +1,5 @@
 import { dayIndex } from './date';
+import { dateTimeFormat } from './intl';
 
 /**
  * Calendar month as "YYYY-MM". Compares correctly as a string. Components and
@@ -63,13 +64,13 @@ export function currentMonth(now: Date = new Date()): Month {
 
 /** "Sep 2026" (or the locale's equivalent); "September 2026" with style "long". */
 export function formatMonth(month: Month, locale: string, style: 'short' | 'long' = 'short'): string {
-    return new Intl.DateTimeFormat(locale, { month: style, year: 'numeric', timeZone: 'UTC' }).format(
+    return dateTimeFormat(locale, { month: style, year: 'numeric', timeZone: 'UTC' }).format(
         dayIndex(`${toMonth(month)}-01`) * 86400000,
     );
 }
 
 /** Short month names for a locale, January first. */
 export function monthNames(locale: string): string[] {
-    const fmt = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+    const fmt = dateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
     return Array.from({ length: 12 }, (_, i) => fmt.format(Date.UTC(2000, i, 1)));
 }
