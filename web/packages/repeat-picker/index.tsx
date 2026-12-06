@@ -5,7 +5,7 @@ import Select, { SelectItem } from '@zen/select';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
-import { type DateString, dayOfWeek, formatDate, parseDate, weekdayNames, weekStart } from '@zen/utils/date';
+import { type DateString, dayOfWeek, formatDate, parseDate, weekdayNames, weekdayOrder, weekStart } from '@zen/utils/date';
 import { describeRepeat, nextOccurrences, type Repeat } from '@zen/utils/repeat';
 import { ComponentProps, useState } from 'react';
 import { toAsciiDigits } from '@zen/utils/numerals';
@@ -40,7 +40,7 @@ export default function RepeatPicker({
     const [count, setCount] = useState(String(value.every));
     if (Number(count) !== value.every && count !== '') setCount(String(value.every));
     const names = weekdayNames(locale);
-    const days = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7);
+    const days = weekdayOrder(weekStartsOn);
     const weekdays = value.weekdays ?? (start ? [dayOfWeek(start)] : []);
     const plural = value.every !== 1;
 

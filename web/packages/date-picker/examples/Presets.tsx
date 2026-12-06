@@ -1,9 +1,9 @@
-import { commonRanges, type DateRange, DateRangePicker, today } from '@rinzai/zen';
+import { commonRanges, type DateRange, DateRangePicker, today, weekStart } from '@rinzai/zen';
 import { useState } from 'react';
 
 /** The ranges people pick most, one tap each, beside the calendar. */
 export default function Presets() {
-    const r = commonRanges(today());
+    const r = commonRanges(today(), weekStart('en-US'));
     const [range, setRange] = useState<DateRange | null>(r.thisMonth);
     return (
         <DateRangePicker

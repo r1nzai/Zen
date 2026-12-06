@@ -7,6 +7,8 @@ import {
     formatDate,
     parseDate,
     weekdayNames,
+    weekdayOrder,
+    weekdayPlace,
     weekStart,
 } from '@zen/utils/date';
 import { formatMonth, type Month, toMonth } from '@zen/utils/month';
@@ -41,13 +43,13 @@ export default function CalendarHeatmap({
     }
     const count = daysInMonth(month);
     const days = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}` as DateString);
-    const lead = (dayOfWeek(days[0]) - weekStartsOn + 7) % 7;
+    const lead = weekdayPlace(dayOfWeek(days[0]), weekStartsOn);
     const cells: (DateString | null)[] = [...Array<null>(lead).fill(null), ...days];
     while (cells.length % 7) cells.push(null);
     const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
     const names = weekdayNames(locale, 'narrow');
     const long = weekdayNames(locale, 'long');
-    const order = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7);
+    const order = weekdayOrder(weekStartsOn);
     const peak = Math.max(0, ...days.map((d) => values.get(d) ?? 0));
 
     return (

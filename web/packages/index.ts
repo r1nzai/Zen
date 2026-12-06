@@ -323,6 +323,8 @@ export {
     toDate,
     today,
     weekdayNames,
+    weekdayOrder,
+    weekdayPlace,
     weekStart,
 } from './utils/date';
 export { type AnchoredPopupOptions, useAnchoredPopup } from './utils/useAnchoredPopup';

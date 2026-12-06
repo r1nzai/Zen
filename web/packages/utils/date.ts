@@ -108,6 +108,16 @@ export function dayOfWeek(date: DateString): number {
     return (((dayIndex(date) + 4) % 7) + 7) % 7; // 1970-01-01 was a Thursday
 }
 
+/** A weekday's place (0 … 6) in a week that starts on `first`; both 0 for Sunday … 6. */
+export function weekdayPlace(day: number, first: number): number {
+    return (((day - first) % 7) + 7) % 7;
+}
+
+/** The weekdays (0 for Sunday … 6) of a week that starts on `first`, in order. */
+export function weekdayOrder(first: number): number[] {
+    return Array.from({ length: 7 }, (_, i) => (first + i) % 7);
+}
+
 /** Today in the user's time zone. */
 export function today(now: Date = new Date()): DateString {
     return `${String(now.getFullYear()).padStart(4, '0')}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}` as DateString;
@@ -115,14 +125,14 @@ export function today(now: Date = new Date()): DateString {
 
 /**
  * The ranges people pick most, up to `today`: label them yourself, e.g. for
- * DateRangePicker's presets. Weeks start on `weekStartsOn` (0 for Sunday).
+ * DateRangePicker's presets. Weeks start on `weekStartsOn` (0 for Sunday): e.g. weekStart(locale).
  */
-export function commonRanges(today: DateString, weekStartsOn = 1) {
+export function commonRanges(today: DateString, weekStartsOn: number) {
     const day = toDate(today);
     const first: DateString = `${monthOf(day)}-01`;
     return {
         today: { start: day, end: day },
-        thisWeek: { start: addDays(day, -((dayOfWeek(day) - weekStartsOn + 7) % 7)), end: day },
+        thisWeek: { start: addDays(day, -weekdayPlace(dayOfWeek(day), weekStartsOn)), end: day },
         last7Days: { start: addDays(day, -6), end: day },
         last30Days: { start: addDays(day, -29), end: day },
         thisMonth: { start: first, end: day },

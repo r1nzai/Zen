@@ -17,6 +17,8 @@ import {
     formatDate,
     today as todayDate,
     weekdayNames,
+    weekdayOrder,
+    weekdayPlace,
     weekStart,
 } from '@zen/utils/date';
 import { addMonths, formatMonth, fromMonthIndex, type Month, monthIndex, monthNames, monthsBetween, parseMonth } from '@zen/utils/month';
@@ -88,7 +90,7 @@ export default function Calendar(props: CalendarProps) {
 
     const weekdays = weekdayNames(locale, 'narrow');
     const weekdaysLong = weekdayNames(locale, 'long');
-    const order = Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7);
+    const order = weekdayOrder(weekStartsOn);
     const weekdayRow = (
         <thead>
             <tr>
@@ -148,7 +150,7 @@ export default function Calendar(props: CalendarProps) {
     // The first day of a month's six weeks.
     const gridStart = (month: Month) => {
         const first: DateString = `${month}-01`;
-        return addDays(first, -((dayOfWeek(first) - weekStartsOn + 7) % 7));
+        return addDays(first, -weekdayPlace(dayOfWeek(first), weekStartsOn));
     };
     // One month shows the days either side of it too.
     const inSight = (d: DateString) =>
@@ -181,7 +183,7 @@ export default function Calendar(props: CalendarProps) {
         const from = tabStop;
         // With Alt, Ctrl or Meta, they're the browser's (Alt+Left is Back).
         if (!from || e.altKey || e.ctrlKey || e.metaKey) return;
-        const dow = (dayOfWeek(from) - weekStartsOn + 7) % 7;
+        const dow = weekdayPlace(dayOfWeek(from), weekStartsOn);
         const next: DateString | undefined = {
             ArrowLeft: addDays(from, -1),
             ArrowRight: addDays(from, 1),
