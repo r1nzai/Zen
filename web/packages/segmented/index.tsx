@@ -6,8 +6,9 @@ import { ComponentProps, createContext, ReactNode, useContext, useId, useRef } f
 
 interface SegmentedContextValue {
     name: string;
-    value: string | undefined;
+    value: string | null;
     select: (value: string) => void;
+    disabled: boolean;
     /** Whether the sliding indicator is measured (until then, the checked option has its own background). */
     measured: boolean;
 }
@@ -23,14 +24,15 @@ const SegmentedContext = createContext<SegmentedContextValue | null>(null);
 export default function Segmented<V extends string>({
     label,
     value: valueProp,
-    defaultValue,
+    defaultValue = null,
     onValueChange,
     name,
+    disabled = false,
     className,
     children,
     ...rest
 }: SegmentedProps<V>) {
-    const [value, setValue] = useControllable<V | undefined, V>(valueProp, defaultValue, onValueChange);
+    const [value, setValue] = useControllable<V | null, V>(valueProp, defaultValue, onValueChange);
     const id = useId();
     const trackRef = useRef<HTMLDivElement>(null);
     // Where the checked option is, for the sliding indicator (null until measured:
@@ -49,6 +51,7 @@ export default function Segmented<V extends string>({
             <div
                 ref={trackRef}
                 role="radiogroup"
+                aria-disabled={disabled || undefined}
                 {...rest}
                 {...field}
                 aria-labelledby={label ? id : (field['aria-labelledby'] ?? rest['aria-labelledby'])}
@@ -66,6 +69,7 @@ export default function Segmented<V extends string>({
                         name: name ?? id,
                         value,
                         select: setValue as (value: string) => void,
+                        disabled,
                         measured: box !== null,
                     }}
                 >
@@ -99,7 +103,7 @@ export function SegmentedItem({ value, disabled, className, children }: Segmente
                 name={group.name}
                 value={value}
                 checked={group.value === value}
-                disabled={disabled}
+                disabled={disabled || group.disabled}
                 onChange={() => group.select(value)}
             />
             {children}
@@ -110,13 +114,15 @@ export function SegmentedItem({ value, disabled, className, children }: Segmente
 export interface SegmentedProps<V extends string> extends Omit<ComponentProps<'div'>, 'defaultValue' | 'children'> {
     /** Shown above the options, naming the group. Without it, give the group an aria-label or aria-labelledby. */
     label?: ReactNode;
-    /** The chosen option, when you keep it. */
-    value?: V;
+    /** The chosen option when you keep it, or null for none yet. */
+    value?: V | null;
     /** The first chosen option, when the control keeps its own. */
-    defaultValue?: V;
+    defaultValue?: V | null;
     onValueChange?: (value: V) => void;
     /** Form field name; defaults to a generated one. */
     name?: string;
+    /** Every option off. */
+    disabled?: boolean;
     className?: string;
     /** The SegmentedItems. */
     children: ReactNode;

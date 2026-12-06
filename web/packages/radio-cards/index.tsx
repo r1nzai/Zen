@@ -5,8 +5,9 @@ import { ComponentProps, createContext, CSSProperties, ReactNode, useContext, us
 
 interface RadioCardsContextValue {
     name: string;
-    value: string | undefined;
+    value: string | null;
     select: (value: string) => void;
+    disabled: boolean;
 }
 
 const RadioCardsContext = createContext<RadioCardsContextValue | null>(null);
@@ -20,14 +21,15 @@ const RadioCardsContext = createContext<RadioCardsContextValue | null>(null);
 export default function RadioCards<V extends string>({
     label,
     value: valueProp,
-    defaultValue,
+    defaultValue = null,
     onValueChange,
     name,
+    disabled = false,
     className,
     children,
     ...rest
 }: RadioCardsProps<V>) {
-    const [value, setValue] = useControllable<V | undefined, V>(valueProp, defaultValue, onValueChange);
+    const [value, setValue] = useControllable<V | null, V>(valueProp, defaultValue, onValueChange);
     const id = useId();
     const field = useFieldGroupProps(rest);
     return (
@@ -39,13 +41,14 @@ export default function RadioCards<V extends string>({
             )}
             <div
                 role="radiogroup"
+                aria-disabled={disabled || undefined}
                 className={className}
                 {...rest}
                 {...field}
                 aria-labelledby={label ? id : (field['aria-labelledby'] ?? rest['aria-labelledby'])}
             >
                 <RadioCardsContext.Provider
-                    value={{ name: name ?? id, value, select: setValue as (value: string) => void }}
+                    value={{ name: name ?? id, value, select: setValue as (value: string) => void, disabled }}
                 >
                     {children}
                 </RadioCardsContext.Provider>
@@ -77,7 +80,7 @@ export function RadioCard({ value, disabled, className, style, children }: Radio
                 name={group.name}
                 value={value}
                 checked={group.value === value}
-                disabled={disabled}
+                disabled={disabled || group.disabled}
                 onChange={() => group.select(value)}
                 className="absolute inset-0 z-10 m-0 size-full cursor-pointer appearance-none rounded-[inherit] opacity-0 disabled:cursor-not-allowed"
             />
@@ -89,14 +92,16 @@ export function RadioCard({ value, disabled, className, style, children }: Radio
 /** Other props (aria-*, data-*, an id) go on the cards' container, the radiogroup. */
 export interface RadioCardsProps<V extends string> extends Omit<ComponentProps<'div'>, 'defaultValue' | 'children'> {
     /** Shown above the cards, naming the group. Without it, give the group an aria-label or aria-labelledby. */
-    label?: string;
-    /** The chosen card, when you keep it. */
-    value?: V;
+    label?: ReactNode;
+    /** The chosen card when you keep it, or null for none yet. */
+    value?: V | null;
     /** The first chosen card, when the group keeps its own. */
-    defaultValue?: V;
+    defaultValue?: V | null;
     onValueChange?: (value: V) => void;
     /** Form field name; defaults to a generated one. */
     name?: string;
+    /** Every card off. */
+    disabled?: boolean;
     /** Classes for the cards' container: its layout (e.g. a grid). */
     className?: string;
     /** The RadioCards. */
