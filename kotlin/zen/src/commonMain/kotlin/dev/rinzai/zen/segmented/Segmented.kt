@@ -59,25 +59,26 @@ class SegmentedScope<V> internal constructor(internal val radios: Radios<V>, int
     /** One option: whatever it shows (text, an icon, both). A disabled one is skipped by the arrow keys and can't be chosen. */
     @Composable
     fun SegmentedItem(value: V, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+        val usable = enabled && radios.enabled
         val t = Zen.tokens
         val source = remember { MutableInteractionSource() }
         val state = rememberControlState(source)
         val checked = radios.value == value
         val ink by animateColorAsState(
-            if (checked || (state.hovered && enabled)) t.foreground.color() else t.mutedForeground.color(),
+            if (checked || (state.hovered && usable)) t.foreground.color() else t.mutedForeground.color(),
             transition<Color>(300),
         )
         Row(
             modifier
-                .alpha(if (enabled) 1f else 0.5f)
+                .alpha(if (usable) 1f else 0.5f)
                 .indicatorItem(indicator, checked)
-                .pressScale(state, transition(300), enabled)
+                .pressScale(state, transition(300), usable)
                 .box(Zen.radii.lg, shadows = focusRing(state.focusVisible))
-                .hoverable(source, enabled)
-                .pointerHoverIcon(pressCursor(enabled))
+                .hoverable(source, usable)
+                .pointerHoverIcon(pressCursor(usable))
                 .radio(radios, value, enabled)
                 .activeElement()
-                .selectable(checked, source, indication = null, enabled = enabled, role = Role.RadioButton) { radios.select(value) }
+                .selectable(checked, source, indication = null, enabled = usable, role = Role.RadioButton) { radios.select(value) }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -99,10 +100,11 @@ fun <V> Segmented(
     onValueChange: (V) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
+    enabled: Boolean = true,
     content: @Composable SegmentedScope<V>.() -> Unit,
 ) {
     val t = Zen.tokens
-    val radios = rememberRadios(value, onValueChange, enabled = true)
+    val radios = rememberRadios(value, onValueChange, enabled)
     val indicator = rememberIndicator()
     val scope = remember(radios, indicator) { SegmentedScope(radios, indicator) }
     val shape = Zen.radii.xl

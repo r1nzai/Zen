@@ -60,6 +60,7 @@ class RadioCardsScope<V> internal constructor(internal val radios: Radios<V>) {
         contentPadding: PaddingValues = PaddingValues(10.dp),
         content: @Composable RowScope.() -> Unit,
     ) {
+        val usable = enabled && radios.enabled
         val t = Zen.tokens
         val source = remember { MutableInteractionSource() }
         val state = rememberControlState(source)
@@ -68,7 +69,7 @@ class RadioCardsScope<V> internal constructor(internal val radios: Radios<V>) {
         // As in the stylesheet, hover comes after :checked.
         val border by animateColorAsState(
             when {
-                state.hovered && enabled -> t.tint.color(0.2f)
+                state.hovered && usable -> t.tint.color(0.2f)
                 checked -> t.primary.color(0.6f)
                 else -> t.tint.color(0.1f)
             },
@@ -77,18 +78,18 @@ class RadioCardsScope<V> internal constructor(internal val radios: Radios<V>) {
         val lit by animateFloatAsState(if (checked) 1f else 0f, transition(200))
         Row(
             modifier
-                .alpha(if (enabled) 1f else 0.6f)
-                .pressScale(state, transition(200), enabled)
+                .alpha(if (usable) 1f else 0.6f)
+                .pressScale(state, transition(200), usable)
                 .box(
                     Zen.radii.xl,
                     border = SolidColor(border),
                     shadows = focusRing(state.focusVisible) + Shadow(spread = 3f * lit, color = t.primary.color(0.15f * lit)),
                 )
-                .hoverable(source, enabled)
-                .pointerHoverIcon(pressCursor(enabled))
+                .hoverable(source, usable)
+                .pointerHoverIcon(pressCursor(usable))
                 .radio(radios, value, enabled)
                 .activeElement()
-                .selectable(checked, source, indication = null, enabled = enabled, role = Role.RadioButton) { radios.select(value) }
+                .selectable(checked, source, indication = null, enabled = usable, role = Role.RadioButton) { radios.select(value) }
                 .padding(contentPadding),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -110,9 +111,10 @@ fun <V> RadioCards(
     onValueChange: (V) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
+    enabled: Boolean = true,
     content: @Composable RadioCardsScope<V>.() -> Unit,
 ) {
-    val radios = rememberRadios(value, onValueChange, enabled = true)
+    val radios = rememberRadios(value, onValueChange, enabled)
     val scope = remember(radios) { RadioCardsScope(radios) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (label != null) Text(label, style = TextStyles.sm.merge(TextStyles.medium))
