@@ -7,7 +7,7 @@ const TREE: SortableNode[] = [
 
 describe('tree model', () => {
     it('flattens what is open, with depths', () => {
-        expect(flattenTree(TREE).map((r) => `${r.id}:${r.depth}`)).toEqual([
+        expect(flattenTree(TREE).map((r) => `${r.key}:${r.depth}`)).toEqual([
             'home:0',
             'rent:1',
             'power:1',
@@ -15,7 +15,7 @@ describe('tree model', () => {
             'dining:1',
             'coffee:2',
         ]);
-        expect(flattenTree(TREE, (id) => id !== 'dining').map((r) => r.id)).toEqual([
+        expect(flattenTree(TREE, { isExpanded: (key) => key !== 'dining' }).map((r) => r.key)).toEqual([
             'home',
             'rent',
             'power',

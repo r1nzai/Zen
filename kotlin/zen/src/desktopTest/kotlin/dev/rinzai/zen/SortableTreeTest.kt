@@ -43,9 +43,9 @@ class SortableTreeTest {
             ZenTheme {
                 // Groups stay at the top; items go only into groups or other items.
                 SortableTree(tree, { tree = it }, Modifier.width(300.dp), accepts = { id, parent -> if (id in groups) parent == null else parent != null }) {
-                    for (row in flattenTree(tree)) key(row.id) {
-                        SortableItem(row.id, label = names[row.id]) {
-                            Row { SortableHandle(row.id, names.getValue(row.id)); Text(names.getValue(row.id)) }
+                    for (row in flattenTree(tree)) key(row.key) {
+                        SortableItem(row.key, label = names[row.key]) {
+                            Row { SortableHandle(row.key, names.getValue(row.key)); Text(names.getValue(row.key)) }
                         }
                     }
                 }
@@ -54,7 +54,7 @@ class SortableTreeTest {
         mainClock.advanceTimeBy(300)
     }
 
-    private fun rows() = flattenTree(tree).map { "${names[it.id]}:${it.depth}" }
+    private fun rows() = flattenTree(tree).map { "${names[it.key]}:${it.depth}" }
 
     private fun ComposeUiTest.press(name: String, keys: List<Key>) {
         val handle = onNodeWithContentDescription("Reorder $name")
