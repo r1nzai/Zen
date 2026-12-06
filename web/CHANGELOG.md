@@ -24,6 +24,7 @@
 
 ### Fixes
 
+- **MonthPicker** without a value opens on the reader's year, not UTC's (it was a year off around New Year). MonthPicker's and Calendar's month grids work for years before 1000.
 - **ComboboxEmpty** shows whenever the list has nothing, before anything is typed too: a Combobox whose items come from a server no longer opens on a blank panel.
 - **Field**'s error turns every control in it red, as InputGroup's `invalid` already did: Input, Textarea, Select, Combobox, the date, month and time pickers, TagInput and InputGroup, with a red halo while focused or open.
 - **MoneyInput** keeps the amount it shows, in every locale. Before, it read its own text as English: with a decimal comma (French, German, Spanish and most of Europe), €1.50 showed as 1,50 and was saved as €150.00 when the field was only focused and left. A minus written − (Finnish, Swedish, Norwegian) was dropped, and Swiss apostrophe grouping and Arabic, Persian or Devanagari digits weren't taken at all.
