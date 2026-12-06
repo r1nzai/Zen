@@ -159,12 +159,7 @@ export default function Combobox<T>(props: ComboboxProps<T>) {
     return (
         <ComboboxContext.Provider value={context as ComboboxContextValue}>
             {children}
-            <FormValue
-                name={name}
-                value={multiple ? chosen : (chosen[0] ?? '')}
-                onReset={reset}
-                required={required}
-            />
+            <FormValue name={name} value={multiple ? chosen : (chosen[0] ?? '')} onReset={reset} required={required} />
         </ComboboxContext.Provider>
     );
 }

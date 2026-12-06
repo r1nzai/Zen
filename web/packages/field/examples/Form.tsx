@@ -39,9 +39,7 @@ export default function Form() {
                 </Button>
             </div>
             {sent && (
-                <pre className="text-muted-foreground text-xs">
-                    {sent.map(([k, v]) => `${k}: ${v}`).join('\n')}
-                </pre>
+                <pre className="text-muted-foreground text-xs">{sent.map(([k, v]) => `${k}: ${v}`).join('\n')}</pre>
             )}
         </form>
     );

@@ -249,7 +249,8 @@ function track(): (() => void) | null {
         for (const [backdrop, box] of boxes) {
             if (backdrop.dataset.pointer !== state) backdrop.dataset.pointer = state;
             const light = backdrop.querySelector<HTMLElement>('.zen-light');
-            if (light && !out) write(light, `${Math.round(x - box.left)}px`, `${Math.round(y - box.top)}px`, 'left', 'top');
+            if (light && !out)
+                write(light, `${Math.round(x - box.left)}px`, `${Math.round(y - box.top)}px`, 'left', 'top');
         }
         els.forEach((el, i) => {
             const r = rects[i];

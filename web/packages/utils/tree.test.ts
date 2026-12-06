@@ -14,10 +14,46 @@ describe('flattenTree', () => {
     it('gives each shown row its key, depth, parent, place among its siblings, and whether it has children open', () => {
         const rows = flattenTree(ACCOUNTS, { getKey: (a) => a.name, getChildren: (a) => a.sub });
         expect(rows.map(({ item, ...row }) => [item.name, row])).toEqual([
-            ['Cash', { key: 'Cash', depth: 0, parentKey: null, hasChildren: true, expanded: true, position: 1, siblings: 2 }],
-            ['Wallet', { key: 'Wallet', depth: 1, parentKey: 'Cash', hasChildren: false, expanded: false, position: 1, siblings: 2 }],
-            ['Jar', { key: 'Jar', depth: 1, parentKey: 'Cash', hasChildren: false, expanded: false, position: 2, siblings: 2 }],
-            ['Bank', { key: 'Bank', depth: 0, parentKey: null, hasChildren: false, expanded: false, position: 2, siblings: 2 }],
+            [
+                'Cash',
+                { key: 'Cash', depth: 0, parentKey: null, hasChildren: true, expanded: true, position: 1, siblings: 2 },
+            ],
+            [
+                'Wallet',
+                {
+                    key: 'Wallet',
+                    depth: 1,
+                    parentKey: 'Cash',
+                    hasChildren: false,
+                    expanded: false,
+                    position: 1,
+                    siblings: 2,
+                },
+            ],
+            [
+                'Jar',
+                {
+                    key: 'Jar',
+                    depth: 1,
+                    parentKey: 'Cash',
+                    hasChildren: false,
+                    expanded: false,
+                    position: 2,
+                    siblings: 2,
+                },
+            ],
+            [
+                'Bank',
+                {
+                    key: 'Bank',
+                    depth: 0,
+                    parentKey: null,
+                    hasChildren: false,
+                    expanded: false,
+                    position: 2,
+                    siblings: 2,
+                },
+            ],
         ]);
     });
 

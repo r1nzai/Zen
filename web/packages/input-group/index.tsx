@@ -13,12 +13,7 @@ export default function InputGroup({ invalid, size = 'default', className, onMou
     return (
         <div
             data-invalid={invalid || undefined}
-            className={cx(
-                'zen__input-group cursor-text',
-                FIELD_WITHIN,
-                FIELD_SIZE[size],
-                className,
-            )}
+            className={cx('zen__input-group cursor-text', FIELD_WITHIN, FIELD_SIZE[size], className)}
             onMouseDown={(e) => {
                 onMouseDown?.(e);
                 // Clicks on the shell or an addon's text focus the input; controls in addons keep theirs.

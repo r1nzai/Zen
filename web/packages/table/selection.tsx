@@ -92,13 +92,7 @@ export function TableSelectHead({
  * clear the selection. Floats at the bottom of the screen while any are
  * selected (move it with className).
  */
-export function SelectionBar({
-    count,
-    onClear,
-    label: labelProp,
-    className,
-    children,
-}: SelectionBarProps) {
+export function SelectionBar({ count, onClear, label: labelProp, className, children }: SelectionBarProps) {
     const m = useMessages();
     const label = labelProp ?? m.selectedCount;
     if (count === 0) return null;

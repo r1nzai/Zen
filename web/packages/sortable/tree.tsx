@@ -257,7 +257,6 @@ export default function SortableTree({
     );
 }
 
-
 /** The part of `el` that can be seen, sideways, within whatever clips it (a table scrolled sideways). */
 function visibleBox(el: HTMLElement) {
     let { left, right } = el.getBoundingClientRect();
