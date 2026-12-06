@@ -21,7 +21,5 @@ export function springAt(stiffness: number, damping: number, t: number): number 
     return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
 }
 
-/** Zen's springs, as stiffness and damping, with how long each takes to settle (ms). */
+/** Zen's spring, as stiffness and damping, with how long it takes to settle (ms). */
 export const SPRING = { stiffness: 380, damping: 34, ms: 450 } as const;
-export const SPRING_POP = { stiffness: 500, damping: 18, ms: 770 } as const;
-export const SPRING_STACK = { stiffness: 320, damping: 30, ms: 490 } as const;

@@ -14,7 +14,7 @@ export interface CanvasGuide {
 /** Which corner or edge a resize handle is on. */
 export type CanvasHandle = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
 
-export interface Bounds {
+interface Bounds {
     width: number;
     height: number;
     /** Smallest width and height. */

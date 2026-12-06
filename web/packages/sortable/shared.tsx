@@ -18,7 +18,7 @@ const SETTLE: KeyframeAnimationOptions = { duration: 220, easing: EASE_OUT_SOFT 
 /** Within this far of the scroller's edge, a drag scrolls it, faster nearer the edge. */
 const EDGE = 48;
 
-export interface SortableContextValue {
+interface SortableContextValue {
     grab: (e: PointerEvent<HTMLElement>, id: string) => void;
     key: (e: KeyboardEvent<HTMLElement>, id: string, label: string) => void;
     lifted: string | null;

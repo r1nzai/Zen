@@ -61,7 +61,7 @@ export function hsvToHex({ h, s, v, a }: Hsv): string {
 }
 
 /** sRGB 0–1 → linear light. */
-export const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 /** Linear light → sRGB 0–1. */
 export const linearToSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
