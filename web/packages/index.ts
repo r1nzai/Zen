@@ -95,6 +95,7 @@ export {
     FormMessage,
     type FormMessageProps,
     useField,
+    useFieldGroupProps,
     useFieldProps,
 } from './field';
 export { default as Header, type HeaderProps } from './header';

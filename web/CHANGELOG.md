@@ -23,6 +23,7 @@
 - **Slider** and **RangeSlider** take `size: 'sm' | 'default'`, named as a field's sizes; `'md'` is now `'default'`.
 - **Collapse** takes `items` of any shape, with `itemKey` for those other than strings and numbers, and `children(item, index)`; `data` is gone (it was a second list kept beside `items`).
 - **TextArea** and **TextAreaProps**, the old names of Textarea, are gone.
+- **One row type for both trees.** **`flattenTree`** flattens any tree, `flattenTree(items, { getKey, getChildren, isExpanded })` (items with `id` and `children` need no readers), and gives the same **`TreeRowData`** rows Tree uses: `key`, `depth`, `parentKey`, `hasChildren`, `expanded`, `position` and `siblings`. A SortableTree's rows are these: `row.id` is `row.key`, `row.parentId` is `row.parentKey`, and `flattenTree(tree, open)` is `flattenTree(tree, { isExpanded: open })`. `SortableRow` is gone.
 - Label props that only repeated LocaleProvider's words are gone: Keypad's `deleteLabel`, LoadMore's `loadingLabel`, Dialog's `closeLabel`, FilterBar's `clearLabel` and SelectionBar's `clearLabel`. Give LocaleProvider your words instead. Labels that carry something of the instance stay: a picker's `clearLabel` ("No end"), `removeLabel`, ConfirmDialog's `confirmLabel` and `cancelLabel`.
 
 ### Added to existing components
@@ -91,6 +92,8 @@
 - The week-start rule, `commonRanges(today, weekStartsOn)`, `weekdayPlace` and `weekdayOrder`, as on the web.
 - **Accordion** and **ToggleGroup** take `value` and `onValueChange`, as Tabs does, besides a state. **Segmented** and **RadioCards** take `enabled`. **BadgeTone.Positive**. **SliderSize.Md** is **SliderSize.Default**. A disabled InputGroup or TimeField fades as every field does. The label parameters dropped on the web are dropped here too.
 - **Field** names a RadioGroup, RadioCards, Segmented or ToggleGroup in it, and gives it its error, as on the web.
+- **`flattenTree(items, key, children, isExpanded)`** gives Tree's `TreeRowData` rows for any tree, and a SortableTree's `flattenTree(nodes)` gives the same rows, as on the web: `row.id` is `row.key`, `row.parentId` is `row.parentKey`. `SortableRow` is gone.
+- **Input** takes `readOnly` and `invalid`, as on the web.
 - **`rememberTableSort`** sorts by the comparators it was last given, not those of its first composition.
 - **ConfirmDialog**'s `onConfirm` is a `suspend` function, waited for as on the web.
 - **Toaster** has `update(id, …)` and `dismiss(id)`, as on the web.
