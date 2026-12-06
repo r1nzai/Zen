@@ -307,6 +307,9 @@ export type SortDirection = 'asc' | 'desc';
 /**
  * Sorting for a table: click a heading to sort by it, again to reverse, a
  * third time to clear. Spread `headProps(key)` onto that column's TableHead.
+ * The rows are sorted again when `rows`, the sort or `compare` change: keep
+ * `compare` the same object between renders (outside the component, or in a
+ * useMemo), or every render sorts.
  */
 export function useSort<T, K extends string>(
     rows: readonly T[],
