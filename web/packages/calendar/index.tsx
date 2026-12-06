@@ -19,7 +19,7 @@ import {
     weekdayNames,
     weekStart,
 } from '@zen/utils/date';
-import { addMonths, formatMonth, type Month, monthNames, monthsBetween, parseMonth } from '@zen/utils/month';
+import { addMonths, formatMonth, fromMonthIndex, type Month, monthIndex, monthNames, monthsBetween, parseMonth } from '@zen/utils/month';
 import { ComponentProps, KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { readingKey } from '@zen/utils/direction';
 import { useHydrated } from '@zen/utils/useHydrated';
@@ -224,7 +224,7 @@ export default function Calendar(props: CalendarProps) {
                     picking === 'days' ? m.chooseMonthAndYear(formatMonth(view, locale, 'long')) : m.backToDays(year)
                 }
                 onClick={() => {
-                    setYear(Number(view.slice(0, 4)));
+                    setYear(Math.floor(monthIndex(view) / 12));
                     setPicking((p) => (p === 'days' ? 'months' : 'days'));
                 }}
                 className="hover:bg-tint/[0.07] focus-ring cursor-pointer rounded-md px-2 py-1 text-sm font-semibold tabular-nums outline-hidden transition-colors"
@@ -253,7 +253,7 @@ export default function Calendar(props: CalendarProps) {
                 {header}
                 <div className="grid w-64 grid-cols-3 gap-1" role="group" aria-labelledby={titleId}>
                     {names.map((name, i) => {
-                        const month = `${year}-${String(i + 1).padStart(2, '0')}` as Month;
+                        const month = fromMonthIndex(year * 12 + i);
                         const out = (!!min && month < monthOf(min)) || (!!max && month > monthOf(max));
                         return (
                             <button

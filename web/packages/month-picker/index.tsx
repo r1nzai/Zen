@@ -5,7 +5,7 @@ import { useFieldProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { FieldChevron } from '@zen/utils/field-chevron';
-import { formatMonth, type Month, monthNames, parseMonth } from '@zen/utils/month';
+import { currentMonth, formatMonth, fromMonthIndex, type Month, monthIndex, monthNames, parseMonth } from '@zen/utils/month';
 import {
     PICKER_MONTH,
     PICKER_MONTH_ON,
@@ -52,10 +52,10 @@ export default function MonthPicker({
     const value = parseMonth(shown);
     const min = parseMonth(minProp);
     const max = parseMonth(maxProp);
-    const [year, setYear] = useState(() => Number((value ?? new Date().toISOString()).slice(0, 4)));
+    const [year, setYear] = useState(() => Math.floor(monthIndex(value ?? currentMonth()) / 12));
     const popup = useAnchoredPopup<HTMLDivElement>({
         // Opening shows the chosen month's year.
-        onOpenChange: (open) => open && value && setYear(Number(value.slice(0, 4))),
+        onOpenChange: (open) => open && value && setYear(Math.floor(monthIndex(value) / 12)),
     });
     const field = useFieldProps({ ...rest, id });
     const names = monthNames(locale);
@@ -116,7 +116,7 @@ export default function MonthPicker({
                 </div>
                 <div className="grid grid-cols-3 gap-1">
                     {names.map((name, i) => {
-                        const month = `${year}-${String(i + 1).padStart(2, '0')}` as Month;
+                        const month = fromMonthIndex(year * 12 + i);
                         const selected = month === value;
                         return (
                             <button
