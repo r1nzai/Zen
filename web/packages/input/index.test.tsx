@@ -138,3 +138,12 @@ describe('Input', () => {
         expect(screen.getByRole('textbox', { name: 'Large' })).toHaveClass('h-11');
     });
 });
+
+describe('Input looks', () => {
+    it('keeps the field box when read-only or disabled: only read-only ones lose the text cursor', () => {
+        render(<Input aria-label="x" disabled />);
+        const cls = screen.getByRole('textbox').className;
+        expect(cls).not.toMatch(/read-only:(border-none|bg-transparent)/);
+        expect(cls).toContain('read-only:not-disabled:cursor-default');
+    });
+});
