@@ -15,6 +15,7 @@ fun Variants() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Badge { Text("New") }
         Badge(variant = BadgeVariant.Secondary) { Text("Draft") }
+        Badge(tone = BadgeTone.Positive) { Text("Paid") }
         Badge(tone = BadgeTone.Negative) { Text("Overdue") }
         Badge(variant = BadgeVariant.Outline) { Text("Archived") }
     }

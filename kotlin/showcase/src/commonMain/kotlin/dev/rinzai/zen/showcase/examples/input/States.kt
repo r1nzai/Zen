@@ -19,6 +19,8 @@ fun States() {
     Column(Modifier.width(288.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Input(empty, { empty = it }, label = "Empty", placeholder = "Placeholder")
         Input(filled, { filled = it }, label = "Filled")
+        Input("Not an email", {}, label = "Invalid", invalid = true)
+        Input("Read only", {}, label = "Read only", readOnly = true)
         Input("Disabled", {}, label = "Disabled", enabled = false)
     }
 }

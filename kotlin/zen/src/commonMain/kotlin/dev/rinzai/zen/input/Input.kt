@@ -135,6 +135,7 @@ private fun RowScope.FieldText(
     min: Double? = null,
     max: Double? = null,
     onSubmit: (() -> Unit)? = null,
+    readOnly: Boolean = false,
 ) {
     val t = Zen.tokens
     val style = LocalTextStyle.current.merge(TextStyles.sm).merge(own).copy(color = if (enabled) t.foreground.color() else LocalContentColor.current)
@@ -172,6 +173,7 @@ private fun RowScope.FieldText(
                 }
                 .fieldControl(label),
             enabled = enabled,
+            readOnly = readOnly,
             singleLine = true,
             textStyle = style,
             cursorBrush = SolidColor(t.foreground.color()),
@@ -248,6 +250,8 @@ fun Input(
     type: InputType = InputType.Text,
     size: FieldSize = FieldSize.Default,
     enabled: Boolean = true,
+    readOnly: Boolean = false,
+    invalid: Boolean = false,
     style: TextStyle? = null,
     min: Double? = null,
     max: Double? = null,
@@ -262,10 +266,10 @@ fun Input(
             .alpha(if (enabled) 1f else 0.5f)
             .fillMaxWidth()
             .hoverable(source, enabled)
-            .fieldBox(size, hovered && !coarsePointer, focused, padding = PaddingValues()),
+            .fieldBox(size, hovered && !coarsePointer, focused, invalid, padding = PaddingValues()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FieldText(value, onValueChange, Modifier, placeholder, label, type, enabled, source, focus, style, PaddingValues(horizontal = size.padding), min, max, onSubmit)
+        FieldText(value, onValueChange, Modifier, placeholder, label, type, enabled, source, focus, style, PaddingValues(horizontal = size.padding), min, max, onSubmit, readOnly)
     }
 }
 
