@@ -23,8 +23,3 @@ export default function Textarea(props: TextareaProps) {
 }
 
 export type TextareaProps = ComponentProps<'textarea'>;
-
-/** @deprecated Renamed Textarea, like the element. */
-export const TextArea = Textarea;
-/** @deprecated Renamed TextareaProps. */
-export type TextAreaProps = TextareaProps;

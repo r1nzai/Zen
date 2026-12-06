@@ -240,7 +240,7 @@ export {
     useTree,
     type UseTreeOptions,
 } from './tree';
-export { TextArea, default as Textarea, type TextAreaProps, type TextareaProps } from './textarea';
+export { default as Textarea, type TextareaProps } from './textarea';
 export {
     default as ToastProvider,
     type ToastOptions,
