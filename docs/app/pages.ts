@@ -258,6 +258,7 @@ export const COMPONENTS: ComponentDoc[] = [
         description:
             'A label, hint and error wired to their control for screen readers, and messages for a whole form.',
         parts: ['Field', 'FormMessage'],
+        examples: ['Default', 'Errors', 'Form'],
     },
     {
         slug: 'file-drop',

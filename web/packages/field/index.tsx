@@ -79,6 +79,12 @@ export function useFieldGroupProps(props: {
  * for the hint or error, and aria-invalid while there's an error. The error
  * shows in place of the hint until it's fixed.
  *
+ * It names Input, Textarea, NumberField, MoneyInput, CodeInput, Select,
+ * Combobox, DatePicker, DateRangePicker, MonthPicker, TimeField, ColorPicker,
+ * TagInput, InputGroup's input and Slider through the label's `for`, and a
+ * RadioGroup, RadioCards, Segmented or ToggleGroup, which a label can't name,
+ * through aria-labelledby. Each shows the Field's error.
+ *
  * The direct child gets these as props. When the control sits inside other
  * markup (e.g. an amount beside a unit select), give it an id and pass the
  * same id as `htmlFor`: Zen's controls with that id pick them up themselves.
