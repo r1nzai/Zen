@@ -23,6 +23,7 @@ import {
     RefObject,
     useContext,
     useEffect,
+    useEffectEvent,
     useId,
     useRef,
     useState,
@@ -86,7 +87,7 @@ function useMenu(part: string) {
  * MenuSeparator and MenuHeader. For a context menu, put a MenuContextTrigger
  * around what it's for instead of a MenuTrigger.
  */
-export default function Menu({ onOpenChange, children }: MenuProps) {
+export default function Menu({ open, defaultOpen = false, onOpenChange, children }: MenuProps) {
     useGraphicsMode();
     const triggerId = useId();
     const [point, setPoint] = useState<Point | null>(null);
@@ -151,6 +152,19 @@ export default function Menu({ onOpenChange, children }: MenuProps) {
         returnTo.current = document.getElementById(triggerId);
         popup.setOpen(true);
     };
+    // Opened from code, the browser won't give focus back to the trigger on Escape.
+    const { setOpen } = popup;
+    const follow = useEffectEvent((next: boolean) => {
+        if (next) returnTo.current = document.getElementById(triggerId);
+        setOpen(next);
+    });
+    useEffect(() => {
+        if (open !== undefined) follow(open);
+    }, [open]);
+    const [openAtFirst] = useState(defaultOpen);
+    useEffect(() => {
+        if (openAtFirst) follow(true);
+    }, [openAtFirst]);
     const bar = useContext(MenubarContext);
     useEffect(() => {
         bar?.set(triggerId, openFrom);
@@ -581,7 +595,7 @@ const shown = (el: Element | null) => {
  * Space or the arrow towards it; the arrow back (or Escape) closes it. Put a
  * MenuSubTrigger and a MenuSubContent inside, in a MenuContent.
  */
-export function MenuSub({ onOpenChange, children }: MenuProps) {
+export function MenuSub({ onOpenChange, children }: MenuSubProps) {
     const triggerRef = useRef<HTMLButtonElement>(null);
     const triggerId = useId();
     const timer = useRef(0);
@@ -831,7 +845,17 @@ export function MenuHeader({ className, ...rest }: ComponentProps<'div'>) {
 }
 
 export interface MenuProps {
+    /** Open or closed, when you keep it (with `onOpenChange` to hear the user open and close it). */
+    open?: boolean;
+    /** Open at first, when the menu keeps its own state. */
+    defaultOpen?: boolean;
     /** Every open and close: the trigger, choosing an item, outside clicks, Escape. */
+    onOpenChange?: (open: boolean) => void;
+    children?: ReactNode;
+}
+
+export interface MenuSubProps {
+    /** Every open and close of the submenu. */
     onOpenChange?: (open: boolean) => void;
     children?: ReactNode;
 }

@@ -13,6 +13,7 @@ export {
     MenuItem,
     type MenuItemProps,
     type MenuProps,
+    type MenuSubProps,
     MenuRadioGroup,
     type MenuRadioGroupProps,
     MenuRadioItem,
