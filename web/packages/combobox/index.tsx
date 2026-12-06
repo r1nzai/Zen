@@ -24,6 +24,7 @@ import {
     RefObject,
     useContext,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -47,12 +48,12 @@ interface ComboboxContextValue<T = unknown> {
     /** The item the keyboard (or pointer) is on. */
     active: string | null;
     setActive: (key: string | null) => void;
-    create: RefObject<((text: string) => void) | null>;
+    createRef: RefObject<((text: string) => void) | null>;
     popup: ReturnType<typeof useAnchoredPopup<HTMLDivElement>>;
     triggerRef: RefObject<HTMLDivElement | null>;
     listRef: RefObject<HTMLUListElement | null>;
     optionId: (key: string) => string;
-    itemHeight: RefObject<number>;
+    itemHeightRef: RefObject<number>;
     /** What names the list: whatever names the field (ComboboxTrigger says). */
     listLabelledBy: string | undefined;
     setListLabelledBy: (ids: string | undefined) => void;
@@ -103,10 +104,10 @@ export default function Combobox<T>(props: ComboboxProps<T>) {
     };
     const [active, setActive] = useState<string | null>(null);
     const [listLabelledBy, setListLabelledBy] = useState<string>();
-    const create = useRef<((text: string) => void) | null>(null);
+    const createRef = useRef<((text: string) => void) | null>(null);
     const triggerRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
-    const itemHeight = useRef(35);
+    const itemHeightRef = useRef(35);
     const matches = useMemo(
         () => (query ? items.filter((item) => filter(item, query)) : items),
         [items, query, filter],
@@ -146,12 +147,12 @@ export default function Combobox<T>(props: ComboboxProps<T>) {
         setQuery,
         active,
         setActive,
-        create,
+        createRef,
         popup,
         triggerRef,
         listRef,
         optionId: (key) => `${popup.id}-option-${key}`,
-        itemHeight,
+        itemHeightRef,
         listLabelledBy,
         setListLabelledBy,
         required,
@@ -180,7 +181,7 @@ export function ComboboxTrigger({
     const m = useMessages();
     const placeholder = placeholderProp ?? m.selectPlaceholder;
     const box = useCombobox();
-    const { popup } = box;
+    const { popup, required, triggerRef } = box;
     // Inside a Field: its id, label (a div can't be a <label>'s target), hint and error.
     const field = useField();
     const id = rest.id ?? field?.id ?? `${popup.id}-field`;
@@ -201,14 +202,14 @@ export function ComboboxTrigger({
             aria-invalid={field?.['aria-invalid']}
             {...rest}
             aria-describedby={cx(field?.['aria-describedby'], rest['aria-describedby']).trim() || undefined}
-            ref={box.triggerRef}
+            ref={triggerRef}
             role="combobox"
             tabIndex={disabled ? -1 : 0}
             aria-haspopup="listbox"
             aria-expanded={popup.open}
             aria-controls={popup.id}
             aria-disabled={disabled || undefined}
-            aria-required={box.required || undefined}
+            aria-required={required || undefined}
             data-popup-open={popup.triggerProps['data-popup-open']}
             data-zen-anchor={popup.triggerProps['data-zen-anchor']}
             style={{ ...popup.triggerProps.style, ...style }}
@@ -329,15 +330,15 @@ export function ComboboxSearch({ placeholder, 'aria-label': ariaLabel }: Combobo
             if (!keys.length) return;
             const next = keys[(to + keys.length) % keys.length];
             box.setActive(next);
-            scrollIntoView(box.listRef.current, keys.indexOf(next), box.itemHeight.current);
+            scrollIntoView(box.listRef.current, keys.indexOf(next), box.itemHeightRef.current);
         };
         if (e.key === 'ArrowDown') go(i + 1);
         else if (e.key === 'ArrowUp') go(i === -1 ? keys.length - 1 : i - 1);
         else if (e.key === 'Enter') {
             e.preventDefault();
             if (box.active !== null) box.toggle(box.active);
-            else if (!keys.length && box.query && box.create.current) {
-                box.create.current(box.query);
+            else if (!keys.length && box.query && box.createRef.current) {
+                box.createRef.current(box.query);
                 box.setQuery('');
             }
         }
@@ -382,12 +383,15 @@ const RowContext = createContext<{ start: number; size: number } | null>(null);
  */
 export function ComboboxList<T>({ renderItem, itemHeight = 35, children }: ComboboxListProps<T>) {
     const box = useCombobox<T>();
-    box.itemHeight.current = itemHeight;
-    const rows = useVirtualList({ count: box.matches.length, itemHeight, scrollRef: box.listRef });
+    const { itemHeightRef, listRef, query } = box;
+    useLayoutEffect(() => {
+        itemHeightRef.current = itemHeight;
+    }, [itemHeightRef, itemHeight]);
+    const rows = useVirtualList({ count: box.matches.length, itemHeight, scrollRef: listRef });
     // New search, new results: show them from the top.
     useEffect(() => {
-        if (box.listRef.current) box.listRef.current.scrollTop = 0;
-    }, [box.query, box.listRef]);
+        if (listRef.current) listRef.current.scrollTop = 0;
+    }, [query, listRef]);
     return (
         <ul
             id={`${box.popup.id}-list`}
@@ -395,7 +399,7 @@ export function ComboboxList<T>({ renderItem, itemHeight = 35, children }: Combo
             aria-labelledby={box.listLabelledBy}
             aria-multiselectable={box.multiple || undefined}
             className="max-h-72 grow overflow-y-auto py-1 focus:ring-0 focus:outline-hidden"
-            ref={box.listRef}
+            ref={listRef}
         >
             <div style={{ height: `${rows.totalSize}px`, width: '100%', position: 'relative' }}>
                 {rows.items.map((row) => {
@@ -456,13 +460,13 @@ export function ComboboxEmpty({ children }: { children?: ReactNode }) {
 export function ComboboxCreate({ onCreate, children }: ComboboxCreateProps) {
     const box = useCombobox();
     const m = useMessages();
-    const { create } = box;
+    const { createRef } = box;
     useEffect(() => {
-        create.current = onCreate;
+        createRef.current = onCreate;
         return () => {
-            create.current = null;
+            createRef.current = null;
         };
-    }, [create, onCreate]);
+    }, [createRef, onCreate]);
     if (!box.query || box.matches.length) return null;
     return (
         <li
