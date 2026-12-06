@@ -18,6 +18,8 @@
 - **Combobox** needs `itemKey` and `itemText` for items other than strings, numbers and `{ key, text }`: without them, `[{ id, name }]` showed blank options and threw on typing. Strings and numbers read as themselves, as in Kotlin.
 - **FilterChip**'s × is named after the chip, "Remove Amount: $50–$500", when its content is plain text; content that isn't text needs `removeLabel`. `FilterChipProps` is a type, not an interface.
 
+- **One rule for the week's first day.** Components (Calendar, DatePicker, CalendarHeatmap, RepeatPicker) start weeks on the locale's first day unless given `weekStartsOn`. Data that has no locale names its own: a **`Repeat`** counts its weeks from its `weekStartsOn`, Sunday when it names none, and **`describeRepeat`** now lists its days in that same week's order (before, in the locale's). **`commonRanges(today, weekStartsOn)`** requires the week start, which had defaulted to Monday: pass `weekStart(locale)`. New: **`weekdayPlace(day, first)`** and **`weekdayOrder(first)`**.
+
 ### Added to existing components
 
 - **`useVirtualColumns`** windows columns that all have the same width, as `useVirtualList` windows rows, and can share its scroller: only the columns in view (plus `overscan`) are rendered, with `paddingStart` and `paddingEnd` for the rest. `offset` allows for what comes before them (a sticky first column), `keep` holds one out of view (a cell being edited), and right-to-left scrolling reads the same. **TableSpacerCell** stands in for the columns either side, in every row; give the cells `aria-colindex` and the Table `aria-colcount`. The Tree Table's Planner spans ten years with both.
@@ -73,6 +75,7 @@
 - The same fixes as the web, where Kotlin had the fault: weekly repeats, the week-start fallback (wasm), Calendar keys, NumberField, ProgressRing, Meter, `convertMinor`, Chart and DonutChart locale, typeahead, search, modifier keys, RangeSlider, TimeField, TagInput, Table sorting and Tree.
 - **`parseDate`**, **`parseDateRange`**, **`parseMonth`**, **`parseTime`**, **`toDate`**, **`toMonth`** and **`monthOf`**, and the components reading their dates, months and times with them, as on the web. The date helpers throw `IllegalArgumentException` for a date that isn't one (`"Not a date: \"2026-02-31\""`); **`formatTime`** for a time that isn't one.
 - **NumberField** reads text strictly, and sanitises `step`, `largeStep` and `max`, as on the web. **MoneyInput** checks loaded rates with the new **`isRateTable`**. **Meter** no longer throws for NaN, and **Sparkline** leaves a gap for it. **ColorPicker** reads its value once. **LoadMore** has `failed`. **CodeInput** and **RepeatPicker** take digits from any script. **MoneyInput** reads its currency code once, in any case, and fails naming the parameter for one that isn't a code.
+- The week-start rule, `commonRanges(today, weekStartsOn)`, `weekdayPlace` and `weekdayOrder`, as on the web.
 - **ConfirmDialog**'s `onConfirm` is a `suspend` function, waited for as on the web.
 - **Toaster** has `update(id, …)` and `dismiss(id)`, as on the web.
 - **MoneyInput** reports every keystroke and has `onValueCommit`, as on the web; `live` is gone, and `MoneyInputState.text` is read-only.
