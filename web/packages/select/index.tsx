@@ -51,6 +51,7 @@ export default function Select<V extends string>({
     disabled = false,
     size = 'default',
     name,
+    required = false,
     id,
     className,
     listClassName,
@@ -159,6 +160,7 @@ export default function Select<V extends string>({
                 {...field}
                 id={triggerId}
                 disabled={disabled}
+                aria-required={required || undefined}
                 aria-haspopup="listbox"
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
@@ -183,7 +185,7 @@ export default function Select<V extends string>({
                 </span>
                 <FieldChevron open={popup.open} />
             </button>
-            <FormValue name={name} value={value ?? ''} onReset={reset} />
+            <FormValue name={name} value={value ?? ''} onReset={reset} required={required && !disabled} />
             <div {...popup.popupProps} className={cx('zen__popover', POPUP, 'overflow-visible py-1', listClassName)}>
                 <div
                     ref={listRef}
@@ -297,6 +299,8 @@ export interface SelectProps<V extends string> extends Omit<
     disabled?: boolean;
     /** Height, matching Button's: sm (32px), default (40px) or lg (44px). */
     size?: FieldSize;
+    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    required?: boolean;
     /** Form field name: adds a hidden input with the value. */
     name?: string;
     id?: string;

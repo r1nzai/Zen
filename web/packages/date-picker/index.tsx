@@ -175,9 +175,11 @@ function PickerField({
     id,
     className,
     disabled = false,
+    required = false,
     style,
     ...rest
 }: Omit<ComponentProps<'button'>, 'value' | 'onChange' | 'defaultValue'> & {
+    required?: boolean;
     size?: FieldSize;
     shown: string | null;
     formValue: string;
@@ -199,6 +201,7 @@ function PickerField({
                 {...field}
                 id={id}
                 disabled={disabled}
+                aria-required={required || undefined}
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
                 className={cx(
@@ -216,7 +219,7 @@ function PickerField({
                 </span>
                 <CalendarIcon />
             </button>
-            <FormValue name={name} value={formValue} onReset={onReset} />
+            <FormValue name={name} value={formValue} onReset={onReset} required={required && !disabled} />
             <div
                 {...popup.popupProps}
                 role="dialog"
@@ -270,6 +273,8 @@ interface PickerProps extends Omit<ComponentProps<'button'>, 'value' | 'onChange
     clearLabel?: string;
     /** Form field name: the value is submitted with the form ("YYYY-MM-DD", a range as "start/end"). */
     name?: string;
+    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    required?: boolean;
 }
 
 /** Also takes the trigger button's props (aria-*, data-*, onBlur…), so Field can wire it up. */

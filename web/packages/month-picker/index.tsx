@@ -41,6 +41,7 @@ export default function MonthPicker({
     clearable = false,
     clearLabel: clearLabelProp,
     name,
+    required = false,
     style,
     ...rest
 }: MonthPickerProps) {
@@ -69,6 +70,7 @@ export default function MonthPicker({
                 {...field}
                 id={id}
                 disabled={disabled}
+                aria-required={required || undefined}
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
                 className={cx(
@@ -85,7 +87,7 @@ export default function MonthPicker({
                 </span>
                 <FieldChevron open={popup.open} />
             </button>
-            <FormValue name={name} value={value ?? ''} onReset={reset} />
+            <FormValue name={name} value={value ?? ''} onReset={reset} required={required && !disabled} />
             <div
                 {...popup.popupProps}
                 role="dialog"
@@ -170,6 +172,8 @@ export interface MonthPickerProps extends Omit<ComponentProps<'button'>, 'value'
     /** Classes for the trigger (e.g. a width, instead of the default full width). */
     className?: string;
     disabled?: boolean;
+    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    required?: boolean;
     /** Height, matching Button's: sm (32px), default (40px) or lg (44px). */
     size?: FieldSize;
     placeholder?: string;

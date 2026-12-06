@@ -48,6 +48,7 @@ export default function TimeField({
     size = 'default',
     invalid,
     disabled,
+    required = false,
     className,
     onMouseDown,
     ...rest
@@ -169,6 +170,7 @@ export default function TimeField({
             {segments}
             <FormValue
                 name={name}
+                required={required && !disabled}
                 value={value ?? ''}
                 onReset={() => {
                     setDraft(null);
@@ -267,6 +269,8 @@ export interface TimeFieldProps extends Omit<ComponentProps<'div'>, 'defaultValu
     locale?: string;
     /** Form field name: the time is submitted under it as "HH:MM". */
     name?: string;
+    /** The form won't submit without a time, as a native required field. */
+    required?: boolean;
     /** Height, matching Button's. */
     size?: FieldSize;
     disabled?: boolean;

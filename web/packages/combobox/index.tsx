@@ -31,6 +31,7 @@ import {
 
 interface ComboboxContextValue<T = unknown> {
     multiple: boolean;
+    required: boolean;
     keyOf: (item: T) => string;
     textOf: (item: T) => string;
     /** All items, and those matching the search. */
@@ -83,6 +84,7 @@ export default function Combobox<T>(props: ComboboxProps<T>) {
         filter = (item: T, query: string) => fold(itemText(item), locale).includes(fold(query, locale)),
         selectedItems = [],
         name,
+        required = false,
         children,
     } = props;
     const multiple = props.multiple === true;
@@ -152,11 +154,17 @@ export default function Combobox<T>(props: ComboboxProps<T>) {
         itemHeight,
         listLabelledBy,
         setListLabelledBy,
+        required,
     };
     return (
         <ComboboxContext.Provider value={context as ComboboxContextValue}>
             {children}
-            <FormValue name={name} value={multiple ? chosen : (chosen[0] ?? '')} onReset={reset} />
+            <FormValue
+                name={name}
+                value={multiple ? chosen : (chosen[0] ?? '')}
+                onReset={reset}
+                required={required}
+            />
         </ComboboxContext.Provider>
     );
 }
@@ -205,6 +213,7 @@ export function ComboboxTrigger({
             aria-expanded={popup.open}
             aria-controls={popup.id}
             aria-disabled={disabled || undefined}
+            aria-required={box.required || undefined}
             data-popup-open={popup.triggerProps['data-popup-open']}
             data-zen-anchor={popup.triggerProps['data-zen-anchor']}
             style={{ ...popup.triggerProps.style, ...style }}
@@ -500,6 +509,8 @@ interface ComboboxBaseProps<T> {
     selectedItems?: readonly T[];
     /** Form field name: the chosen key is submitted with the form (with `multiple`, each key). */
     name?: string;
+    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    required?: boolean;
     children: ReactNode;
 }
 /** `value` when you keep the choice; `defaultValue` for the first one when the combobox keeps its own. */

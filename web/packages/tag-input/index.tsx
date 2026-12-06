@@ -24,6 +24,7 @@ export default function TagInput({
     className,
     disabled,
     name,
+    required = false,
     ...rest
 }: TagInputProps) {
     const m = useMessages();
@@ -97,6 +98,7 @@ export default function TagInput({
                 {...rest}
                 {...field}
                 disabled={disabled}
+                aria-required={required || undefined}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
@@ -126,7 +128,7 @@ export default function TagInput({
                 }}
                 className="h-7 w-full shrink-0 bg-transparent outline-hidden placeholder:text-[color:oklch(var(--muted-foreground)/var(--zen-placeholder))]"
             />
-            <FormValue name={name} value={value} onReset={reset} />
+            <FormValue name={name} value={value} onReset={reset} required={required && !disabled} />
         </div>
     );
 }
