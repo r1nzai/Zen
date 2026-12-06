@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -71,6 +74,19 @@ class TableTest {
         assertEquals(listOf("Ada", "Cy", "Bo", "Di"), sort.rows.map { it.first })
         runOnIdle { sort.toggle("status") }
         assertEquals(listOf("Bo", "Di", "Ada", "Cy"), sort.rows.map { it.first })
+    }
+
+    @Test
+    fun sortsByTheComparatorsOfTheLatestComposition() = runComposeUiTest {
+        var byLength by mutableStateOf(false)
+        lateinit var sort: TableSort<String, String>
+        setContent {
+            val name: Comparator<String> = if (byLength) compareBy { it.length } else compareBy { it }
+            sort = rememberTableSort(listOf("b", "aaa", "cc"), mapOf("name" to name), "name" to SortDirection.Asc)
+        }
+        runOnIdle { assertEquals(listOf("aaa", "b", "cc"), sort.rows) }
+        byLength = true
+        runOnIdle { assertEquals(listOf("b", "cc", "aaa"), sort.rows) }
     }
 
     @Test
