@@ -3,7 +3,11 @@ import { render, screen } from '@testing-library/react';
 import Combobox, { ComboboxList, ComboboxPopup, ComboboxTrigger } from '../combobox';
 import Input from '../input';
 import MonthPicker from '../month-picker';
+import RadioCards, { RadioCard } from '../radio-cards';
+import RadioGroup, { Radio } from '../radio-group';
+import Segmented, { SegmentedItem } from '../segmented';
 import Select, { SelectItem } from '../select';
+import ToggleGroup, { ToggleGroupItem } from '../toggle-group';
 import Field, { FormMessage } from './index';
 
 describe('Field', () => {
@@ -88,6 +92,72 @@ describe('Field with Zen controls', () => {
 });
 
 describe('Field hint and error', () => {
+    it('names a radio group, radio cards and a segmented control, with their hint and error', () => {
+        const { rerender } = render(
+            <>
+                <Field label="Plan" hint="Change it any time.">
+                    <RadioGroup>
+                        <Radio value="free">Free</Radio>
+                    </RadioGroup>
+                </Field>
+                <Field label="Palette" hint="Change it any time.">
+                    <RadioCards>
+                        <RadioCard value="violet">Violet</RadioCard>
+                    </RadioCards>
+                </Field>
+                <Field label="View" hint="Change it any time.">
+                    <Segmented>
+                        <SegmentedItem value="list">List</SegmentedItem>
+                    </Segmented>
+                </Field>
+            </>,
+        );
+        for (const name of ['Plan', 'Palette', 'View']) {
+            const group = screen.getByRole('radiogroup', { name });
+            expect(group).toHaveAccessibleDescription('Change it any time.');
+            expect(group).not.toHaveAttribute('aria-invalid');
+        }
+        rerender(
+            <>
+                <Field label="Plan" error="Pick a plan.">
+                    <RadioGroup>
+                        <Radio value="free">Free</Radio>
+                    </RadioGroup>
+                </Field>
+                <Field label="Palette" error="Pick a palette.">
+                    <RadioCards>
+                        <RadioCard value="violet">Violet</RadioCard>
+                    </RadioCards>
+                </Field>
+                <Field label="View" error="Pick a view.">
+                    <Segmented>
+                        <SegmentedItem value="list">List</SegmentedItem>
+                    </Segmented>
+                </Field>
+            </>,
+        );
+        for (const [name, error] of [
+            ['Plan', 'Pick a plan.'],
+            ['Palette', 'Pick a palette.'],
+            ['View', 'Pick a view.'],
+        ]) {
+            const group = screen.getByRole('radiogroup', { name });
+            expect(group).toHaveAccessibleDescription(error);
+            expect(group).toHaveAttribute('aria-invalid', 'true');
+        }
+    });
+
+    it('names a toggle group, with its hint', () => {
+        render(
+            <Field label="Filters" hint="Any number of them.">
+                <ToggleGroup multiple>
+                    <ToggleGroupItem value="paid">Paid</ToggleGroupItem>
+                </ToggleGroup>
+            </Field>,
+        );
+        expect(screen.getByRole('group', { name: 'Filters' })).toHaveAccessibleDescription('Any number of them.');
+    });
+
     it('shows the error in place of the hint until it is fixed', () => {
         const { rerender } = render(
             <Field label="Amount" hint="In rupees." error="Enter an amount.">
