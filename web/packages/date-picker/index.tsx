@@ -218,7 +218,13 @@ function PickerField({
                 </span>
                 <CalendarIcon />
             </button>
-            <FormValue name={name} value={formValue} onReset={onReset} required={required && !disabled} />
+            <FormValue
+                name={name}
+                value={formValue}
+                onReset={onReset}
+                required={required && !disabled}
+                anchor={popup.id}
+            />
             <div
                 {...popup.popupProps}
                 role="dialog"

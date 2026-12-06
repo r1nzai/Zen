@@ -144,3 +144,19 @@ describe('custom controls in a form', () => {
         expect(form.checkValidity()).toBe(true);
     });
 });
+
+describe('a required control the form is refused for', () => {
+    it('gets the keys the browser sent to its unseen required input', () => {
+        render(
+            <form>
+                <Select aria-label="Kind" name="kind" required>
+                    <SelectItem value="in">In</SelectItem>
+                </Select>
+            </form>,
+        );
+        const required = document.querySelector<HTMLInputElement>('input[required][aria-hidden]')!;
+        required.focus();
+        fireEvent.keyDown(required, { key: 'ArrowDown' });
+        expect(screen.getByRole('button', { name: 'Kind' })).toHaveFocus();
+    });
+});

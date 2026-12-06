@@ -184,7 +184,13 @@ export default function Select<V extends string>({
                 </span>
                 <FieldChevron open={popup.open} />
             </button>
-            <FormValue name={name} value={value ?? ''} onReset={reset} required={required && !disabled} />
+            <FormValue
+                name={name}
+                value={value ?? ''}
+                onReset={reset}
+                required={required && !disabled}
+                anchor={popup.id}
+            />
             <div {...popup.popupProps} className={cx('zen__popover', POPUP, 'overflow-visible py-1', listClassName)}>
                 <div
                     ref={listRef}

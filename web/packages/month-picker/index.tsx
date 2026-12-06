@@ -94,7 +94,13 @@ export default function MonthPicker({
                 </span>
                 <FieldChevron open={popup.open} />
             </button>
-            <FormValue name={name} value={value ?? ''} onReset={reset} required={required && !disabled} />
+            <FormValue
+                name={name}
+                value={value ?? ''}
+                onReset={reset}
+                required={required && !disabled}
+                anchor={popup.id}
+            />
             <div
                 {...popup.popupProps}
                 role="dialog"
