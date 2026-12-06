@@ -135,8 +135,9 @@ describe('custom controls in a form', () => {
         expect(form.checkValidity()).toBe(false);
         const invalid = Array.from(form.elements).filter((el) => !(el as HTMLInputElement).validity.valid);
         expect(invalid).toHaveLength(7);
+        // ARIA doesn't allow aria-required on a button: the pickers' triggers leave it to the form.
         for (const name of ['Kind', 'Date', 'Trip', 'Month'])
-            expect(screen.getByRole('button', { name })).toHaveAttribute('aria-required', 'true');
+            expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-required');
         expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveAttribute('aria-required', 'true');
         expect(screen.getByRole('textbox', { name: 'Tags' })).toHaveAttribute('aria-required', 'true');
         rerender(required(true));
