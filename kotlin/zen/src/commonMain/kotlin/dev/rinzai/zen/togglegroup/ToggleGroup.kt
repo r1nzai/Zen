@@ -1,5 +1,6 @@
 package dev.rinzai.zen.togglegroup
 
+import dev.rinzai.zen.fieldGroup
 import dev.rinzai.zen.pressScale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.Orientation
@@ -89,7 +90,7 @@ fun ToggleGroup(
     val shape = Zen.radii.xl
     val t = Zen.tokens
     val group = modifier
-        .semantics { if (label != null) contentDescription = label }
+        .fieldGroup(label)
         // Its own glass track, unless a Toolbar already is one.
         .then(
             if (toolbar != null) Modifier

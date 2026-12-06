@@ -1,5 +1,6 @@
 package dev.rinzai.zen.radiocards
 
+import dev.rinzai.zen.fieldGroup
 import dev.rinzai.zen.pressScale
 import dev.rinzai.zen.pressCursor
 import dev.rinzai.zen.activeElement
@@ -27,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.ProvideText
@@ -116,6 +116,6 @@ fun <V> RadioCards(
     val scope = remember(radios) { RadioCardsScope(radios) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (label != null) Text(label, style = TextStyles.sm.merge(TextStyles.medium))
-        Box(modifier.selectableGroup().semantics { if (label != null) contentDescription = label }) { scope.content() }
+        Box(modifier.selectableGroup().fieldGroup(label)) { scope.content() }
     }
 }

@@ -67,6 +67,19 @@ internal fun Modifier.fieldControl(label: String?): Modifier {
     }
 }
 
+/**
+ * A group of controls' name and error (a radio group, a toggle group): its own `label`, else its
+ * Field's, as on the web, where the Field's label names it through aria-labelledby.
+ */
+@Composable
+internal fun Modifier.fieldGroup(label: String?): Modifier {
+    val field = LocalField.current
+    return semantics {
+        (label ?: field?.label)?.let { contentDescription = it }
+        field?.error?.let { error(it) }
+    }
+}
+
 /** Invalid itself, or in a Field showing an error. */
 @Composable
 internal fun fieldInvalid(invalid: Boolean) = invalid || LocalField.current?.invalid == true

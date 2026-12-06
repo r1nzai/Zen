@@ -1,5 +1,6 @@
 package dev.rinzai.zen.radiogroup
 
+import dev.rinzai.zen.fieldGroup
 import dev.rinzai.zen.pressCursor
 import dev.rinzai.zen.activeElement
 import androidx.compose.animation.animateColorAsState
@@ -158,7 +159,7 @@ fun <V> RadioGroup(
     val scope = remember(radios) { RadioGroupScope(radios) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (label != null) Text(label, style = TextStyles.sm.merge(TextStyles.medium))
-        val group = modifier.selectableGroup().semantics { if (label != null) contentDescription = label }
+        val group = modifier.selectableGroup().fieldGroup(label)
         if (orientation == Orientation.Vertical) {
             Column(group, verticalArrangement = Arrangement.spacedBy(10.dp)) { scope.content() }
         } else {

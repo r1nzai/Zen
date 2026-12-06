@@ -1,5 +1,6 @@
 package dev.rinzai.zen.segmented
 
+import dev.rinzai.zen.fieldGroup
 import dev.rinzai.zen.pressScale
 import dev.rinzai.zen.pressCursor
 import dev.rinzai.zen.activeElement
@@ -28,7 +29,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.Ease
@@ -119,7 +119,7 @@ fun <V> Segmented(
                 .padding(4.dp)
                 .indicatorTrack(indicator) { at -> translate(at.left, at.top) { drawBox(at.size, chosen, fill, shadows = edge, shade = paint) } }
                 .selectableGroup()
-                .semantics { if (label != null) contentDescription = label },
+                .fieldGroup(label),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
