@@ -19,14 +19,12 @@ export default function LoadMore({
     failed = false,
     auto = true,
     label: labelProp,
-    loadingLabel: loadingLabelProp,
     className,
     ref: refProp,
     ...rest
 }: LoadMoreProps) {
     const m = useMessages();
     const label = labelProp ?? m.loadMore;
-    const loadingLabel = loadingLabelProp ?? m.loadingMore;
     const ref = useRef<HTMLDivElement>(null);
     const merged = useMergedRefs(ref, refProp);
     const load = useRef(onLoadMore);
@@ -61,7 +59,7 @@ export default function LoadMore({
                 {loading ? (
                     <>
                         <Spinner className="size-3.5" />
-                        {loadingLabel}
+                        {m.loadingMore}
                     </>
                 ) : failed ? (
                     m.tryAgain
@@ -84,6 +82,5 @@ export interface LoadMoreProps extends Omit<ComponentProps<'div'>, 'children'> {
     /** Load when it scrolls into view, not only on press (default true). */
     auto?: boolean;
     label?: string;
-    loadingLabel?: string;
     className?: string;
 }

@@ -40,12 +40,10 @@ export default function Dialog({
     side,
     className,
     role,
-    closeLabel: closeLabelProp,
     ref: refProp,
     ...rest
 }: DialogProps) {
     const m = useMessages();
-    const closeLabel = closeLabelProp ?? m.close;
     const ref = useRef<HTMLDialogElement>(null);
     const merged = useMergedRefs(ref, refProp);
     const titleId = useId();
@@ -112,7 +110,7 @@ export default function Dialog({
             {dismissible && (
                 <button
                     type="button"
-                    aria-label={closeLabel}
+                    aria-label={m.close}
                     onClick={() => onOpenChange(false)}
                     className={cx(
                         'text-muted-foreground hover:bg-tint/[0.07] hover:text-foreground absolute end-4 grid size-8 cursor-pointer place-items-center rounded-lg outline-hidden transition-colors focus-ring',
@@ -210,6 +208,4 @@ export interface DialogProps extends Omit<ComponentProps<'dialog'>, 'open' | 'ti
     size?: 'md' | 'lg';
     /** Slide in from this edge as a sheet, instead of appearing in the middle. */
     side?: 'bottom' | 'left' | 'right';
-    /** The close button's accessible name. */
-    closeLabel?: string;
 }

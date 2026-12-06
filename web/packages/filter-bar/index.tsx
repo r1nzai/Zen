@@ -15,7 +15,6 @@ const LEAVE = { duration: 120, easing: 'ease-in' } satisfies KeyframeAnimationOp
  */
 export default function FilterBar({
     onClear,
-    clearLabel: clearLabelProp,
     'aria-label': labelProp,
     className,
     children,
@@ -23,7 +22,6 @@ export default function FilterBar({
     ...rest
 }: FilterBarProps) {
     const m = useMessages();
-    const clearLabel = clearLabelProp ?? m.clearAll;
     const label = labelProp ?? m.activeFilters;
     const count = Children.toArray(children).length;
     const bar = useRef<HTMLDivElement>(null);
@@ -51,7 +49,7 @@ export default function FilterBar({
                     }}
                     className="zen__filter-clear text-muted-foreground hover:text-foreground touch-target focus-ring ms-1 cursor-pointer rounded-md px-1.5 py-1 text-xs outline-hidden"
                 >
-                    {clearLabel}
+                    {m.clearAll}
                 </button>
             )}
         </div>
@@ -146,7 +144,6 @@ export function FilterChip({ onRemove, removeLabel, className, children }: Filte
 export interface FilterBarProps extends ComponentProps<'div'> {
     /** Removes every filter; shown as "Clear all" once there are two or more. */
     onClear?: () => void;
-    clearLabel?: ReactNode;
 }
 
 export type FilterChipProps = { onRemove: () => void; className?: string } & (

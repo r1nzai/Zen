@@ -18,13 +18,11 @@ export default function Keypad({
     onValueChange: onValueChangeProp,
     decimals = 2,
     maxLength = 12,
-    deleteLabel: deleteLabelProp,
     'aria-label': labelProp,
     className,
     ...rest
 }: KeypadProps) {
     const m = useMessages();
-    const deleteLabel = deleteLabelProp ?? m.delete;
     const label = labelProp ?? m.keypad;
     const [value, onValueChange] = useControllable(valueProp, defaultValue, onValueChangeProp);
     const press = (key: (typeof KEYS)[number]) => {
@@ -44,7 +42,7 @@ export default function Keypad({
                 <button
                     key={key}
                     type="button"
-                    aria-label={key === 'back' ? deleteLabel : undefined}
+                    aria-label={key === 'back' ? m.delete : undefined}
                     disabled={key === '.' && decimals === 0}
                     onClick={() => press(key)}
                     className="bg-tint/[0.05] hover:bg-tint/[0.09] focus-ring grid h-14 cursor-pointer place-items-center rounded-xl text-xl font-medium tabular-nums outline-hidden transition-[background-color,scale] duration-150 select-none active:scale-95 disabled:invisible"
@@ -66,6 +64,4 @@ export interface KeypadProps extends Omit<ComponentProps<'div'>, 'defaultValue' 
     /** Digits allowed after the point (default 2; 0 hides the point). */
     decimals?: number;
     maxLength?: number;
-    /** The delete key's name for screen readers. */
-    deleteLabel?: string;
 }

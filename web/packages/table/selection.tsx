@@ -96,13 +96,11 @@ export function SelectionBar({
     count,
     onClear,
     label: labelProp,
-    clearLabel: clearLabelProp,
     className,
     children,
 }: SelectionBarProps) {
     const m = useMessages();
     const label = labelProp ?? m.selectedCount;
-    const clearLabel = clearLabelProp ?? m.clearSelection;
     if (count === 0) return null;
     return (
         <div
@@ -119,7 +117,7 @@ export function SelectionBar({
             <span className="flex items-center gap-1">{children}</span>
             <button
                 type="button"
-                aria-label={clearLabel}
+                aria-label={m.clearSelection}
                 onClick={onClear}
                 className="text-muted-foreground hover:text-foreground hover:bg-tint/10 touch-target focus-ring grid size-8 cursor-pointer place-items-center rounded-lg outline-hidden"
             >
@@ -149,7 +147,6 @@ export interface SelectionBarProps {
     onClear: () => void;
     /** The count as text (default "3 selected"). */
     label?: (count: number) => string;
-    clearLabel?: string;
     className?: string;
     /** The actions, e.g. buttons to delete or re-tag them. */
     children?: ReactNode;
