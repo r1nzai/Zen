@@ -55,6 +55,35 @@ describe('Menu', () => {
         expect(menu).toHaveClass('w-64');
     });
 
+    it('follows `open`, and opens at first with `defaultOpen`', () => {
+        const menu = (open: boolean) => (
+            <Menu open={open}>
+                <MenuTrigger>Actions</MenuTrigger>
+                <MenuContent>
+                    <MenuItem>Copy</MenuItem>
+                </MenuContent>
+            </Menu>
+        );
+        const { rerender, unmount } = render(menu(false));
+        const trigger = screen.getByRole('button', { name: 'Actions' });
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        rerender(menu(true));
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        rerender(menu(false));
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        unmount();
+
+        render(
+            <Menu defaultOpen>
+                <MenuTrigger>More</MenuTrigger>
+                <MenuContent>
+                    <MenuItem>Copy</MenuItem>
+                </MenuContent>
+            </Menu>,
+        );
+        expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('header and separators are not items', () => {
         render(<Account />);
         expect(screen.getAllByRole('menuitem', { hidden: true }).map((i) => i.textContent)).toEqual([
