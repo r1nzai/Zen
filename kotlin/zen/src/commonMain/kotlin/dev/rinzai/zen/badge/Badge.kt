@@ -17,9 +17,9 @@ import dev.rinzai.zen.radii
 
 enum class BadgeVariant { Default, Secondary, Outline }
 
-enum class BadgeTone { Default, Negative }
+enum class BadgeTone { Default, Positive, Negative }
 
-/** A small label for status, counts and tags; `tone = Negative` for bad news. `contentPadding` replaces px-1.5 py-0.5. */
+/** A small label for status, counts and tags; `tone = Positive` for good news, `Negative` for bad. `contentPadding` replaces px-1.5 py-0.5. */
 @Composable
 fun Badge(
     modifier: Modifier = Modifier,
@@ -30,20 +30,21 @@ fun Badge(
 ) {
     val t = Zen.tokens
     val negative = tone == BadgeTone.Negative
+    val accent = tone == BadgeTone.Positive || variant == BadgeVariant.Default
     val border = when {
         negative -> t.destructive.color(0.4f)
-        variant == BadgeVariant.Default -> t.glow.color(0.3f)
+        accent -> t.glow.color(0.3f)
         else -> t.tint.color(0.1f)
     }
     val fill = when {
         negative -> t.destructive.color(0.1f)
-        variant == BadgeVariant.Default -> t.glow.color(0.1f)
+        accent -> t.glow.color(0.1f)
         variant == BadgeVariant.Secondary -> t.tint.color(0.06f)
         else -> null
     }
     val text = when {
         negative -> t.destructive.color()
-        variant == BadgeVariant.Default -> t.primary.color()
+        accent -> t.primary.color()
         else -> t.foreground.color()
     }
     Row(
