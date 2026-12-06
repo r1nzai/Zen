@@ -79,4 +79,64 @@ describe('Backdrop', () => {
         step(16);
         expect(light(container)).toEqual([100, 40]);
     });
+
+    it('two Backdrops share one light: one frame a move, each lit, and the one left keeps it', () => {
+        document.documentElement.style.setProperty('--glow-trail', '0ms');
+        const first = render(<Backdrop />);
+        const second = render(<Backdrop />);
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 30, clientY: 40 }));
+        expect(frames).toHaveLength(1);
+        step(0);
+        expect(light(first.container)).toEqual([30, 40]);
+        expect(light(second.container)).toEqual([30, 40]);
+
+        second.unmount();
+        const root = document.documentElement;
+        expect(root.dataset.zenPointer).toBe('in');
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 50, clientY: 60 }));
+        step(16);
+        expect(light(first.container)).toEqual([50, 60]);
+
+        first.unmount();
+        expect(root.dataset.zenPointer).toBeUndefined();
+    });
+
+    it('measures only the edges in or near the view', () => {
+        let callback: IntersectionObserverCallback = () => {};
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class {
+                constructor(cb: IntersectionObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+        const { container } = render(
+            <>
+                <Backdrop />
+                <Card>near</Card>
+                <Card>far</Card>
+            </>,
+        );
+        const [near, far] = container.querySelectorAll<HTMLElement>('.glow-edge');
+        const measured = [vi.spyOn(near, 'getBoundingClientRect'), vi.spyOn(far, 'getBoundingClientRect')];
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 10, clientY: 10 }));
+        step(0);
+        callback(
+            [
+                { target: near, isIntersecting: true },
+                { target: far, isIntersecting: false },
+            ] as unknown as IntersectionObserverEntry[],
+            {} as IntersectionObserver,
+        );
+        measured.forEach((m) => m.mockClear());
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 20, clientY: 10 }));
+        step(16);
+        expect(measured[0]).toHaveBeenCalled();
+        expect(measured[1]).not.toHaveBeenCalled();
+        vi.unstubAllGlobals();
+    });
 });
