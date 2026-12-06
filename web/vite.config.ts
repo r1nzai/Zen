@@ -116,8 +116,9 @@ function markdownDocs(): Plugin {
 export default defineConfig({
     lint: {
         plugins: ['oxc', 'typescript', 'unicorn', 'react'],
+        // Errors, so a new one (a hook rule broken, a promise dropped) fails CI rather than piling up as warnings.
         categories: {
-            correctness: 'warn',
+            correctness: 'error',
         },
         env: {
             builtin: true,
