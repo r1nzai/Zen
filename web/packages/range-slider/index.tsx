@@ -22,7 +22,7 @@ export default function RangeSlider({
     label,
     thumbLabels: thumbLabelsProp,
     valueText,
-    size = 'md',
+    size = 'default',
     name,
     disabled,
     className,
@@ -139,7 +139,7 @@ export interface RangeSliderProps extends Omit<ComponentProps<'div'>, 'defaultVa
     /** Spoken value of a thumb, e.g. (v) => `$${v}`. */
     valueText?: (value: number) => string;
     /** `'sm'`: a thin track and small thumbs, as on Slider. */
-    size?: 'md' | 'sm';
+    size?: 'sm' | 'default';
     disabled?: boolean;
     className?: string;
 }

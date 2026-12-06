@@ -20,7 +20,7 @@ export default function Slider({
     trackBackground,
     thumbColor,
     valueText,
-    size = 'md',
+    size = 'default',
     className,
     style,
     onChange,
@@ -90,7 +90,7 @@ export const THUMB =
  * WebKit puts the thumb's top on the track's, so it's pulled up by half their difference.
  */
 export const SLIDER_SIZES = {
-    md:
+    default:
         '[&::-webkit-slider-runnable-track]:h-2.5 [&::-moz-range-track]:h-2.5 ' +
         '[&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:size-5 [&::-moz-range-thumb]:size-5 ' +
         '[&::-webkit-slider-thumb]:border-2 [&::-moz-range-thumb]:border-2',
@@ -123,5 +123,5 @@ export interface SliderProps extends Omit<
     /** Spoken value, e.g. (v) => `Hue ${v} degrees`. */
     valueText?: (value: number) => string;
     /** `'sm'`: a thin track and a small thumb, for a compact control such as a volume slider. */
-    size?: 'md' | 'sm';
+    size?: 'sm' | 'default';
 }
