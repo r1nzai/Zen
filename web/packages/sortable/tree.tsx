@@ -88,9 +88,8 @@ export default function SortableTree({
     };
     const placeText = (tree: readonly SortableNode[], id: string) => {
         const at = indexTree(tree).get(id)!;
-        const siblings = at.parentId === null ? tree : (findChildren(tree, at.parentId) ?? []);
-        const group = at.parentId === null ? undefined : nameOf(at.parentId);
-        return group ? m.placeIn(at.index + 1, siblings.length, group) : m.place(at.index + 1, siblings.length);
+        const group = at.parentKey === null ? undefined : nameOf(at.parentKey);
+        return group ? m.placeIn(at.position, at.siblings, group) : m.place(at.position, at.siblings);
     };
 
     /** Where `id` can go: the tree without it, the rows still shown, and every allowed place among them. */
@@ -107,10 +106,12 @@ export default function SortableTree({
         const [tree, node] = removeNode(value, id);
         const slots = treeSlots(
             tree,
-            rows.map((el) => ({ id: el.dataset.sortableId! })),
+            rows.map((el) => ({ key: el.dataset.sortableId! })),
             (parentId) => accepts?.(id, parentId) ?? true,
         );
-        return { els, carried, rows, tree, node: node!, slots, depth, place: info.get(id)! };
+        const at = info.get(id)!;
+        const place: TreePlace = { parentId: at.parentKey, index: at.position - 1 };
+        return { els, carried, rows, tree, node: node!, slots, depth, place };
     };
 
     const grab = (e: PointerEvent<HTMLElement>, id: string) => {
@@ -256,14 +257,6 @@ export default function SortableTree({
     );
 }
 
-function findChildren(nodes: readonly SortableNode[], id: string): readonly SortableNode[] | undefined {
-    for (const node of nodes) {
-        if (node.id === id) return node.children ?? [];
-        const found = node.children && findChildren(node.children, id);
-        if (found) return found;
-    }
-    return undefined;
-}
 
 /** The part of `el` that can be seen, sideways, within whatever clips it (a table scrolled sideways). */
 function visibleBox(el: HTMLElement) {

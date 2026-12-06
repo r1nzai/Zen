@@ -1,4 +1,5 @@
-import { flattenTree, insertNode, nearestSlot, removeNode, treeSlots, type SortableNode } from './tree-model';
+import { flattenTree } from '../utils/tree';
+import { insertNode, nearestSlot, removeNode, treeSlots, type SortableNode } from './tree-model';
 
 const TREE: SortableNode[] = [
     { id: 'home', children: [{ id: 'rent' }, { id: 'power' }] },

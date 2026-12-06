@@ -1,14 +1,9 @@
+import { flattenTree } from '../utils/tree';
+
 /** A node of a SortableTree's value: an id, and the nodes under it. */
 export interface SortableNode {
     id: string;
     children?: SortableNode[];
-}
-
-/** A row as shown: how deep it is, and what it's under (null at the top). */
-export interface SortableRow {
-    id: string;
-    depth: number;
-    parentId: string | null;
 }
 
 /** Somewhere a node can go: under `parentId` (null: the top), at `index` among its children. */
@@ -23,32 +18,9 @@ export interface TreeSlot extends TreePlace {
     depth: number;
 }
 
-/**
- * The rows to render, in order, each with its depth: a node's children follow
- * it while `open(id)` says it's expanded (by default, all are).
- */
-export function flattenTree(
-    nodes: readonly SortableNode[],
-    open: (id: string) => boolean = () => true,
-    depth = 0,
-    parentId: string | null = null,
-): SortableRow[] {
-    return nodes.flatMap((node) => [
-        { id: node.id, depth, parentId },
-        ...(node.children?.length && open(node.id) ? flattenTree(node.children, open, depth + 1, node.id) : []),
-    ]);
-}
-
-/** Every node's depth, parent and place among its siblings. */
+/** Every node's row (all open), by id: its depth, parent and place among its siblings. */
 export function indexTree(nodes: readonly SortableNode[]) {
-    const all = new Map<string, SortableRow & { index: number }>();
-    const walk = (list: readonly SortableNode[], depth: number, parentId: string | null) =>
-        list.forEach((node, index) => {
-            all.set(node.id, { id: node.id, depth, parentId, index });
-            if (node.children) walk(node.children, depth + 1, node.id);
-        });
-    walk(nodes, 0, null);
-    return all;
+    return new Map(flattenTree(nodes).map((row) => [row.key, row]));
 }
 
 /** The tree without `id` (and what's under it), and that node. */
@@ -86,29 +58,29 @@ export function insertNode(nodes: readonly SortableNode[], place: TreePlace, nod
  */
 export function treeSlots(
     tree: readonly SortableNode[],
-    rows: readonly { id: string }[],
+    rows: readonly { key: string }[],
     allowed: (parentId: string | null) => boolean,
 ): TreeSlot[] {
     const info = indexTree(tree);
     const ancestorAt = (id: string, depth: number) => {
         let row = info.get(id)!;
-        while (row.depth > depth) row = info.get(row.parentId!)!;
+        while (row.depth > depth) row = info.get(row.parentKey!)!;
         return row;
     };
     const slots: TreeSlot[] = [];
     for (let gap = 0; gap <= rows.length; gap++) {
-        const prev = gap > 0 ? info.get(rows[gap - 1].id) : undefined;
-        const next = gap < rows.length ? info.get(rows[gap].id) : undefined;
+        const prev = gap > 0 ? info.get(rows[gap - 1].key) : undefined;
+        const next = gap < rows.length ? info.get(rows[gap].key) : undefined;
         const deepest = prev ? prev.depth + 1 : 0;
         const shallowest = next ? next.depth : 0;
         for (let depth = shallowest; depth <= deepest; depth++) {
             const place: TreePlace = !prev
                 ? { parentId: null, index: 0 }
                 : depth === prev.depth + 1
-                  ? { parentId: prev.id, index: 0 }
+                  ? { parentId: prev.key, index: 0 }
                   : (() => {
-                        const sibling = ancestorAt(prev.id, depth);
-                        return { parentId: sibling.parentId, index: sibling.index + 1 };
+                        const sibling = ancestorAt(prev.key, depth);
+                        return { parentId: sibling.parentKey, index: sibling.position };
                     })();
             if (allowed(place.parentId)) slots.push({ ...place, gap, depth });
         }

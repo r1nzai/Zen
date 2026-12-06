@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 
-import { flattenTree, SortableHandle, SortableItem, type SortableNode, SortableTree } from './index';
+import { flattenTree } from '../utils/tree';
+import { SortableHandle, SortableItem, type SortableNode, SortableTree } from './index';
 
 const NAMES: Record<string, string> = {
     home: 'Home',
@@ -28,7 +29,7 @@ function Planner({ onChange = () => {} }: { onChange?: (tree: SortableNode[]) =>
             // Groups stay at the top; items go only into groups or other items.
             accepts={(id, parent) => (GROUPS.has(id) ? parent === null : parent !== null)}
         >
-            {flattenTree(tree).map(({ id, depth }) => (
+            {flattenTree(tree).map(({ key: id, depth }) => (
                 <SortableItem key={id} id={id} label={NAMES[id]} data-depth={depth}>
                     <SortableHandle id={id} label={NAMES[id]} />
                     {NAMES[id]}

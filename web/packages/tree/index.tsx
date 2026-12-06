@@ -16,20 +16,9 @@ import {
     useState,
 } from 'react';
 import { readingKey } from '@zen/utils/direction';
+import { treeRows, type TreeRowData } from '@zen/utils/tree';
 
-/** One visible row of a tree. */
-export interface TreeRowData<T> {
-    item: T;
-    key: string;
-    /** 0 for top-level rows. */
-    depth: number;
-    parentKey: string | null;
-    hasChildren: boolean;
-    expanded: boolean;
-    /** Its place among its siblings (1-based), and how many siblings there are. */
-    position: number;
-    siblings: number;
-}
+export type { TreeRowData };
 
 /**
  * Headless tree for tables and lists: turns nested items into the rows that
@@ -58,30 +47,10 @@ export function useTree<T>({ items, getKey, getChildren, defaultExpanded = true,
 
     const isExpanded = useCallback((key: string) => toggled.has(key) !== defaultExpanded, [toggled, defaultExpanded]);
 
-    const rows = useMemo(() => {
-        const out: TreeRowData<T>[] = [];
-        const walk = (list: readonly T[], depth: number, parentKey: string | null) => {
-            list.forEach((item, i) => {
-                const key = getKey(item);
-                const children = getChildren(item);
-                const hasChildren = !!children?.length;
-                const expanded = hasChildren && isExpanded(key);
-                out.push({
-                    item,
-                    key,
-                    depth,
-                    parentKey,
-                    hasChildren,
-                    expanded,
-                    position: i + 1,
-                    siblings: list.length,
-                });
-                if (expanded) walk(children!, depth + 1, key);
-            });
-        };
-        walk(items, 0, null);
-        return out;
-    }, [items, getKey, getChildren, isExpanded]);
+    const rows = useMemo(
+        () => treeRows(items, getKey, getChildren, isExpanded),
+        [items, getKey, getChildren, isExpanded],
+    );
 
     /** Keys of every item with children, open or not. */
     const parentKeys = () => {

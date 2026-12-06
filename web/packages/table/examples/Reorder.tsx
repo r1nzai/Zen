@@ -90,7 +90,7 @@ export default function Reorder() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {flattenTree(tree, (id) => !closed.has(id)).map(({ id, depth }) => {
+                        {flattenTree(tree, { isExpanded: (key) => !closed.has(key) }).map(({ key: id, depth }) => {
                             const category = CATEGORIES.has(id);
                             const kids = childrenOf(id);
                             return (

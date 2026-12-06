@@ -9,7 +9,7 @@ import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
 export { SortableHandle, type SortableHandleProps, SortableItem, type SortableItemProps } from './shared';
 export { default as SortableTree, type SortableTreeProps } from './tree';
-export { flattenTree, type SortableNode, type SortableRow } from './tree-model';
+export { type SortableNode } from './tree-model';
 
 const move = <T,>(list: readonly T[], from: number, to: number) => {
     const next = [...list];

@@ -37,7 +37,7 @@ export default function Groups() {
             accepts={(id, parent) => (GROUPS.has(id) ? parent === null : parent !== null)}
             className="w-full max-w-sm gap-1.5"
         >
-            {flattenTree(tree).map(({ id, depth }) => (
+            {flattenTree(tree).map(({ key: id, depth }) => (
                 <SortableItem key={id} id={id} style={{ marginInlineStart: Math.max(0, depth - 1) * 24 }}>
                     {GROUPS.has(id) ? (
                         <div className="flex items-center gap-1 pt-2">
