@@ -151,11 +151,11 @@ fun TimeField(
                 }
             }
             .fieldControl(label)
-            .fieldBox(size, hovered && !coarsePointer && enabled, focused != null, fieldInvalid(invalid), background = if (enabled) null else t.muted.color())
+            .fieldBox(size, hovered && !coarsePointer && enabled, focused != null, fieldInvalid(invalid))
             .then(if (enabled) Modifier else Modifier.alpha(0.5f).semantics { disabled() }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProvideText(color = if (enabled) t.foreground.color() else t.mutedForeground.color(), style = TextStyles.sm) {
+        ProvideText(color = t.foreground.color(), style = TextStyles.sm) {
             for (part in clock.order) {
                 val segment = part.segment
                 if (segment == null) {

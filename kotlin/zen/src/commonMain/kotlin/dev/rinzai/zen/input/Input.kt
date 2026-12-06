@@ -299,6 +299,7 @@ fun InputGroup(
     var within by remember { mutableStateOf(false) }
     Row(
         modifier
+            .alpha(if (group.enabled) 1f else 0.5f)
             .fillMaxWidth()
             .hoverable(hover)
             .onFocusChanged { within = it.hasFocus }
@@ -311,11 +312,11 @@ fun InputGroup(
                     if (!up.isConsumed && group.enabled) group.focus.requestFocus()
                 }
             }
-            .fieldBox(size, hovered && !coarsePointer, within, invalid, background = if (group.enabled) null else t.muted.color(), padding = contentPadding, border = border),
+            .fieldBox(size, hovered && !coarsePointer, within, invalid, padding = contentPadding, border = border),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ProvideText(color = if (group.enabled) LocalContentColor.current else t.mutedForeground.color(), style = TextStyles.sm) {
+        ProvideText(color = LocalContentColor.current, style = TextStyles.sm) {
             CompositionLocalProvider(LocalGroup provides group) { content() }
         }
     }

@@ -94,8 +94,7 @@ enum class FieldSize(internal val height: Dp, internal val padding: Dp) {
 /**
  * A text field's box (FIELD in the web library): faintly tinted, with a border the pointer light
  * runs along, brighter on hover; focused, a glowing border and halo. `invalid`, or a Field
- * showing an error, makes it red, focused or not. A disabled field's look differs between an Input and an InputGroup, so each
- * sets its own.
+ * showing an error, makes it red, focused or not. A disabled field fades to half, as every field does, which the caller sets.
  */
 @Composable
 internal fun Modifier.fieldBox(
