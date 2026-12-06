@@ -90,6 +90,36 @@ class TreeRowData<T> internal constructor(
     internal val animating get() = motion != null
 }
 
+/** A copy moving with `motion`. */
+internal fun <T> TreeRowData<T>.moving(motion: Motion?) =
+    TreeRowData(item, key, depth, parentKey, hasChildren, expanded, position, siblings, motion)
+
+/**
+ * The rows to show, in order: a row's children follow it while `isExpanded(key)` says it's open
+ * (by default, all are). A SortableTree's nodes take sortable's flattenTree, which reads them as
+ * they are.
+ */
+fun <T> flattenTree(
+    items: List<T>,
+    key: (T) -> String,
+    children: (T) -> List<T>?,
+    isExpanded: (String) -> Boolean = { true },
+): List<TreeRowData<T>> {
+    val out = mutableListOf<TreeRowData<T>>()
+    fun walk(list: List<T>, depth: Int, parent: String?) {
+        list.forEachIndexed { i, item ->
+            val k = key(item)
+            val kids = children(item)
+            val has = !kids.isNullOrEmpty()
+            val expanded = has && isExpanded(k)
+            out += TreeRowData(item, k, depth, parent, has, expanded, i + 1, list.size, null)
+            if (expanded) walk(kids!!, depth + 1, k)
+        }
+    }
+    walk(items, 0, null)
+    return out
+}
+
 /** A group opening (its rows grow in) or closing (they shrink before they go): `started` orders it among the others. */
 internal class Motion(val closing: Boolean, val started: Long) {
     val progress = Animatable(0f)
@@ -147,21 +177,14 @@ class Tree<T> internal constructor(private val scope: CoroutineScope) {
     /** The rows shown, in order. */
     val rows: List<TreeRowData<T>>
         get() {
-            val out = mutableListOf<TreeRowData<T>>()
             val moving = moving
             // Every row under a group opening or closing moves with it, its own children's too.
-            fun walk(list: List<T>, depth: Int, parent: String?, motion: Motion?) {
-                list.forEachIndexed { i, item ->
-                    val k = key(item)
-                    val kids = children(item)
-                    val has = !kids.isNullOrEmpty()
-                    val expanded = has && isExpanded(k)
-                    out += TreeRowData(item, k, depth, parent, has, expanded, i + 1, list.size, motion)
-                    if (expanded) walk(kids!!, depth + 1, k, follow(motion, moving[k]))
-                }
+            val motions = HashMap<String, Motion?>()
+            return flattenTree(items, key, children, ::isExpanded).map { row ->
+                val motion = row.parentKey?.let { follow(motions[it], moving[it]) }
+                motions[row.key] = motion
+                row.moving(motion)
             }
-            walk(items, 0, null, null)
-            return out
         }
 
     private fun parentKeys(): Set<String> {

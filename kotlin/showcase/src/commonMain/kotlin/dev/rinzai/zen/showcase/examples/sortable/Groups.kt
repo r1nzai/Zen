@@ -58,12 +58,12 @@ fun Groups() {
         gap = 6.dp,
         label = "Budgets",
     ) {
-        for (row in flattenTree(tree)) key(row.id) {
-            val name = NAMES.getValue(row.id)
-            SortableItem(row.id, Modifier.padding(start = 24.dp * maxOf(0, row.depth - 1))) {
-                if (row.id in GROUPS) {
+        for (row in flattenTree(tree)) key(row.key) {
+            val name = NAMES.getValue(row.key)
+            SortableItem(row.key, Modifier.padding(start = 24.dp * maxOf(0, row.depth - 1))) {
+                if (row.key in GROUPS) {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SortableHandle(row.id, name)
+                        SortableHandle(row.key, name)
                         ProvideText(color = t.mutedForeground.color(), style = TextStyles.xs.merge(TextStyles.medium).copy(letterSpacing = 0.025.em), transform = TextTransform.Uppercase) {
                             Text(name)
                         }
@@ -74,9 +74,9 @@ fun Groups() {
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SortableHandle(row.id, name)
+                        SortableHandle(row.key, name)
                         Text(name, Modifier.weight(1f), style = TextStyles.sm)
-                        Text(AMOUNTS.getValue(row.id), style = TextStyles.sm.merge(TextStyles.tabular), color = t.mutedForeground.color())
+                        Text(AMOUNTS.getValue(row.key), style = TextStyles.sm.merge(TextStyles.tabular), color = t.mutedForeground.color())
                     }
                 }
             }

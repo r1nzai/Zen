@@ -162,9 +162,8 @@ internal class TreeState : Sorter {
 
     fun placeText(tree: List<SortableNode>, id: String, m: Messages): String {
         val at = indexTree(tree).getValue(id)
-        val siblings = if (at.parentId == null) tree else childrenOf(tree, at.parentId) ?: emptyList()
-        val group = at.parentId?.let(::nameOf)
-        return if (group != null) m.placeIn(at.index + 1, siblings.size, group) else m.place(at.index + 1, siblings.size)
+        val group = at.parentKey?.let(::nameOf)
+        return if (group != null) m.placeIn(at.position, at.siblings, group) else m.place(at.position, at.siblings)
     }
 
     private class Plan(
@@ -190,7 +189,7 @@ internal class TreeState : Sorter {
         val rest = rows.subList(0, from) + rows.subList(end, rows.size)
         val (tree, node) = removeNode(value, id)
         val slots = treeSlots(tree, rest) { parent -> accepts?.invoke(id, parent) ?: true }
-        return Plan(rows.subList(from, end), rest, tree, node ?: return null, slots, at.depth, TreePlace(at.parentId, at.index))
+        return Plan(rows.subList(from, end), rest, tree, node ?: return null, slots, at.depth, TreePlace(at.parentKey, at.position - 1))
     }
 
     override fun key(id: String, label: String, key: Key, rtl: Boolean, m: Messages, scope: CoroutineScope): Boolean {

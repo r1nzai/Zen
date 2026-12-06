@@ -1,15 +1,13 @@
 package dev.rinzai.zen.sortable
 
 import androidx.compose.runtime.Immutable
+import dev.rinzai.zen.tree.TreeRowData
+import dev.rinzai.zen.tree.flattenTree
 import kotlin.math.abs
 
 /** A node of a SortableTree's value: an id, and the nodes under it. */
 @Immutable
 data class SortableNode(val id: String, val children: List<SortableNode>? = null)
-
-/** A row as shown: how deep it is, and what it's under (null at the top). */
-@Immutable
-data class SortableRow(val id: String, val depth: Int, val parentId: String?)
 
 /** Somewhere a node can go: under `parentId` (null: the top), at `index` among its children. */
 internal data class TreePlace(val parentId: String?, val index: Int)
@@ -19,35 +17,12 @@ internal data class TreeSlot(val place: TreePlace, val gap: Int, val depth: Int)
     val parentId get() = place.parentId
 }
 
-/**
- * The rows to show, in order, each with its depth: a node's children follow it while `open(id)`
- * says it's expanded (by default, all are).
- */
-fun flattenTree(nodes: List<SortableNode>, open: (String) -> Boolean = { true }): List<SortableRow> {
-    val rows = mutableListOf<SortableRow>()
-    fun walk(list: List<SortableNode>, depth: Int, parentId: String?) {
-        for (node in list) {
-            rows += SortableRow(node.id, depth, parentId)
-            val kids = node.children
-            if (!kids.isNullOrEmpty() && open(node.id)) walk(kids, depth + 1, node.id)
-        }
-    }
-    walk(nodes, 0, null)
-    return rows
-}
+/** A SortableTree's rows to show, in order, as Tree's flattenTree gives them: a node's children follow it while `isExpanded(id)` says it's open. */
+fun flattenTree(nodes: List<SortableNode>, isExpanded: (String) -> Boolean = { true }): List<TreeRowData<SortableNode>> =
+    flattenTree(nodes, { it.id }, { it.children }, isExpanded)
 
-internal class TreeInfo(val id: String, val depth: Int, val parentId: String?, val index: Int)
-
-/** Every node's depth, parent and place among its siblings. */
-internal fun indexTree(nodes: List<SortableNode>): Map<String, TreeInfo> {
-    val all = LinkedHashMap<String, TreeInfo>()
-    fun walk(list: List<SortableNode>, depth: Int, parentId: String?): Unit = list.forEachIndexed { index, node ->
-        all[node.id] = TreeInfo(node.id, depth, parentId, index)
-        node.children?.let { walk(it, depth + 1, node.id) }
-    }
-    walk(nodes, 0, null)
-    return all
-}
+/** Every node's row (all open), by id: its depth, parent and place among its siblings. */
+internal fun indexTree(nodes: List<SortableNode>): Map<String, TreeRowData<SortableNode>> = flattenTree(nodes).associateBy { it.key }
 
 /** The tree without `id` (and what's under it), and that node. */
 internal fun removeNode(nodes: List<SortableNode>, id: String): Pair<List<SortableNode>, SortableNode?> {
@@ -76,14 +51,6 @@ internal fun insertNode(nodes: List<SortableNode>, place: TreePlace, node: Sorta
     }
 }
 
-/** The children of `id`, wherever it is in the tree. */
-internal fun childrenOf(nodes: List<SortableNode>, id: String): List<SortableNode>? {
-    for (node in nodes) {
-        if (node.id == id) return node.children ?: emptyList()
-        node.children?.let { kids -> childrenOf(kids, id)?.let { return it } }
-    }
-    return null
-}
 
 /**
  * Everywhere a node can go, given the tree without it and the rows still shown. Between two rows
@@ -92,9 +59,9 @@ internal fun childrenOf(nodes: List<SortableNode>, id: String): List<SortableNod
  */
 internal fun treeSlots(tree: List<SortableNode>, rows: List<String>, allowed: (String?) -> Boolean): List<TreeSlot> {
     val info = indexTree(tree)
-    fun ancestorAt(id: String, depth: Int): TreeInfo {
+    fun ancestorAt(id: String, depth: Int): TreeRowData<SortableNode> {
         var row = info.getValue(id)
-        while (row.depth > depth) row = info.getValue(row.parentId!!)
+        while (row.depth > depth) row = info.getValue(row.parentKey!!)
         return row
     }
     val slots = mutableListOf<TreeSlot>()
@@ -106,8 +73,8 @@ internal fun treeSlots(tree: List<SortableNode>, rows: List<String>, allowed: (S
         for (depth in shallowest..deepest) {
             val place = when {
                 prev == null -> TreePlace(null, 0)
-                depth == prev.depth + 1 -> TreePlace(prev.id, 0)
-                else -> ancestorAt(prev.id, depth).let { TreePlace(it.parentId, it.index + 1) }
+                depth == prev.depth + 1 -> TreePlace(prev.key, 0)
+                else -> ancestorAt(prev.key, depth).let { TreePlace(it.parentKey, it.position) }
             }
             if (allowed(place.parentId)) slots += TreeSlot(place, gap, depth)
         }

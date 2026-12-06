@@ -100,8 +100,8 @@ fun Reorder() {
                         for (m in MONTHS) TableHead(numeric = true) { Text(m) }
                     }
                 }
-                TableBody(flattenTree(tree) { it !in closed }, key = { it.id }) { row ->
-                    val id = row.id
+                TableBody(flattenTree(tree) { it !in closed }, key = { it.key }) { row ->
+                    val id = row.key
                     val name = NAMES.getValue(id)
                     val category = id in CATEGORIES
                     SortableItem(id) {
@@ -113,8 +113,7 @@ fun Reorder() {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     SortableHandle(id, name)
-                                    val kids = flattenTree(tree).count { it.parentId == id }
-                                    if (!category && kids > 0) Toggle(name, open = id !in closed) {
+                                    if (!category && row.hasChildren) Toggle(name, open = id !in closed) {
                                         closed = if (id in closed) closed - id else closed + id
                                     }
                                     if (category) {
