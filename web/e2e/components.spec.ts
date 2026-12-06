@@ -174,8 +174,8 @@ test('tree table: groups collapse and expand; editing a cell updates the total',
 
     const total = grid.locator('tfoot td').nth(1);
     const before = await total.textContent();
-    await grid.getByRole('button', { name: /^Groceries, Oct:/ }).click();
-    const input = grid.getByLabel('Groceries, Oct');
+    await grid.getByRole('button', { name: /^Groceries, Oct 2026:/ }).click();
+    const input = grid.getByLabel('Groceries, Oct 2026');
     await input.fill('20000');
     await input.press('Enter');
     await expect(total).not.toHaveText(before!);
