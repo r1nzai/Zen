@@ -43,4 +43,9 @@ describe('Slider', () => {
         expect(slider).toHaveClass('h-5', '[&::-webkit-slider-thumb]:size-3', '[&::-moz-range-track]:h-1');
         expect(slider).not.toHaveClass('[&::-webkit-slider-thumb]:size-5');
     });
+
+    it('takes the field sizes: size="default" is the full one', () => {
+        render(<Slider aria-label="Volume" size="default" defaultValue={50} />);
+        expect(screen.getByRole('slider')).toHaveClass('[&::-webkit-slider-thumb]:size-5');
+    });
 });
