@@ -62,15 +62,20 @@ describe('Collapse', () => {
         expect(screen.getByRole('button', { name: 'Show 2 tags' })).toHaveTextContent('+2 tags');
     });
 
-    it('hands each item its index and data', () => {
+    it('takes items of any shape, keyed by itemKey, and hands each its index', () => {
         layout(200);
-        const children = vi.fn((item: string) => <span>{item}</span>);
+        const people = [
+            { id: 'a1', name: 'Ada' },
+            { id: 'b2', name: 'Bo' },
+        ];
+        const children = vi.fn((person: { name: string }) => <span>{person.name}</span>);
         render(
-            <Collapse items={['a', 'b']} data={[1, 2]}>
+            <Collapse items={people} itemKey={(p) => p.id}>
                 {children}
             </Collapse>,
         );
-        expect(children).toHaveBeenCalledWith('a', 0, 1);
-        expect(children).toHaveBeenCalledWith('b', 1, 2);
+        expect(children).toHaveBeenCalledWith(people[0], 0);
+        expect(children).toHaveBeenCalledWith(people[1], 1);
+        expect(screen.getByText('Bo')).toBeInTheDocument();
     });
 });
