@@ -53,15 +53,18 @@ import dev.rinzai.zen.transition
 @Stable
 class ToggleGroupState internal constructor(pressed: Set<String>, val multiple: Boolean) {
     var pressed by mutableStateOf(pressed)
+    // Kept by the caller (ToggleGroup's value overload): a change goes to it, which gives it back.
+    internal var onChange: ((Set<String>) -> Unit)? = null
 
     fun isPressed(value: String) = value in pressed
 
     fun setPressed(value: String, on: Boolean) {
-        pressed = when {
+        val next = when {
             multiple -> if (on) pressed + value else pressed - value
             on -> setOf(value)
             else -> emptySet()
         }
+        onChange?.invoke(next) ?: run { pressed = next }
     }
 }
 
@@ -103,6 +106,22 @@ fun ToggleGroup(
             null -> FlowRow(group, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
         }
     }
+}
+
+/** A ToggleGroup whose pressed items you keep: `value`, changed through `onValueChange`. */
+@Composable
+fun ToggleGroup(
+    value: Set<String>,
+    onValueChange: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    multiple: Boolean = false,
+    label: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val state = remember(multiple) { ToggleGroupState(value, multiple) }
+    state.pressed = value
+    state.onChange = onValueChange
+    ToggleGroup(state, modifier, label, content)
 }
 
 /**

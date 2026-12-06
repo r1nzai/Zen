@@ -62,15 +62,18 @@ import dev.rinzai.zen.transition
 @Stable
 class AccordionState internal constructor(open: Set<String>, val multiple: Boolean) {
     var open by mutableStateOf(open)
+    // Kept by the caller (Accordion's value overload): a change goes to it, which gives it back.
+    internal var onChange: ((Set<String>) -> Unit)? = null
 
     fun isOpen(value: String) = value in open
 
     fun setOpen(value: String, on: Boolean) {
-        open = when {
+        val next = when {
             multiple -> if (on) open + value else open - value
             on -> setOf(value)
             else -> emptySet()
         }
+        onChange?.invoke(next) ?: run { open = next }
     }
 }
 
@@ -122,6 +125,21 @@ fun Accordion(
     CompositionLocalProvider(LocalAccordion provides scope) {
         Column(modifier, content = content)
     }
+}
+
+/** An Accordion whose open sections you keep: `value`, changed through `onValueChange`. */
+@Composable
+fun Accordion(
+    value: Set<String>,
+    onValueChange: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    multiple: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val state = remember(multiple) { AccordionState(value, multiple) }
+    state.open = value
+    state.onChange = onValueChange
+    Accordion(modifier, state, content)
 }
 
 /** One section: an AccordionTrigger and its AccordionContent, `value` naming it in the state. */
