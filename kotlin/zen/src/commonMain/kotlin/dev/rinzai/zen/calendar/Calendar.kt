@@ -84,6 +84,7 @@ import dev.rinzai.zen.daysInMonth
 import dev.rinzai.zen.focusRing
 import dev.rinzai.zen.formatDate
 import dev.rinzai.zen.formatMonth
+import dev.rinzai.zen.fromMonthIndex
 import dev.rinzai.zen.formatNumber
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.locale
@@ -271,7 +272,7 @@ private fun CalendarGrid(
                 for (row in 0 until 4) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (col in 0 until 3) {
                         val i = row * 3 + col
-                        val month = "${year.toString().padStart(4, '0')}-${(i + 1).toString().padStart(2, '0')}"
+                        val month = fromMonthIndex(year * 12 + i)
                         val out = (min != null && month < monthOf(min)) || (max != null && month > monthOf(max))
                         PickerMonth(names[i], formatMonth(month, locale, NameStyle.Long), month == view, !out, Modifier.weight(1f)) {
                             view = month

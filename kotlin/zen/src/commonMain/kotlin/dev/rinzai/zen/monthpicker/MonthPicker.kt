@@ -31,6 +31,7 @@ import dev.rinzai.zen.TextStyles
 import dev.rinzai.zen.Zen
 import dev.rinzai.zen.currentMonth
 import dev.rinzai.zen.formatMonth
+import dev.rinzai.zen.fromMonthIndex
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.locale
 import dev.rinzai.zen.monthNames
@@ -102,7 +103,7 @@ fun MonthPicker(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (col in 0 until 3) {
                             val i = row * 3 + col
-                            val month = "${year.toString().padStart(4, '0')}-${(i + 1).toString().padStart(2, '0')}"
+                            val month = fromMonthIndex(year * 12 + i)
                             PickerMonth(names[i], formatMonth(month, loc, NameStyle.Long), month == chosen, inRange(month), Modifier.weight(1f)) {
                                 onValueChange(month)
                                 popup.hide()
