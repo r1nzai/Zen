@@ -1,0 +1,21 @@
+{
+    "spring": {
+        "$description": "Zen's springs: damped oscillators (mass 1) settling from 0 to 1, each run for the time it takes to settle. CSS draws them as linear() curves; Kotlin computes them.",
+        "$type": "duration",
+        "spring": {
+            "$description": "380/34: travels and settles, the slightest give. Indicators, positions, stacks moving up.",
+            "$value": { "value": 450, "unit": "ms" },
+            "$extensions": { "dev.rinzai.zen": { "stiffness": 380, "damping": 34, "kotlin": "Shape" } }
+        },
+        "spring-pop": {
+            "$description": "500/18: a pop past its size and a jiggle back. Checks, likes, a chosen thing landing.",
+            "$value": { "value": 770, "unit": "ms" },
+            "$extensions": { "dev.rinzai.zen": { "stiffness": 500, "damping": 18, "kotlin": "Pop" } }
+        },
+        "spring-stack": {
+            "$description": "320/30: a stack fanning out or closing up.",
+            "$value": { "value": 490, "unit": "ms" },
+            "$extensions": { "dev.rinzai.zen": { "stiffness": 320, "damping": 30, "kotlin": "Stack" } }
+        }
+    }
+}

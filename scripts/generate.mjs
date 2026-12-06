@@ -1,10 +1,12 @@
 // Writes both libraries' generated sources from tokens/, the one place the design is defined:
 // - tokens/zen*.tokens.json → web/packages/variables.css and Kotlin's Tokens.kt
+// - tokens/motion.tokens.json → the springs in theme.css, motion.ts and Motion.kt (between their markers)
 // - tokens/icons.json (+ Heroicons) → web/packages/icons/*.tsx and Kotlin's Icons.kt
 // - tokens/assets → where each library's examples use them
 // - CLDR (cldr-core, cldr-units-full, cldr-misc-full, pinned to the CLDR browsers' Intl uses) → Kotlin's plural rules
 //   parent locales and list patterns (CldrData.kt), the unit patterns desktop and iOS format with (UnitPatterns.kt),
-//   and the number formats desktop formats with, where the JDK's CLDR lags Chrome's (NumberData.kt)
+//   and the number formats desktop formats with, where the JDK's CLDR lags Chrome's (NumberData.kt), and the first day
+//   of the week by region, for where Intl has no week info (week-data.ts, WeekData.kt)
 // Run: pnpm generate. With --check (CI: pnpm generate:check) it writes nothing and fails if any is out of date.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -184,6 +186,67 @@ ${palette(themed)}
     }
 }
 `;
+
+// ── Springs ──
+
+const springs = groups(json('tokens/motion.tokens.json'))[0].tokens;
+// Where a damped spring (mass 1) is `t` seconds in: motion.ts's springAt and Motion.kt's Spring.
+function springAt(stiffness, damping, t) {
+    const w = Math.sqrt(stiffness);
+    const z = damping / (2 * w);
+    const wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+}
+// 41 points over the time it takes to settle, landing on 1 (popupMotion samples the same).
+const springCurve = ({ value, zen }) =>
+    Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : +springAt(zen.stiffness, zen.damping, (i / 40) * (value.value / 1000)).toFixed(4)));
+
+/** `file` with what's between the lines holding `start` and `end` replaced by `body`. */
+function between(file, start, end, body) {
+    const text = read(file);
+    const from = text.indexOf('\n', text.indexOf(start)) + 1;
+    const to = text.lastIndexOf('\n', text.indexOf(end, from)) + 1;
+    if (!text.includes(start) || !text.includes(end)) throw new Error(`generate: ${file} has lost its markers ${start}…${end}`);
+    return text.slice(0, from) + body + text.slice(to);
+}
+
+const SPRINGS = 'Springs: generated from tokens/motion.tokens.json by scripts/generate.mjs.';
+const SPRINGS_END = 'End of the generated springs.';
+const themeCss = between(
+    'web/packages/theme.css',
+    SPRINGS,
+    SPRINGS_END,
+    springs
+        .map(
+            (t) => `    /* ${t.description} */
+    --ease-${t.name}: linear(
+${springCurve(t)
+    .map((n) => `        ${n}`)
+    .join(',\n')}
+    );
+    --duration-${t.name}: ${t.value.value}ms;
+`,
+        )
+        .join(''),
+);
+const shape = springs.find((t) => t.name === 'spring');
+const motionTs = between(
+    'web/packages/utils/motion.ts',
+    SPRINGS,
+    SPRINGS_END,
+    `/** Zen's spring, as stiffness and damping, with how long it takes to settle (ms). */
+export const SPRING = { stiffness: ${shape.zen.stiffness}, damping: ${shape.zen.damping}, ms: ${shape.value.value} } as const;
+`,
+);
+const motionKtFile = 'kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/Motion.kt';
+const motionKt = between(
+    motionKtFile,
+    SPRINGS,
+    SPRINGS_END,
+    springs
+        .map((t) => `        /** ${t.description} */\n        val ${t.zen.kotlin} = Spring(${t.zen.stiffness}f, ${t.zen.damping}f, ${t.value.value})\n`)
+        .join('\n'),
+);
 
 // ── Icons ──
 
@@ -856,6 +919,9 @@ ${chunked(dateRecords).map((c) => `    ${kstr(c)},`).join('\n')}
 
 /** The locales Intl.DateTimeFormat has data for (not CLDR's every one). */
 internal val IntlDateLocales: Set<String> by lazy { ${kstr(dateLocaleSet.join(' '))}.split(' ').toSet() }
+`;
+const weekDataKt = `// ${NOTE}
+package dev.rinzai.zen
 
 /** The first day of the week in each region where it isn't Monday: 0 for Sunday … 6 for Saturday. */
 internal val RegionFirstDays: Map<String, Int> = mapOf(
@@ -869,12 +935,27 @@ ${Object.entries(languageFirstDays)
     .join('\n')}
 )
 `;
+const byDay = Object.groupBy(regionFirstDays, ([, day]) => day);
+const weekDataTs = `// ${NOTE}
+
+/** The first day of the week (0 for Sunday … 6) in each region where it isn't Monday, as CLDR has it. */
+export const REGION_FIRST_DAYS: ReadonlyMap<string, number> = new Map(
+    Object.entries({
+${Object.entries(byDay)
+    .map(([day, rs]) => `        ${day}: '${rs.map(([r]) => r).join(' ')}',`)
+    .join('\n')}
+    }).flatMap(([day, regions]) => regions.split(' ').map((region) => [region, Number(day)] as const)),
+);
+`;
 
 // ── Write (or check) ──
 
 const topo = read('tokens/assets/topo.svg');
 const outputs = [
     ['web/packages/variables.css', variablesCss],
+    ['web/packages/theme.css', themeCss],
+    ['web/packages/utils/motion.ts', motionTs],
+    [motionKtFile, motionKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/Tokens.kt', tokensKt],
     ...Object.entries(iconSet.icons).map(([file, icon]) => [`web/packages/icons/${file}.tsx`, iconTsx(file, icon)]),
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/icons/Icons.kt', iconsKt],
@@ -883,6 +964,8 @@ const outputs = [
     ['kotlin/zen/src/desktopMain/kotlin/dev/rinzai/zen/NumberData.kt', numberDataKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/CompactData.kt', compactDataKt],
     ['kotlin/zen/src/desktopMain/kotlin/dev/rinzai/zen/DateData.kt', dateDataKt],
+    ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/WeekData.kt', weekDataKt],
+    ['web/packages/utils/week-data.ts', weekDataTs],
     ['web/packages/backdrop/examples/topo.svg', topo],
     ['kotlin/showcase/src/commonMain/composeResources/files/topo.svg', topo],
 ];

@@ -21,5 +21,7 @@ export function springAt(stiffness: number, damping: number, t: number): number 
     return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
 }
 
+// Springs: generated from tokens/motion.tokens.json by scripts/generate.mjs.
 /** Zen's spring, as stiffness and damping, with how long it takes to settle (ms). */
 export const SPRING = { stiffness: 380, damping: 34, ms: 450 } as const;
+// End of the generated springs.

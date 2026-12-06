@@ -78,6 +78,7 @@ class Spring internal constructor(stiffness: Float, damping: Float, val ms: Int)
     }
 
     companion object {
+        // Springs: generated from tokens/motion.tokens.json by scripts/generate.mjs.
         /** 380/34: travels and settles, the slightest give. Indicators, positions, stacks moving up. */
         val Shape = Spring(380f, 34f, 450)
 
@@ -86,6 +87,7 @@ class Spring internal constructor(stiffness: Float, damping: Float, val ms: Int)
 
         /** 320/30: a stack fanning out or closing up. */
         val Stack = Spring(320f, 30f, 490)
+        // End of the generated springs.
     }
 }
 
