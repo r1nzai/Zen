@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom';
 
 import { AlertIcon, CheckIcon, InfoIcon } from '@zen/utils/status-icons';
 import { useBottomBars } from '@zen/utils/useHeightVar';
+import { useHydrated } from '@zen/utils/useHydrated';
 
 export type ToastTone = 'default' | 'positive' | 'negative';
 
@@ -118,7 +119,7 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     // Per toast, kept here so they survive moving between hosts (which remounts them):
     // its countdown, and whether it has already made its entrance.
-    const [clocks] = useState(() => new Map<number, Clock>());
+    const [clocks] = useState(() => new Clocks());
     const [entered] = useState(() => new Set<number>());
 
     /*
@@ -130,8 +131,7 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
      * they're still placed against the viewport, as the top layer ignores the dialog's box.
      */
     const [hosts, setHosts] = useState<HTMLElement[]>([]);
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
+    const mounted = useHydrated();
     const registerHost = useCallback((el: HTMLElement) => {
         setHosts((h) => [...h, el]);
         return () => setHosts((h) => h.filter((x) => x !== el));
@@ -337,10 +337,41 @@ const TONE = {
 } as const;
 
 /** A toast's countdown: time already used up, and when the current stretch began (null while paused), in its `round`. */
-interface Clock {
-    spent: number;
-    since: number | null;
-    round: number;
+/** Each toast's countdown: time spent, and since when it's running (null while paused). */
+class Clocks {
+    #all = new Map<number, { spent: number; since: number | null; round: number }>();
+
+    #get(id: number, round: number) {
+        let clock = this.#all.get(id);
+        // An update (a new round) starts it afresh.
+        if (!clock || clock.round !== round) this.#all.set(id, (clock = { spent: 0, since: null, round }));
+        return clock;
+    }
+
+    /** Time used so far, including a stretch still running. */
+    used(id: number, round: number) {
+        const clock = this.#all.get(id);
+        if (!clock || clock.round !== round) return 0;
+        return clock.spent + (clock.since === null ? 0 : Date.now() - clock.since);
+    }
+
+    /** Runs it; gives the time already used. */
+    start(id: number, round: number) {
+        const clock = this.#get(id, round);
+        clock.since = Date.now();
+        return clock.spent;
+    }
+
+    stop(id: number) {
+        const clock = this.#all.get(id);
+        if (clock?.since == null) return;
+        clock.spent += Date.now() - clock.since;
+        clock.since = null;
+    }
+
+    delete(id: number) {
+        this.#all.delete(id);
+    }
 }
 
 /** Where a toast sits in the deck. */
@@ -374,7 +405,7 @@ function Toast({
     /** The provider's, the same function every render, so the countdown isn't restarted by others coming and going. */
     onDismiss: (id: number, how?: 'fade' | 'swipe') => void;
     onHeight: (id: number, height: number) => void;
-    clocks: Map<number, Clock>;
+    clocks: Clocks;
     entered: Set<number>;
 }) {
     const m = useMessages();
@@ -398,15 +429,13 @@ function Toast({
         let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setAnnounced(true))));
         return () => cancelAnimationFrame(frame);
     }, [firstShow]);
-    if (!clocks.has(toast.id)) clocks.set(toast.id, { spent: 0, since: null, round: toast.round });
-    const clock = clocks.get(toast.id)!;
     // Time used when this copy mounted, including a stretch still running (a move renders
     // the new copy before the old one's countdown stops). Fixed from then on: the timer
     // bar's animation runs from it, and a changed delay would make the bar jump. An update
     // starts it afresh.
     const [mount] = useState(() => ({
         round: toast.round,
-        used: clock.round === toast.round ? clock.spent + (clock.since === null ? 0 : Date.now() - clock.since) : 0,
+        used: clocks.used(toast.id, toast.round),
     }));
     const usedAtMount = mount.round === toast.round ? mount.used : 0;
 
@@ -425,18 +454,13 @@ function Toast({
     // the clock, so moving between hosts doesn't restart it.
     useEffect(() => {
         if (!toast.timeout || paused || toast.leaving) return;
-        if (clock.round !== toast.round) {
-            clock.round = toast.round;
-            clock.spent = 0;
-        }
-        clock.since = Date.now();
-        const timer = setTimeout(() => onDismiss(toast.id), Math.max(0, toast.timeout - clock.spent));
+        const spent = clocks.start(toast.id, toast.round);
+        const timer = setTimeout(() => onDismiss(toast.id), Math.max(0, toast.timeout - spent));
         return () => {
             clearTimeout(timer);
-            if (clock.since !== null) clock.spent += Date.now() - clock.since;
-            clock.since = null;
+            clocks.stop(toast.id);
         };
-    }, [paused, toast.id, toast.timeout, toast.round, toast.leaving, onDismiss, clock]);
+    }, [paused, toast.id, toast.timeout, toast.round, toast.leaving, onDismiss, clocks]);
 
     /*
      * Swipe right to throw it away. The drag moves the card through a CSS variable,
