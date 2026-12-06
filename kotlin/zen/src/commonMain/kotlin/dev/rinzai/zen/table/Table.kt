@@ -968,9 +968,10 @@ fun TableEmpty(content: (@Composable () -> Unit)? = null) {
  * a third time clears it; `direction(key)` is the heading's sortDirection; `rows` are in that order.
  */
 @Stable
-class TableSort<T, K> internal constructor(private val compare: Map<K, Comparator<T>>, initial: Pair<K, SortDirection>?) {
+class TableSort<T, K> internal constructor(initial: Pair<K, SortDirection>?) {
     var sort by mutableStateOf(initial)
     internal var source: List<T> = emptyList()
+    internal var compare: Map<K, Comparator<T>> = emptyMap()
 
     val rows: List<T>
         get() {
@@ -994,7 +995,8 @@ class TableSort<T, K> internal constructor(private val compare: Map<K, Comparato
 /** Remembers a TableSort over `rows`, by the comparators in `compare`. */
 @Composable
 fun <T, K> rememberTableSort(rows: List<T>, compare: Map<K, Comparator<T>>, initial: Pair<K, SortDirection>? = null): TableSort<T, K> {
-    val sort = remember { TableSort(compare, initial) }
+    val sort = remember { TableSort<T, K>(initial) }
     sort.source = rows
+    sort.compare = compare
     return sort
 }
