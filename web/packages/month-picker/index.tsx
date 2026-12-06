@@ -78,7 +78,6 @@ export default function MonthPicker({
                 {...field}
                 id={id}
                 disabled={disabled}
-                aria-required={required || undefined}
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
                 className={cx(
@@ -180,7 +179,7 @@ export interface MonthPickerProps extends Omit<ComponentProps<'button'>, 'value'
     /** Classes for the trigger (e.g. a width, instead of the default full width). */
     className?: string;
     disabled?: boolean;
-    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    /** The form won't submit without a value, as a native required field, and the browser points at it. */
     required?: boolean;
     /** Height, matching Button's: sm (32px), default (40px) or lg (44px). */
     size?: FieldSize;

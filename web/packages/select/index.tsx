@@ -160,7 +160,6 @@ export default function Select<V extends string>({
                 {...field}
                 id={triggerId}
                 disabled={disabled}
-                aria-required={required || undefined}
                 aria-haspopup="listbox"
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
@@ -299,7 +298,7 @@ export interface SelectProps<V extends string> extends Omit<
     disabled?: boolean;
     /** Height, matching Button's: sm (32px), default (40px) or lg (44px). */
     size?: FieldSize;
-    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    /** The form won't submit without a value, as a native required field, and the browser points at it. */
     required?: boolean;
     /** Form field name: adds a hidden input with the value. */
     name?: string;

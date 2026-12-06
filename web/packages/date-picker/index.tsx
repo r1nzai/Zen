@@ -201,7 +201,6 @@ function PickerField({
                 {...field}
                 id={id}
                 disabled={disabled}
-                aria-required={required || undefined}
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
                 className={cx(
@@ -273,7 +272,7 @@ interface PickerProps extends Omit<ComponentProps<'button'>, 'value' | 'onChange
     clearLabel?: string;
     /** Form field name: the value is submitted with the form ("YYYY-MM-DD", a range as "start/end"). */
     name?: string;
-    /** The form won't submit without a value, as a native required field; said to assistive tech too. */
+    /** The form won't submit without a value, as a native required field, and the browser points at it. */
     required?: boolean;
 }
 
