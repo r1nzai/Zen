@@ -27,6 +27,7 @@
 ### Fixes
 
 - **Dates, months and money** are written with Intl formatters built once for each locale and options, not on every call: `formatDate` is about 20× faster, and a Calendar no longer builds dozens of them on every hover.
+- **Field** names a **RadioGroup**, **RadioCards**, **Segmented** or **ToggleGroup** in it (through `aria-labelledby`, as a label can't name a group) and links its hint and error; the radio groups are marked invalid with the error. New: **`useFieldGroupProps`**, for your own groups. **Segmented**'s other props (`id`, `aria-*`, `data-*`) go on its radiogroup, not its wrapper; `className` stays on the wrapper.
 - **Backdrop**: two on a page share one pointer light, instead of doubling its work, and the one left keeps it lit when the other goes. Each frame measures only the glowing edges in or near the view, not every one on the page.
 - **MonthPicker** without a value opens on the reader's year, not UTC's (it was a year off around New Year). MonthPicker's and Calendar's month grids work for years before 1000.
 - **ComboboxEmpty** shows whenever the list has nothing, before anything is typed too: a Combobox whose items come from a server no longer opens on a blank panel.
@@ -78,6 +79,7 @@
 - **`parseDate`**, **`parseDateRange`**, **`parseMonth`**, **`parseTime`**, **`toDate`**, **`toMonth`** and **`monthOf`**, and the components reading their dates, months and times with them, as on the web. The date helpers throw `IllegalArgumentException` for a date that isn't one (`"Not a date: \"2026-02-31\""`); **`formatTime`** for a time that isn't one.
 - **NumberField** reads text strictly, and sanitises `step`, `largeStep` and `max`, as on the web. **MoneyInput** checks loaded rates with the new **`isRateTable`**. **Meter** no longer throws for NaN, and **Sparkline** leaves a gap for it. **ColorPicker** reads its value once. **LoadMore** has `failed`. **CodeInput** and **RepeatPicker** take digits from any script. **MoneyInput** reads its currency code once, in any case, and fails naming the parameter for one that isn't a code.
 - The week-start rule, `commonRanges(today, weekStartsOn)`, `weekdayPlace` and `weekdayOrder`, as on the web.
+- **Field** names a RadioGroup, RadioCards, Segmented or ToggleGroup in it, and gives it its error, as on the web.
 - **`rememberTableSort`** sorts by the comparators it was last given, not those of its first composition.
 - **ConfirmDialog**'s `onConfirm` is a `suspend` function, waited for as on the web.
 - **Toaster** has `update(id, …)` and `dismiss(id)`, as on the web.
