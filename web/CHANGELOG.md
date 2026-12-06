@@ -26,6 +26,7 @@
 
 ### Fixes
 
+- **Dates, months and money** are written with Intl formatters built once for each locale and options, not on every call: `formatDate` is about 20× faster, and a Calendar no longer builds dozens of them on every hover.
 - **MonthPicker** without a value opens on the reader's year, not UTC's (it was a year off around New Year). MonthPicker's and Calendar's month grids work for years before 1000.
 - **ComboboxEmpty** shows whenever the list has nothing, before anything is typed too: a Combobox whose items come from a server no longer opens on a blank panel.
 - **Field**'s error turns every control in it red, as InputGroup's `invalid` already did: Input, Textarea, Select, Combobox, the date, month and time pickers, TagInput and InputGroup, with a red halo while focused or open.
