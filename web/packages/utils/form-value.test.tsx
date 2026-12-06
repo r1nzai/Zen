@@ -12,6 +12,7 @@ import RepeatPicker from '../repeat-picker';
 import Select, { SelectItem } from '../select';
 import Slider from '../slider';
 import TagInput from '../tag-input';
+import TimeField from '../time-field';
 
 const FRUIT = [
     { key: 'apple', text: 'Apple' },
@@ -106,5 +107,37 @@ describe('custom controls in a form', () => {
         );
         expect(container.querySelectorAll(':disabled')).toHaveLength(0);
         expect(container.querySelectorAll('.zen__input-group:has(:disabled)')).toHaveLength(0);
+    });
+
+    it('required: the form won’t submit until each control has a value, and each says it’s required', () => {
+        const required = (filled: boolean) => (
+            <form aria-label="Entry">
+                <Select aria-label="Kind" name="kind" required value={filled ? 'in' : null} onValueChange={() => {}}>
+                    <SelectItem value="in">In</SelectItem>
+                </Select>
+                <DatePicker aria-label="Date" name="date" required value={filled ? '2026-09-30' : null} />
+                <DateRangePicker
+                    aria-label="Trip"
+                    name="trip"
+                    required
+                    value={filled ? { start: '2026-09-01', end: '2026-09-05' } : null}
+                />
+                <MonthPicker aria-label="Month" name="month" required value={filled ? '2026-09' : null} />
+                <TimeField aria-label="Time" name="time" required value={filled ? '09:30' : null} />
+                <TagInput aria-label="Tags" name="tags" required value={filled ? ['food'] : []} />
+                <Combobox items={FRUIT} name="fruit" required value={filled ? 'pear' : null} onValueChange={() => {}}>
+                    <ComboboxTrigger aria-label="Fruit" />
+                </Combobox>
+            </form>
+        );
+        const { rerender } = render(required(false));
+        const form = screen.getByRole('form', { name: 'Entry' }) as HTMLFormElement;
+        expect(form.checkValidity()).toBe(false);
+        const invalid = Array.from(form.elements).filter((el) => !(el as HTMLInputElement).validity.valid);
+        expect(invalid).toHaveLength(7);
+        for (const name of ['Kind', 'Date', 'Trip', 'Month', 'Fruit'])
+            expect(screen.getByRole('button', { name })).toHaveAttribute('aria-required', 'true');
+        rerender(required(true));
+        expect(form.checkValidity()).toBe(true);
     });
 });
