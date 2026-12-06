@@ -53,6 +53,18 @@ describe('Badge', () => {
         expect(el).not.toHaveClass('bg-glow/10');
     });
 
+    it('tone="positive" applies the accent, whatever the variant', () => {
+        const { container } = render(
+            <Badge variant="outline" tone="positive">
+                Paid
+            </Badge>,
+        );
+        const el = container.firstChild as HTMLElement;
+        expect(el).toHaveClass('bg-glow/10');
+        expect(el).toHaveClass('text-primary');
+        expect(el).not.toHaveClass('text-foreground');
+    });
+
     it('variant="outline" applies text-foreground without any bg override', () => {
         const { container } = render(<Badge variant="outline">Outline</Badge>);
         const el = container.firstChild as HTMLElement;
