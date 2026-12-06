@@ -99,6 +99,8 @@ import dev.rinzai.zen.rememberControlState
 import dev.rinzai.zen.today
 import dev.rinzai.zen.transition
 import dev.rinzai.zen.weekStart
+import dev.rinzai.zen.weekdayOrder
+import dev.rinzai.zen.weekdayPlace
 import dev.rinzai.zen.weekdayNames
 
 /**
@@ -192,7 +194,7 @@ private fun CalendarGrid(
     fun shown(d: DateString) = monthOf(d) in view..lastView
     fun blocked(d: DateString) = (min != null && d < min) || (max != null && d > max) || isDisabled?.invoke(d) == true
     // The first day of a month's six weeks.
-    fun gridStart(month: Month) = addDays("$month-01", -(dayOfWeek("$month-01") - weekStartsOn).mod(7))
+    fun gridStart(month: Month) = addDays("$month-01", -weekdayPlace(dayOfWeek("$month-01"), weekStartsOn))
     // One month shows the days either side of it too.
     fun inSight(d: DateString) = shown(d) || (months == 1 && d >= gridStart(view) && d <= addDays(gridStart(view), 41))
 
@@ -288,14 +290,14 @@ private fun CalendarGrid(
 
         val narrow = remember(locale) { weekdayNames(locale, NameStyle.Narrow) }
         val long = remember(locale) { weekdayNames(locale, NameStyle.Long) }
-        val order = List(7) { (weekStartsOn + it) % 7 }
+        val order = weekdayOrder(weekStartsOn)
         Row(
             Modifier
                 .popupRow()
                 .onKeyEvent { e ->
                     // With Alt, Ctrl or Meta, they're the app's.
                     if (e.type != KeyEventType.KeyDown || e.isAltPressed || e.isCtrlPressed || e.isMetaPressed) return@onKeyEvent false
-                    val dow = (dayOfWeek(tabStop) - weekStartsOn).mod(7)
+                    val dow = weekdayPlace(dayOfWeek(tabStop), weekStartsOn)
                     val back = if (rtl) Key.DirectionRight else Key.DirectionLeft
                     val forward = if (rtl) Key.DirectionLeft else Key.DirectionRight
                     val next = when (e.key) {
@@ -323,7 +325,7 @@ private fun CalendarGrid(
             // Side by side, the months are as tall as the tallest (flex items stretch), and a shorter
             // one's table shares the extra out among its rows of days, as a table does: each row
             // as tall as the rest, its edges and its day where the browser snaps them to the pixel.
-            val lead = { month: String -> (dayOfWeek("$month-01") - weekStartsOn).mod(7) }
+            val lead = { month: String -> weekdayPlace(dayOfWeek("$month-01"), weekStartsOn) }
             val weeksOf = (0 until months).map { k ->
                 val month = addMonths(view, k)
                 if (months > 1) (lead(month) + daysInMonth(month) + 6) / 7 else 6

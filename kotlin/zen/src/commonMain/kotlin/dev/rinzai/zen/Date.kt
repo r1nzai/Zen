@@ -89,6 +89,12 @@ fun daysInMonth(month: Month): Int = monthIndex(month).let { monthLength(it.floo
 /** 0 for Sunday … 6 for Saturday. */
 fun dayOfWeek(date: DateString): Int = (dayIndex(date) + 4).mod(7) // 1970-01-01 was a Thursday
 
+/** A weekday's place (0 … 6) in a week that starts on `first`; both 0 for Sunday … 6. */
+fun weekdayPlace(day: Int, first: Int): Int = (day - first).mod(7)
+
+/** The weekdays (0 for Sunday … 6) of a week that starts on `first`, in order. */
+fun weekdayOrder(first: Int): List<Int> = List(7) { (first + it) % 7 }
+
 /** Today in the user's time zone. */
 fun today(): DateString = platformToday()
 
@@ -99,14 +105,14 @@ internal expect fun platformNow(): String
 
 /**
  * The ranges people pick most, up to `today`: label them yourself, e.g. for
- * DateRangePicker's presets. Weeks start on `weekStartsOn` (0 for Sunday).
+ * DateRangePicker's presets. Weeks start on `weekStartsOn` (0 for Sunday): e.g. weekStart(locale).
  */
-fun commonRanges(today: DateString, weekStartsOn: Int = 1): CommonRanges {
+fun commonRanges(today: DateString, weekStartsOn: Int): CommonRanges {
     val day = toDate(today)
     val first = "${monthOf(day)}-01"
     return CommonRanges(
         today = DateRange(day, day),
-        thisWeek = DateRange(addDays(day, -(dayOfWeek(day) - weekStartsOn).mod(7)), day),
+        thisWeek = DateRange(addDays(day, -weekdayPlace(dayOfWeek(day), weekStartsOn)), day),
         last7Days = DateRange(addDays(day, -6), day),
         last30Days = DateRange(addDays(day, -29), day),
         thisMonth = DateRange(first, day),

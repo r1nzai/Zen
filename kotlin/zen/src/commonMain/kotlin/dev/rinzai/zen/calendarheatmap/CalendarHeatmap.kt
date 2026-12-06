@@ -48,6 +48,8 @@ import dev.rinzai.zen.rememberControlState
 import dev.rinzai.zen.title
 import dev.rinzai.zen.transition
 import dev.rinzai.zen.weekStart
+import dev.rinzai.zen.weekdayOrder
+import dev.rinzai.zen.weekdayPlace
 import dev.rinzai.zen.weekdayNames
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -82,9 +84,9 @@ fun CalendarHeatmap(
     val byDay = values.mapNotNull { (d, v) -> parseDate(d)?.let { it to v } }.toMap()
     val chosen = parseDate(selected)
     val days = List(daysInMonth(shownMonth)) { "$shownMonth-${(it + 1).toString().padStart(2, '0')}" }
-    val lead = (dayOfWeek(days[0]) - first + 7) % 7
+    val lead = weekdayPlace(dayOfWeek(days[0]), first)
     val names = weekdayNames(loc, NameStyle.Narrow)
-    val order = List(7) { (first + it) % 7 }
+    val order = weekdayOrder(first)
     val peak = days.maxOf { byDay[it]?.toDouble() ?: 0.0 }.coerceAtLeast(0.0)
     val name = label ?: formatMonth(shownMonth, loc, NameStyle.Long)
 

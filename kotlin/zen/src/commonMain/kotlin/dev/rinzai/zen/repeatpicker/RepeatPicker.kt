@@ -39,6 +39,7 @@ import dev.rinzai.zen.parseDate
 import dev.rinzai.zen.select.Select
 import dev.rinzai.zen.select.SelectItem
 import dev.rinzai.zen.weekStart
+import dev.rinzai.zen.weekdayOrder
 import dev.rinzai.zen.weekdayNames
 import dev.rinzai.zen.word
 
@@ -103,8 +104,7 @@ fun RepeatPicker(
         }
         if (value.unit == RepeatUnit.Week) {
             FlowRow(Modifier.semantics { contentDescription = m.on }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (i in 0 until 7) {
-                    val d = (first + i) % 7
+                for (d in weekdayOrder(first)) {
                     val on = d in weekdays
                     // At least one day.
                     Chip({ if (!(on && weekdays.size == 1)) onValueChange(rule.copy(weekdays = if (on) weekdays - d else weekdays + d)) }, pressed = on) {

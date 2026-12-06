@@ -13,11 +13,12 @@ import dev.rinzai.zen.commonRanges
 import dev.rinzai.zen.datepicker.DateRangePicker
 import dev.rinzai.zen.datepicker.DateRangePreset
 import dev.rinzai.zen.today
+import dev.rinzai.zen.weekStart
 
 /** The ranges people pick most, one tap each, beside the calendar. */
 @Composable
 fun Presets() {
-    val r = remember { commonRanges(today()) }
+    val r = remember { commonRanges(today(), weekStart("en-US")) }
     var range by remember { mutableStateOf<DateRange?>(r.thisMonth) }
     DateRangePicker(
         range,
