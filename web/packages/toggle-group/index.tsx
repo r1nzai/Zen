@@ -1,4 +1,5 @@
 import { useToolbarOrientation } from '@zen/toolbar';
+import { useFieldGroupProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { useMergedRefs } from '@zen/utils/refs';
@@ -53,6 +54,8 @@ export default function ToggleGroup(props: ToggleGroupProps) {
     const toolbar = useToolbarOrientation();
     const own = !toolbar;
     useRovingTabIndex(ref, ITEM, '[aria-pressed=true]', own);
+    // Named and described by a Field around it; a group can't be invalid in ARIA.
+    const field = useFieldGroupProps(rest);
 
     return (
         <ToggleGroupContext.Provider value={context}>
@@ -60,6 +63,8 @@ export default function ToggleGroup(props: ToggleGroupProps) {
                 role="group"
                 data-zen-roving={own ? '' : undefined}
                 {...rest}
+                {...field}
+                aria-invalid={undefined}
                 ref={refs}
                 onKeyDown={(e) => {
                     onKeyDown?.(e);

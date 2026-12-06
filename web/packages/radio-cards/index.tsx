@@ -1,3 +1,4 @@
+import { useFieldGroupProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { useControllable } from '@zen/utils/useControllable';
 import { ComponentProps, createContext, CSSProperties, ReactNode, useContext, useId } from 'react';
@@ -28,6 +29,7 @@ export default function RadioCards<V extends string>({
 }: RadioCardsProps<V>) {
     const [value, setValue] = useControllable<V | undefined, V>(valueProp, defaultValue, onValueChange);
     const id = useId();
+    const field = useFieldGroupProps(rest);
     return (
         <div className="zen__radio-cards flex flex-col gap-2">
             {label && (
@@ -35,7 +37,13 @@ export default function RadioCards<V extends string>({
                     {label}
                 </span>
             )}
-            <div role="radiogroup" aria-labelledby={label ? id : undefined} className={className} {...rest}>
+            <div
+                role="radiogroup"
+                className={className}
+                {...rest}
+                {...field}
+                aria-labelledby={label ? id : (field['aria-labelledby'] ?? rest['aria-labelledby'])}
+            >
                 <RadioCardsContext.Provider
                     value={{ name: name ?? id, value, select: setValue as (value: string) => void }}
                 >

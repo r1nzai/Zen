@@ -1,3 +1,4 @@
+import { useFieldGroupProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { useControllable } from '@zen/utils/useControllable';
 import { ComponentProps, createContext, ReactNode, useContext, useId } from 'react';
@@ -31,6 +32,7 @@ export default function RadioGroup<V extends string>({
 }: RadioGroupProps<V>) {
     const [value, setValue] = useControllable<V | null, V>(valueProp, defaultValue, onValueChange);
     const id = useId();
+    const field = useFieldGroupProps(rest);
     return (
         <div className="zen__radio-group flex flex-col gap-2">
             {label && (
@@ -40,10 +42,11 @@ export default function RadioGroup<V extends string>({
             )}
             <div
                 role="radiogroup"
-                aria-labelledby={label ? id : undefined}
                 aria-orientation={orientation}
                 aria-disabled={disabled || undefined}
                 {...rest}
+                {...field}
+                aria-labelledby={label ? id : (field['aria-labelledby'] ?? rest['aria-labelledby'])}
                 className={cx(
                     'flex',
                     orientation === 'vertical' ? 'flex-col gap-2.5' : 'flex-wrap gap-x-5 gap-y-2',

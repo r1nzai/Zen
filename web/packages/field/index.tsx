@@ -53,6 +53,27 @@ export function useFieldProps(props: { id?: string; 'aria-describedby'?: string;
 }
 
 /**
+ * For Zen's groups of controls (a radiogroup, a group of toggles), which a
+ * label can't name: useFieldProps, and the Field's label as aria-labelledby
+ * unless the group is named otherwise.
+ */
+export function useFieldGroupProps(props: {
+    id?: string;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
+    'aria-describedby'?: string;
+    'aria-invalid'?: unknown;
+}): { 'aria-labelledby'?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean } {
+    const field = useField();
+    const control = useFieldProps(props);
+    if (!field || props.id !== field.id) return {};
+    return {
+        ...control,
+        'aria-labelledby': props['aria-labelledby'] ?? (props['aria-label'] ? undefined : field.labelId),
+    };
+}
+
+/**
  * A labelled form control with an optional hint and error. Links them for
  * screen readers: the control gets an id (if it has none), aria-describedby
  * for the hint or error, and aria-invalid while there's an error. The error

@@ -1,3 +1,4 @@
+import { useFieldGroupProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { indicatorProps, useIndicator } from '@zen/utils/indicator';
 import { useControllable } from '@zen/utils/useControllable';
@@ -25,8 +26,6 @@ export default function Segmented<V extends string>({
     defaultValue,
     onValueChange,
     name,
-    'aria-label': ariaLabel,
-    'aria-labelledby': ariaLabelledBy,
     className,
     children,
     ...rest
@@ -38,9 +37,10 @@ export default function Segmented<V extends string>({
     // before then, e.g. in server HTML, the checked option has its own background).
     // A radio's checked state isn't an attribute, so the value is a dependency.
     const box = useIndicator(trackRef, 'label:has(input:checked)', value);
+    const field = useFieldGroupProps(rest);
 
     return (
-        <div className={cx('zen__segmented flex flex-col gap-2', className)} {...rest}>
+        <div className={cx('zen__segmented flex flex-col gap-2', className)}>
             {label && (
                 <span id={id} className="text-sm font-medium">
                     {label}
@@ -49,8 +49,9 @@ export default function Segmented<V extends string>({
             <div
                 ref={trackRef}
                 role="radiogroup"
-                aria-label={ariaLabel}
-                aria-labelledby={label ? id : ariaLabelledBy}
+                {...rest}
+                {...field}
+                aria-labelledby={label ? id : (field['aria-labelledby'] ?? rest['aria-labelledby'])}
                 className="glow-edge border-tint/10 bg-tint/[0.03] relative inline-flex w-fit flex-wrap gap-1 rounded-xl border p-1"
             >
                 {box && (
