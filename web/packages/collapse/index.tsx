@@ -26,8 +26,8 @@ export default function Collapse<T>({
     const m = useMessages();
     const rowRef = useRef<HTMLDivElement>(null);
     const mergedRef = useMergedRefs(rowRef, ref);
-    // How many items fit; null while measuring, when every item is rendered (also in server HTML).
-    const [count, setCount] = useState<number | null>(null);
+    // How many of these items fit, once measured.
+    const [fitted, setFitted] = useState<{ key: string; count: number } | null>(null);
     const sizes = useRef({ items: [] as number[], more: 0, gap: 0 });
     const keyOf = (item: T) => {
         if (itemKey) return itemKey(item);
@@ -37,8 +37,8 @@ export default function Collapse<T>({
     const keys = items.map(keyOf);
     const key = keys.join('\u0000');
 
-    // New items: render them all to measure again.
-    useLayoutEffect(() => setCount(null), [key]);
+    // Null while measuring, when every item is rendered (also in server HTML); new items measure again.
+    const count = fitted?.key === key ? fitted.count : null;
 
     useLayoutEffect(() => {
         const row = rowRef.current;
@@ -62,12 +62,12 @@ export default function Collapse<T>({
                 more: moreEl?.offsetWidth ?? 0,
                 gap: parseFloat(getComputedStyle(row).columnGap) || 0,
             };
-            setCount(fit());
+            setFitted({ key, count: fit() });
             return;
         }
         // Items keep their widths when the row resizes: fit again without re-measuring.
         if (typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(() => setCount(fit()));
+        const observer = new ResizeObserver(() => setFitted({ key, count: fit() }));
         observer.observe(row);
         return () => observer.disconnect();
     }, [count, key]);
@@ -75,7 +75,7 @@ export default function Collapse<T>({
     // Web fonts arriving change the items' widths: measure again.
     useEffect(() => {
         let live = true;
-        void document.fonts?.ready.then(() => live && setCount(null));
+        void document.fonts?.ready.then(() => live && setFitted(null));
         return () => {
             live = false;
         };
