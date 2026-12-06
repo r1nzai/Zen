@@ -137,6 +137,12 @@ describe('Calendar', () => {
         expect(screen.getByRole('grid', { name: 'March 2025' })).toBeInTheDocument();
     });
 
+    it('the month grid of a year before 1000 marks the shown month', () => {
+        render(<Calendar value="0099-09-30" onValueChange={() => {}} locale="en-US" />);
+        fireEvent.click(screen.getByRole('button', { name: /choose month and year/ }));
+        expect(screen.getByRole('button', { name: /^September/ })).toHaveAttribute('aria-pressed', 'true');
+    });
+
     it('range: a start, then an end (either way round), with the days between selected', () => {
         const onChange = vi.fn();
         function Range() {

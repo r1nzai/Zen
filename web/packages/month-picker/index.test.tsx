@@ -25,6 +25,28 @@ describe('MonthPicker', () => {
         expect(onChange).toHaveBeenCalledWith('2027-03');
     });
 
+    it('marks the chosen month of a year before 1000', () => {
+        render(<MonthPicker aria-label="Start" value="0099-09" onValueChange={() => {}} locale="en-US" />);
+        expect(screen.getByRole('button', { name: /^September/, hidden: true })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+    });
+
+    it('opens without a value on the reader’s year, not UTC’s', () => {
+        const tz = process.env.TZ;
+        process.env.TZ = 'Pacific/Kiritimati';
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-31T11:00:00Z'));
+        try {
+            render(<MonthPicker aria-label="Start" onValueChange={() => {}} locale="en-US" />);
+            expect(screen.getByRole('button', { name: 'January 2027', hidden: true })).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+            process.env.TZ = tz;
+        }
+    });
+
     it('marks the chosen month and disables months out of range', () => {
         render(
             <MonthPicker
