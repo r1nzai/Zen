@@ -17,7 +17,6 @@ export default function InputGroup({ invalid, size = 'default', className, onMou
                 'zen__input-group cursor-text',
                 FIELD_WITHIN,
                 FIELD_SIZE[size],
-                'has-disabled:bg-muted has-disabled:text-muted-foreground has-disabled:cursor-not-allowed',
                 className,
             )}
             onMouseDown={(e) => {

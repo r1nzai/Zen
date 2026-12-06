@@ -163,7 +163,7 @@ export default function TimeField({
                 FIELD_WITHIN,
                 FIELD_SIZE[size],
                 'w-fit cursor-text gap-0',
-                disabled && 'bg-muted text-muted-foreground cursor-not-allowed opacity-50',
+                disabled && 'cursor-not-allowed opacity-50',
                 className,
             )}
         >
