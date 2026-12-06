@@ -64,7 +64,6 @@ fun Keypad(
     decimals: Int = 2,
     maxLength: Int = 12,
     label: String? = null,
-    deleteLabel: String? = null,
 ) {
     val m = LocalMessages.current
     Column(
@@ -79,7 +78,7 @@ fun Keypad(
                         Modifier.weight(1f),
                         // The point takes its place, unseen, where none is allowed.
                         shown = !(key == "." && decimals == 0),
-                        label = if (key == "back") deleteLabel ?: m.delete else null,
+                        label = if (key == "back") m.delete else null,
                     ) { onValueChange(keypadPress(value, key, decimals, maxLength)) }
                 }
             }

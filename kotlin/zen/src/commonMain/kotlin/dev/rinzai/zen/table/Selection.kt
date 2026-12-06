@@ -149,7 +149,6 @@ fun SelectionBar(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
     label: ((Int) -> String)? = null,
-    clearLabel: String? = null,
     content: @Composable RowScope.() -> Unit = {},
 ) {
     if (count == 0) return
@@ -193,8 +192,8 @@ fun SelectionBar(
                         fill = SolidColor(if (state.hovered) t.tint.color(0.1f) else Color.Transparent),
                         shadows = focusRing(state.focusVisible),
                     )
-                    .control(state, label = clearLabel ?: m.clearSelection, onClick = onClear)
-                    .semantics { contentDescription = clearLabel ?: m.clearSelection },
+                    .control(state, label = m.clearSelection, onClick = onClear)
+                    .semantics { contentDescription = m.clearSelection },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.XMarkMicro, color = if (state.hovered) t.foreground.color() else t.mutedForeground.color())

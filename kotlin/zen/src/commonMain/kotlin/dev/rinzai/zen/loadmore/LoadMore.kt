@@ -43,7 +43,6 @@ fun LoadMore(
     failed: Boolean = false,
     auto: Boolean = true,
     label: String? = null,
-    loadingLabel: String? = null,
 ) {
     if (!hasMore) return
     val m = LocalMessages.current
@@ -73,7 +72,7 @@ fun LoadMore(
             when {
                 loading -> {
                     Spinner(size = 14.dp)
-                    Text(loadingLabel ?: m.loadingMore)
+                    Text(m.loadingMore)
                 }
                 failed -> Text(m.tryAgain)
                 else -> Text(label ?: m.loadMore)

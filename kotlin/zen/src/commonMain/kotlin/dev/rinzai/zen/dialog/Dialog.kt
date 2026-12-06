@@ -124,7 +124,6 @@ fun Dialog(
     initialFocus: FocusRequester? = null,
     size: DialogSize = DialogSize.Md,
     side: DialogSide? = null,
-    closeLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val page = LocalPage.current
@@ -280,7 +279,7 @@ fun Dialog(
                     content()
                 } }
             }
-            if (dismissible) CloseButton(closeLabel ?: m.close, top = if (side == DialogSide.Bottom) 30.dp else 22.dp) { close() }
+            if (dismissible) CloseButton(m.close, top = if (side == DialogSide.Bottom) 30.dp else 22.dp) { close() }
         }
         ModalToasts(state)
     }

@@ -107,7 +107,6 @@ fun <T> FilterBar(
     key: (T) -> Any = { it as Any },
     /** Removes every filter; offered as "Clear all" once there are two or more. */
     onClear: (() -> Unit)? = null,
-    clearLabel: String? = null,
     label: String? = null,
     chip: @Composable (T) -> Unit,
 ) {
@@ -128,7 +127,7 @@ fun <T> FilterBar(
 
     // The children as they are now, in order: each filter, then Clear all when it's offered.
     val wanted = filters.map { f -> key(f) to @Composable { chip(f) } } +
-        (if (filters.size > 1 && onClear != null) listOf(ClearKey to @Composable { ClearAll(clearLabel ?: m.clearAll) { focused ->
+        (if (filters.size > 1 && onClear != null) listOf(ClearKey to @Composable { ClearAll(m.clearAll) { focused ->
             if (focused) handOff(slots, null, focusManager)
             onClear()
         } }) else emptyList())
