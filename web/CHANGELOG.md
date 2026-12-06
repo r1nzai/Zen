@@ -28,7 +28,7 @@
 
 ### Added to existing components
 
-- **`required`** on **Select**, **Combobox**, **DatePicker**, **DateRangePicker**, **MonthPicker**, **TimeField** and **TagInput**: the form won't submit while it has no value, and the browser points at the control, as for a native required field; the control says it's required (`aria-required`).
+- **`required`** on **Select**, **Combobox**, **DatePicker**, **DateRangePicker**, **MonthPicker**, **TimeField** and **TagInput**: the form won't submit while it has no value, and the browser points at the control, as for a native required field. Combobox and TagInput also say they're required (`aria-required`); ARIA doesn't allow that on the other pickers' buttons.
 - **Menu** takes `open` and `defaultOpen`, as Popover does.
 - **Segmented** and **RadioCards** take `disabled`, and a `value` of null for none chosen yet, as RadioGroup does; RadioCards' `label` takes any content.
 - **Badge** has `tone="positive"`, in the accent, as StatusPill and Card have.
