@@ -20,13 +20,23 @@
 
 - **One rule for the week's first day.** Components (Calendar, DatePicker, CalendarHeatmap, RepeatPicker) start weeks on the locale's first day unless given `weekStartsOn`. Data that has no locale names its own: a **`Repeat`** counts its weeks from its `weekStartsOn`, Sunday when it names none, and **`describeRepeat`** now lists its days in that same week's order (before, in the locale's). **`commonRanges(today, weekStartsOn)`** requires the week start, which had defaulted to Monday: pass `weekStart(locale)`. New: **`weekdayPlace(day, first)`** and **`weekdayOrder(first)`**.
 
+- **Slider** and **RangeSlider** take `size: 'sm' | 'default'`, named as a field's sizes; `'md'` is now `'default'`.
+- **Collapse** takes `items` of any shape, with `itemKey` for those other than strings and numbers, and `children(item, index)`; `data` is gone (it was a second list kept beside `items`).
+- **TextArea** and **TextAreaProps**, the old names of Textarea, are gone.
+- Label props that only repeated LocaleProvider's words are gone: Keypad's `deleteLabel`, LoadMore's `loadingLabel`, Dialog's `closeLabel`, FilterBar's `clearLabel` and SelectionBar's `clearLabel`. Give LocaleProvider your words instead. Labels that carry something of the instance stay: a picker's `clearLabel` ("No end"), `removeLabel`, ConfirmDialog's `confirmLabel` and `cancelLabel`.
+
 ### Added to existing components
 
+- **`required`** on **Select**, **Combobox**, **DatePicker**, **DateRangePicker**, **MonthPicker**, **TimeField** and **TagInput**: the form won't submit while it has no value, and the browser points at the control, as for a native required field; the control says it's required (`aria-required`).
+- **Menu** takes `open` and `defaultOpen`, as Popover does.
+- **Segmented** and **RadioCards** take `disabled`, and a `value` of null for none chosen yet, as RadioGroup does; RadioCards' `label` takes any content.
+- **Badge** has `tone="positive"`, in the accent, as StatusPill and Card have.
 - **`useVirtualColumns`** windows columns that all have the same width, as `useVirtualList` windows rows, and can share its scroller: only the columns in view (plus `overscan`) are rendered, with `paddingStart` and `paddingEnd` for the rest. `offset` allows for what comes before them (a sticky first column), `keep` holds one out of view (a cell being edited), and right-to-left scrolling reads the same. **TableSpacerCell** stands in for the columns either side, in every row; give the cells `aria-colindex` and the Table `aria-colcount`. The Tree Table's Planner spans ten years with both.
 
 ### Fixes
 
 - **Dates, months and money** are written with Intl formatters built once for each locale and options, not on every call: `formatDate` is about 20× faster, and a Calendar no longer builds dozens of them on every hover.
+- **InputGroup** and **TimeField**, disabled, fade to half as every other field does, instead of filling grey.
 - **Field** names a **RadioGroup**, **RadioCards**, **Segmented** or **ToggleGroup** in it (through `aria-labelledby`, as a label can't name a group) and links its hint and error; the radio groups are marked invalid with the error. New: **`useFieldGroupProps`**, for your own groups. **Segmented**'s other props (`id`, `aria-*`, `data-*`) go on its radiogroup, not its wrapper; `className` stays on the wrapper.
 - **Backdrop**: two on a page share one pointer light, instead of doubling its work, and the one left keeps it lit when the other goes. Each frame measures only the glowing edges in or near the view, not every one on the page.
 - **MonthPicker** without a value opens on the reader's year, not UTC's (it was a year off around New Year). MonthPicker's and Calendar's month grids work for years before 1000.
@@ -79,6 +89,7 @@
 - **`parseDate`**, **`parseDateRange`**, **`parseMonth`**, **`parseTime`**, **`toDate`**, **`toMonth`** and **`monthOf`**, and the components reading their dates, months and times with them, as on the web. The date helpers throw `IllegalArgumentException` for a date that isn't one (`"Not a date: \"2026-02-31\""`); **`formatTime`** for a time that isn't one.
 - **NumberField** reads text strictly, and sanitises `step`, `largeStep` and `max`, as on the web. **MoneyInput** checks loaded rates with the new **`isRateTable`**. **Meter** no longer throws for NaN, and **Sparkline** leaves a gap for it. **ColorPicker** reads its value once. **LoadMore** has `failed`. **CodeInput** and **RepeatPicker** take digits from any script. **MoneyInput** reads its currency code once, in any case, and fails naming the parameter for one that isn't a code.
 - The week-start rule, `commonRanges(today, weekStartsOn)`, `weekdayPlace` and `weekdayOrder`, as on the web.
+- **Accordion** and **ToggleGroup** take `value` and `onValueChange`, as Tabs does, besides a state. **Segmented** and **RadioCards** take `enabled`. **BadgeTone.Positive**. **SliderSize.Md** is **SliderSize.Default**. A disabled InputGroup or TimeField fades as every field does. The label parameters dropped on the web are dropped here too.
 - **Field** names a RadioGroup, RadioCards, Segmented or ToggleGroup in it, and gives it its error, as on the web.
 - **`rememberTableSort`** sorts by the comparators it was last given, not those of its first composition.
 - **ConfirmDialog**'s `onConfirm` is a `suspend` function, waited for as on the web.
