@@ -1,7 +1,7 @@
 import { VariantProps, cva } from '@zen/utils/cva';
 import { ComponentProps } from 'react';
 
-/** A small label for status, counts and tags; `tone="negative"` for bad news. */
+/** A small label for status, counts and tags; `tone="positive"` for good news, `"negative"` for bad. */
 export default function Badge({ variant, tone, className, ...rest }: BadgeProps) {
     return <span {...rest} className={badgeVariants({ variant, tone, className })} />;
 }
@@ -17,6 +17,7 @@ const badgeVariants = cva(
             },
             tone: {
                 default: '',
+                positive: 'border-glow/30 bg-glow/10 text-primary',
                 negative: 'border-destructive/40 bg-destructive/10 text-destructive',
             },
         },
