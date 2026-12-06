@@ -9,10 +9,11 @@ describe('describeRepeat', () => {
         expect(describeRepeat({ every: 1, unit: 'year' }, 'en-US', '2026-09-03')).toBe('Every year on Sep 3');
     });
 
-    it('lists weekdays in the order of the rule’s week, else the locale’s', () => {
+    it('lists weekdays in the order of the week the rule counts in, Sunday’s if it names none', () => {
         const rule: Repeat = { every: 2, unit: 'week', weekdays: [0, 1] };
         expect(describeRepeat(rule, 'en-US')).toBe('Every 2 weeks on Sun, Mon');
-        expect(describeRepeat(rule, 'en-GB')).toBe('Every 2 weeks on Mon, Sun');
+        expect(describeRepeat(rule, 'en-GB')).toBe('Every 2 weeks on Sun, Mon');
+        expect(describeRepeat({ ...rule, weekStartsOn: 1 }, 'en-GB')).toBe('Every 2 weeks on Mon, Sun');
         expect(describeRepeat({ ...rule, weekStartsOn: 1 }, 'en-US')).toBe('Every 2 weeks on Mon, Sun');
     });
 });

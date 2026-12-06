@@ -23,11 +23,11 @@ class RepeatTest {
     }
 
     @Test
-    fun listsWeekdaysInTheOrderOfTheRulesWeekElseTheLocales() {
+    fun listsWeekdaysInTheOrderOfTheWeekTheRuleCountsInSundaysIfItNamesNone() {
         val rule = Repeat(2, RepeatUnit.Week, weekdays = listOf(0, 1))
         assertEquals("Every 2 weeks on Sun, Mon", describeRepeat(rule, "en-US"))
-        assertEquals("Every 2 weeks on Mon, Sun", describeRepeat(rule, "en-GB"))
-        assertEquals("Every 2 weeks on Mon, Sun", describeRepeat(rule.copy(weekStartsOn = 1), "en-US"))
+        assertEquals("Every 2 weeks on Sun, Mon", describeRepeat(rule, "en-GB"))
+        assertEquals("Every 2 weeks on Mon, Sun", describeRepeat(rule.copy(weekStartsOn = 1), "en-GB"))
     }
 
     @Test

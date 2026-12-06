@@ -23,6 +23,18 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalTestApi::class)
 class DateParseTest {
     @Test
+    fun placesAWeekdayInAWeekAndOrdersAWeekFromItsFirstDay() {
+        assertEquals(0, weekdayPlace(1, 1))
+        assertEquals(6, weekdayPlace(0, 1))
+        assertEquals(0, weekdayPlace(6, 6))
+        assertEquals(6, weekdayPlace(5, 6))
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), weekdayOrder(0))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 0), weekdayOrder(1))
+        assertEquals(listOf(6, 0, 1, 2, 3, 4, 5), weekdayOrder(6))
+        assertEquals("2026-03-01", commonRanges("2026-03-04", 0).thisWeek.start)
+    }
+
+    @Test
     fun readsADatePaddingAMonthOrDayWrittenWithoutItsZero() {
         assertEquals("2026-09-03", parseDate("2026-09-03"))
         assertEquals("2026-09-03", parseDate("2026-9-3"))

@@ -13,6 +13,8 @@ import {
     parseDate,
     today,
     weekdayNames,
+    weekdayOrder,
+    weekdayPlace,
     weekStart,
 } from './date';
 
@@ -135,6 +137,16 @@ describe('date helpers', () => {
         }
     });
 
+    it('places a weekday in a week, and orders a week, from its first day', () => {
+        expect(weekdayPlace(1, 1)).toBe(0);
+        expect(weekdayPlace(0, 1)).toBe(6);
+        expect(weekdayPlace(6, 6)).toBe(0);
+        expect(weekdayPlace(5, 6)).toBe(6);
+        expect(weekdayOrder(0)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(weekdayOrder(1)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+        expect(weekdayOrder(6)).toEqual([6, 0, 1, 2, 3, 4, 5]);
+    });
+
     it('gives the common ranges up to today', () => {
         const r = commonRanges('2026-03-04', 1); // a Wednesday
         expect(r.today).toEqual({ start: '2026-03-04', end: '2026-03-04' });
@@ -145,6 +157,6 @@ describe('date helpers', () => {
         expect(r.lastMonth).toEqual({ start: '2026-02-01', end: '2026-02-28' });
         expect(r.thisYear).toEqual({ start: '2026-01-01', end: '2026-03-04' });
         expect(commonRanges('2026-03-04', 0).thisWeek.start).toBe('2026-03-01');
-        expect(commonRanges('2026-01-15').lastMonth).toEqual({ start: '2025-12-01', end: '2025-12-31' });
+        expect(commonRanges('2026-01-15', 0).lastMonth).toEqual({ start: '2025-12-01', end: '2025-12-31' });
     });
 });
