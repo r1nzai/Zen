@@ -36,4 +36,18 @@ describe('RadioCards', () => {
         expect(input).toHaveClass('absolute', 'inset-0', 'size-full');
         expect(input.closest('label')).toHaveClass('zen__radio-card', 'relative');
     });
+
+    it('disabled turns every option off; null chooses none', () => {
+        render(
+            <RadioCards aria-label="View" value={null} disabled>
+                <RadioCard value="list">List</RadioCard>
+                <RadioCard value="grid">Grid</RadioCard>
+            </RadioCards>,
+        );
+        for (const radio of screen.getAllByRole('radio')) {
+            expect(radio).toBeDisabled();
+            expect(radio).not.toBeChecked();
+        }
+        expect(screen.getByRole('radiogroup', { name: 'View' })).toHaveAttribute('aria-disabled', 'true');
+    });
 });

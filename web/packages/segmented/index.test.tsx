@@ -122,4 +122,18 @@ describe('Segmented', () => {
             expect(onChange).not.toHaveBeenCalled();
         });
     });
+
+    it('disabled turns every option off; null chooses none', () => {
+        render(
+            <Segmented aria-label="View" value={null} disabled>
+                <SegmentedItem value="list">List</SegmentedItem>
+                <SegmentedItem value="grid">Grid</SegmentedItem>
+            </Segmented>,
+        );
+        for (const radio of screen.getAllByRole('radio')) {
+            expect(radio).toBeDisabled();
+            expect(radio).not.toBeChecked();
+        }
+        expect(screen.getByRole('radiogroup', { name: 'View' })).toHaveAttribute('aria-disabled', 'true');
+    });
 });
