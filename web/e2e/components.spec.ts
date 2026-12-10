@@ -35,7 +35,7 @@ test.afterEach(() => expect(errors, 'console errors').toEqual([]));
 test('month picker: pick across years, respect the minimum, clear', async ({ page }) => {
     errors = await open(page, '/components/month-picker/');
     // Each field is inside its <label>, which names it.
-    const end = example(page, 'Range').getByRole('button', { name: 'Ends' });
+    const end = example(page, 'Range').getByRole('combobox', { name: 'Ends' });
     await expect(end).toHaveText('Sep 2027');
     await end.click();
     await page.getByRole('button', { name: 'Previous year' }).click();
@@ -144,7 +144,7 @@ test('without CSS anchor positioning, popups are still placed at their trigger',
     // Select: under its trigger, lined up, at least as wide.
     expect(await placement(dialog.getByRole('combobox', { name: 'Category' }))).toEqual({ dx: 0, gap: 4, width: true });
     // DatePicker: under its trigger, or above it if there's no room below.
-    const date = await placement(dialog.getByRole('button', { name: 'Starts on' }));
+    const date = await placement(dialog.getByRole('combobox', { name: 'Starts on' }));
     expect(date.dx).toBe(0);
     expect(date.gap === 4 || date.gap < -300).toBe(true);
 });
@@ -234,7 +234,7 @@ test('date picker: opens focused on the date, the keyboard picks, and it renders
 }) => {
     // Any hydration mismatch (e.g. from the engine's date formatting) shows up as a console error.
     errors = await open(page, '/components/date-picker/');
-    const trigger = page.getByRole('button', { name: 'Due date' });
+    const trigger = page.getByRole('combobox', { name: 'Due date' });
     await expect(trigger).toHaveText('30 Sept 2026');
     await trigger.click();
     await expect(page.getByRole('dialog', { name: 'Choose date' })).toBeVisible();

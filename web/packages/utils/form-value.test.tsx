@@ -135,9 +135,7 @@ describe('custom controls in a form', () => {
         expect(form.checkValidity()).toBe(false);
         const invalid = Array.from(form.elements).filter((el) => !(el as HTMLInputElement).validity.valid);
         expect(invalid).toHaveLength(7);
-        for (const name of ['Date', 'Trip', 'Month'])
-            expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-required');
-        for (const name of ['Kind', 'Fruit'])
+        for (const name of ['Kind', 'Date', 'Trip', 'Month', 'Fruit'])
             expect(screen.getByRole('combobox', { name })).toHaveAttribute('aria-required', 'true');
         expect(screen.getByRole('textbox', { name: 'Tags' })).toHaveAttribute('aria-required', 'true');
         rerender(required(true));

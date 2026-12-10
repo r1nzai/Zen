@@ -94,7 +94,7 @@ test("select: focus stays on the combobox; arrows, typing, Escape and Tab as APG
 
 test('date picker: arrow keys move by day and week, Page Down by month, Enter picks', async ({ page }) => {
     await open(page, '/components/date-picker/');
-    const trigger = page.getByRole('button', { name: 'Due date' });
+    const trigger = page.getByRole('combobox', { name: 'Due date' });
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator(':focus')).toHaveAttribute('data-date', '2026-09-30');
@@ -107,9 +107,21 @@ test('date picker: arrow keys move by day and week, Page Down by month, Enter pi
     await expect(trigger).toBeFocused();
 });
 
+test('date picker: ArrowDown opens it on the date', async ({ page }) => {
+    await open(page, '/components/date-picker/');
+    const trigger = page.getByRole('combobox', { name: 'Due date' });
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(':focus')).toHaveAttribute('data-date', '2026-09-30');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+});
+
 test('month picker: Enter opens it, Tab reaches the months, Enter picks one', async ({ page }) => {
     await open(page, '/components/month-picker/');
-    const trigger = page.getByRole('button', { name: 'Month' }).first();
+    const trigger = page.getByRole('combobox', { name: 'Month' }).first();
     await trigger.focus();
     await page.keyboard.press('Enter');
     const panel = page.getByRole('dialog', { name: 'Choose month' });

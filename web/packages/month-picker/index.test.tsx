@@ -3,18 +3,30 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import MonthPicker from './index';
 
 describe('MonthPicker', () => {
+    it('is a combobox for its dialog, and says when it is required or invalid', () => {
+        render(<MonthPicker aria-label="Start" required aria-invalid locale="en-US" />);
+        const trigger = screen.getByRole('combobox', { name: 'Start' });
+        expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        expect(trigger).toHaveAttribute('aria-required', 'true');
+        expect(trigger).toHaveAttribute('aria-invalid', 'true');
+        expect(document.getElementById(trigger.getAttribute('aria-controls')!)).toHaveAttribute('role', 'dialog');
+        fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    });
+
     it('shows the month for the locale', () => {
         render(<MonthPicker aria-label="Start" value="2026-09" onValueChange={() => {}} locale="en-US" />);
-        expect(screen.getByRole('button', { name: 'Start' })).toHaveTextContent('Sep 2026');
+        expect(screen.getByRole('combobox', { name: 'Start' })).toHaveTextContent('Sep 2026');
     });
 
     it('shows a month written without its 0; one that isn’t a month is no month', () => {
         const { rerender } = render(
             <MonthPicker aria-label="Start" value="2026-9" onValueChange={() => {}} locale="en-US" />,
         );
-        expect(screen.getByRole('button', { name: 'Start' })).toHaveTextContent('Sep 2026');
+        expect(screen.getByRole('combobox', { name: 'Start' })).toHaveTextContent('Sep 2026');
         rerender(<MonthPicker aria-label="Start" value="2026-13" onValueChange={() => {}} locale="en-US" />);
-        expect(screen.getByRole('button', { name: 'Start' })).toHaveTextContent('Pick a month');
+        expect(screen.getByRole('combobox', { name: 'Start' })).toHaveTextContent('Pick a month');
     });
 
     it('picks a month from the grid, in the shown year', () => {
@@ -92,6 +104,6 @@ describe('MonthPicker', () => {
                 placeholder="Open-ended"
             />,
         );
-        expect(screen.getByRole('button', { name: 'End' })).toHaveTextContent('Open-ended');
+        expect(screen.getByRole('combobox', { name: 'End' })).toHaveTextContent('Open-ended');
     });
 });

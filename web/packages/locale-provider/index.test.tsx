@@ -24,7 +24,7 @@ describe('LocaleProvider', () => {
                 <DatePicker />
             </LocaleProvider>,
         );
-        expect(screen.getByRole('button', { name: /Choisir une date/ })).toBeInTheDocument();
+        expect(screen.getByRole('combobox')).toHaveTextContent('Choisir une date');
     });
 
     it('a nested provider overrides only what it sets', () => {

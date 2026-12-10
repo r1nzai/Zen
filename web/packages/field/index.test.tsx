@@ -66,7 +66,9 @@ describe('Field with Zen controls', () => {
                 <MonthPicker value={null} onValueChange={() => {}} locale="en-IN" />
             </Field>,
         );
-        expect(screen.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription('The first month it counts.');
+        expect(screen.getByRole('combobox', { name: 'Start' })).toHaveAccessibleDescription(
+            'The first month it counts.',
+        );
     });
 
     it('wires a Combobox, whose field is nested in it', () => {

@@ -57,8 +57,8 @@ const POPUPS: [string, Parameters<Page['getByRole']>[0], (page: Page) => Promise
     ['combobox', 'listbox', (p) => p.getByRole('combobox', { name: 'Account' }).first().click()],
     ['menu', 'menu', (p) => p.getByRole('button', { name: 'Account menu' }).click()],
     ['popover', 'dialog', (p) => p.getByRole('button', { name: 'Preferences' }).click()],
-    ['date-picker', 'dialog', (p) => p.getByRole('button', { name: 'Due date' }).click()],
-    ['month-picker', 'dialog', (p) => p.getByRole('button', { name: 'Month' }).first().click()],
+    ['date-picker', 'dialog', (p) => p.getByRole('combobox', { name: 'Due date' }).click()],
+    ['month-picker', 'dialog', (p) => p.getByRole('combobox', { name: 'Month' }).first().click()],
     [
         'color-picker',
         'dialog',
