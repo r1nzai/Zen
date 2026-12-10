@@ -87,6 +87,7 @@
 - **Toast**: the first toast shows whole. Before, it could show as a line at the bottom of the window.
 - **ComboboxEmpty** shows whenever the list has nothing, as on the web.
 - **Field**'s error turns every control in it red, as on the web; before, only Input took it.
+- **ColorPicker** and **ColorPanel** take a `String?` value, null for no colour: the picker shows `placeholder` ("Pick a colour") by an empty swatch instead of black, as on the web.
 - **`parseMoney`** and **`parseMoneyInput`** take the locale, and **MoneyInput** keeps the amount it shows in every locale, as on the web. **formatMoney** and **formatAmount** write amounts past 7×10^15 minor units exactly, except on iOS, whose number formatter rounds them as a double.
 - **`Repeat`** has `weekStartsOn`, and **`search`** takes a `locale`, as on the web.
 - The same fixes as the web, where Kotlin had the fault: weekly repeats, the week-start fallback (wasm), Calendar keys, NumberField, ProgressRing, Meter, `convertMinor`, Chart and DonutChart locale, typeahead, search, modifier keys, RangeSlider, TimeField, TagInput, Table sorting and Tree.
