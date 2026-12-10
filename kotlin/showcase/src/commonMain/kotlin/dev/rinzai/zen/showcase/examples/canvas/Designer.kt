@@ -362,7 +362,7 @@ fun Designer() {
                     }
                 }
                 ColorPicker(
-                    one?.color ?: "#000000",
+                    one?.color,
                     { color -> if (one != null) live(items.map { if (it.id == one.id) it.copy(color = color) else it }) },
                     onValueCommit = { settle() },
                     enabled = one != null,

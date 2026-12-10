@@ -42,7 +42,7 @@ fun Errors() {
     var due by remember { mutableStateOf<String?>(null) }
     var month by remember { mutableStateOf<String?>(null) }
     var time by remember { mutableStateOf<String?>(null) }
-    var colour by remember { mutableStateOf("#7c5cff") }
+    var colour by remember { mutableStateOf<String?>(null) }
     var labels by remember { mutableStateOf(emptyList<String>()) }
     var note by remember { mutableStateOf("") }
     Column(Modifier.widthIn(max = 672.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {

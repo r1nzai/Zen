@@ -95,11 +95,8 @@ private val HUES = Brush.horizontalGradient(listOf(0f, 60f, 120f, 180f, 240f, 30
 private fun hueColor(h: Float) = hexColor(hsvToHex(Hsv(h, 1f, 1f)))!!
 private fun pct(x: Float) = (x * 100f).roundToInt()
 
-/** The value as the picker keeps it: lower-case, and opaque without `alpha`. */
-private fun normalize(value: String, alpha: Boolean) = hexToHsv(value)?.let { hsvToHex(if (alpha) it else it.copy(a = 1f)) }
-
-/** The colour a value is, as the picker keeps it; black when it isn't one. */
-private fun colour(value: String, alpha: Boolean) = normalize(value, alpha) ?: hsvToHex(BLACK)
+/** The value as the picker keeps it: lower-case, and opaque without `alpha`; null when it isn't a colour. */
+private fun normalize(value: String?, alpha: Boolean) = value?.let(::hexToHsv)?.let { hsvToHex(if (alpha) it else it.copy(a = 1f)) }
 
 /** The checkerboard under a colour that may be see-through: 8dp tiles of grey-400 and grey-100. */
 private class Checker(private val px: Float) : ShaderBrush() {
@@ -154,14 +151,14 @@ private class Panel {
 /**
  * Everything ColorPicker opens: a saturation and brightness area, hue and alpha sliders, the
  * hex, and your swatches. Use it inline, or in a popup of your own. Values are hex: "#rrggbb", or
- * "#rrggbbaa" with `alpha`. `onValueChange` runs on every change, while dragging too;
+ * "#rrggbbaa" with `alpha`; null is no colour yet. `onValueChange` runs on every change, while dragging too;
  * `onValueCommit` once a change is made (letting go of the area or a slider, a key, a hex
  * entered, a swatch picked).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColorPanel(
-    value: String,
+    value: String?,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     onValueCommit: ((String) -> Unit)? = null,
@@ -170,18 +167,19 @@ fun ColorPanel(
 ) {
     val m = LocalMessages.current
     val t = Zen.tokens
-    val given = colour(value, alpha)
-    val panel = remember { Panel().apply { hsv = hexToHsv(given)!!; seen = given } }
+    val given = normalize(value, alpha)
+    // With no value it starts at black.
+    val panel = remember { Panel().apply { hsv = given?.let(::hexToHsv) ?: BLACK; seen = given } }
     panel.alpha = alpha
     panel.onChange = onValueChange
     panel.onCommit = onValueCommit
     // Kept as HSV, so the hue survives greys and black, where hex has none.
     if (given != panel.seen) {
         panel.seen = given
-        if (given != panel.hex) panel.hsv = hexToHsv(given)!!
+        if (given != null && given != panel.hex) panel.hsv = hexToHsv(given)!!
     }
     val hsv = panel.hsv
-    val hex = panel.hex
+    val hex = if (given == null) null else panel.hex
     val opaque = hexColor(hsvToHex(hsv.copy(a = 1f)))!!
 
     Column(modifier.width(256.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -221,11 +219,11 @@ fun ColorPanel(
             val d = draft ?: return
             val next = normalize(if (d.startsWith("#")) d else "#$d", alpha)
             draft = null
-            if (next == null || next == panel.hex) return
+            if (next == null || next == hex) return
             panel.pick(next)
         }
         Input(
-            draft ?: hex,
+            draft ?: hex.orEmpty(),
             { draft = it },
             Modifier
                 .popupRow()
@@ -239,7 +237,7 @@ fun ColorPanel(
             style = TextStyles.mono.merge(TextStyles.tabular),
         )
         if (swatches.isNotEmpty()) {
-            val chosen = swatches.firstOrNull { normalize(it.value, alpha) == hex }?.value
+            val chosen = hex?.let { h -> swatches.firstOrNull { normalize(it.value, alpha) == h }?.value }
             val radios = rememberRadios(chosen, { v -> normalize(v, alpha)?.let(panel::pick) }, true)
             FlowRow(
                 Modifier.popupRow().selectableGroup().semantics { contentDescription = m.swatches },
@@ -349,11 +347,11 @@ private fun Area(panel: Panel, opaque: Color, modifier: Modifier) {
 /**
  * A field showing a colour and its hex that opens a ColorPanel: drag or use the arrow keys in the
  * area, slide the hue (and opacity, with `alpha`), type a hex or pick a swatch. Works in a Field
- * like any input.
+ * like any input. With a null `value` it shows `placeholder` ("Pick a colour") by an empty swatch.
  */
 @Composable
 fun ColorPicker(
-    value: String,
+    value: String?,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     onValueCommit: ((String) -> Unit)? = null,
@@ -362,15 +360,16 @@ fun ColorPicker(
     enabled: Boolean = true,
     size: FieldSize = FieldSize.Default,
     label: String? = null,
+    placeholder: String? = null,
 ) {
     val t = Zen.tokens
     val m = LocalMessages.current
     val popup = rememberPopupState()
-    val given = colour(value, alpha)
+    val given = normalize(value, alpha)
     PickerField(
         popup,
         shown = given,
-        placeholder = "",
+        placeholder = placeholder ?: m.pickColour,
         popupLabel = m.chooseColour,
         modifier = modifier,
         enabled = enabled,
@@ -380,9 +379,10 @@ fun ColorPicker(
         clearLabel = "",
         icon = { open -> Chevron(if (open) 180f else 0f, color = t.mutedForeground.color()) },
         leading = {
-            Box(Modifier.size(20.dp).box(Zen.radii.md, fill = checkered(hexColor(given)!!), shadows = listOf(insetRing(t.tint.color(0.15f), 1f))))
+            val fill = given?.let { checkered(hexColor(it)!!) }
+            Box(Modifier.size(20.dp).box(Zen.radii.md, fill = fill, shadows = listOf(insetRing(t.tint.color(0.15f), 1f))))
         },
-        textStyle = TextStyles.sm.merge(TextStyles.mono).merge(TextStyles.tabular),
+        textStyle = if (given == null) TextStyles.sm else TextStyles.sm.merge(TextStyles.mono).merge(TextStyles.tabular),
         combobox = false,
     ) {
         ColorPanel(given, onValueChange, onValueCommit = onValueCommit, alpha = alpha, swatches = swatches)

@@ -52,6 +52,7 @@ open class Messages {
     open fun backToDays(year: Int) = "$year, back to days"
 
     // ColorPicker
+    open val pickColour = "Pick a colour"
     open val chooseColour = "Choose colour"
     open val saturationBrightness = "Saturation and brightness"
     open fun saturationBrightnessValue(saturation: Int, brightness: Int) = "Saturation $saturation%, brightness $brightness%"
