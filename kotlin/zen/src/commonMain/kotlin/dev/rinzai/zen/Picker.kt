@@ -11,6 +11,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -91,7 +96,8 @@ internal fun PickerMonth(name: String, label: String, selected: Boolean, enabled
  * A picker's field and its popup (MonthPicker, DatePicker): the field shows `shown` (or the
  * placeholder) with `icon`, and glows while the popup is open; the popup holds `content`, and
  * `clearLabel` under it when there's `onClear`. `content` is composed while it's open only, so
- * each opening starts afresh.
+ * each opening starts afresh. A `combobox` field (the date and month pickers) is a dropdown list
+ * that ArrowDown opens, as APG's date picker combobox; ColorPicker's is a button.
  */
 @Composable
 internal fun PickerField(
@@ -108,6 +114,7 @@ internal fun PickerField(
     icon: @Composable (open: Boolean) -> Unit,
     leading: (@Composable () -> Unit)? = null,
     textStyle: TextStyle = TextStyles.sm,
+    combobox: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val t = Zen.tokens
@@ -117,7 +124,13 @@ internal fun PickerField(
             .alpha(if (enabled) 1f else 0.5f)
             .fillMaxWidth()
             .popupAnchor(popup)
-            .control(state, enabled, Role.Button) { popup.toggle() }
+            .onKeyEvent { e ->
+                if (!combobox || e.type != KeyEventType.KeyDown || e.key != Key.DirectionDown || popup.open) return@onKeyEvent false
+                popup.show()
+                true
+            }
+            .control(state, enabled, if (combobox) Role.DropdownList else Role.Button) { popup.toggle() }
+            .popupExpanded(popup, enabled)
             .fieldControl(label)
             .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
             .fieldBox(size, state.hovered && !coarsePointer && enabled, state.focusVisible || popup.open),

@@ -1,5 +1,8 @@
 package dev.rinzai.zen
 
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -117,6 +120,13 @@ fun rememberPopupState(onOpenChange: ((Boolean) -> Unit)? = null): PopupState {
 /** The element a popup is placed against (its trigger), and where focus goes back to when it closes. */
 fun Modifier.popupAnchor(state: PopupState): Modifier =
     this.onGloballyPositioned { state.anchor = it.boundsInRoot() }.focusRequester(state.trigger)
+
+/** Says whether its popup is open, as aria-expanded does, and lets assistive tech open or close it. */
+internal fun Modifier.popupExpanded(state: PopupState, enabled: Boolean): Modifier {
+    if (!enabled) return this
+    val open = state.open
+    return semantics { if (open) collapse { state.hide(); true } else expand { state.show(); true } }
+}
 
 /** The open auto popups, oldest first: the browser's popover stack. */
 internal class PopupStack {

@@ -2,8 +2,6 @@ package dev.rinzai.zen.select
 
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.ScrollArea
-import dev.rinzai.zen.activeElement
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,16 +33,15 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -79,11 +76,12 @@ import dev.rinzai.zen.radii
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.placeholder
 import dev.rinzai.zen.popupAnchor
+import dev.rinzai.zen.popupExpanded
 import dev.rinzai.zen.rememberControlState
 import dev.rinzai.zen.rememberPopupState
 
 /** One choice, as its SelectItem reports it: its text, whether it can be chosen, where it is in the list. */
-private class Option(var label: String, var enabled: Boolean) {
+private class Option(var label: String, var enabled: Boolean, val seq: Int) {
     var top by mutableStateOf(Float.NaN)
     val bring = BringIntoViewRequester()
 }
@@ -93,9 +91,16 @@ private class SelectList(val choose: (String) -> Unit) {
     val options = mutableStateMapOf<String, Option>()
     var value: String? by mutableStateOf(null)
     var active: String? by mutableStateOf(null)
+    private var made = 0
 
-    /** The options as laid out in the list, in order (groups and your own wrappers included). */
+    fun option(label: String, enabled: Boolean) = Option(label, enabled, made++)
+
+    /**
+     * The options in order (groups and your own wrappers included): as laid out in the list while
+     * it's open, else as they first came.
+     */
     fun ordered() = options.entries.filter { !it.value.top.isNaN() }.sortedBy { it.value.top }
+        .ifEmpty { options.entries.sortedBy { it.value.seq } }
 
     /** The next option that can be chosen from `from` in direction `step`, round from end to end. */
     fun move(from: String?, step: Int): String? {
@@ -116,10 +121,11 @@ private val LocalSelect = staticCompositionLocalOf<SelectList?> { null }
 private val LocalListing = staticCompositionLocalOf { false }
 
 /**
- * Pick one value from a short list: a field-styled button that opens a list below it. Keyboard:
- * arrows, Home/End, type to jump, Enter to choose, Escape to close. Fill it with SelectItem,
- * organised with SelectGroup and SelectSeparator. For long or searchable lists, use Combobox.
- * `label` names it where nothing on screen does (a Field's label otherwise).
+ * Pick one value from a short list: a field-styled select-only combobox that opens a list below
+ * it, as in the ARIA Authoring Practices. Focus stays on the field: arrows, Home/End and typing move
+ * through the list, Enter, Space or Tab choose, Escape closes. Fill it with SelectItem, organised
+ * with SelectGroup and SelectSeparator. For long or searchable lists, use Combobox. `label` names
+ * it where nothing on screen does (a Field's label otherwise).
  */
 @Composable
 fun Select(
@@ -139,21 +145,54 @@ fun Select(
     val change by rememberUpdatedState(onValueChange)
     val select = remember { SelectList { v -> change(v); popup.hide() } }
     select.value = value
-    val listFocus = remember { FocusRequester() }
-    var inside by remember { mutableStateOf(false) }
     val typeahead = remember { Typeahead() }
     val locale = locale()
 
-    // Open, it starts on the chosen option or the first that can be chosen, and takes focus so the
-    // keys work; shut from inside, focus goes back to the trigger.
+    // Open, it starts on the option a key opened it on, else the chosen one, else the first that can be chosen.
     LaunchedEffect(popup.open) {
         if (popup.open) {
-            snapshotFlow { select.ordered().size }.first { it > 0 }
-            select.active = value?.takeIf { it in select.options } ?: select.move(null, 1)
-            runCatching { listFocus.requestFocus() }
-        } else if (inside) runCatching { popup.trigger.requestFocus() }
+            if (select.active == null) select.active = value?.takeIf { it in select.options } ?: select.move(null, 1)
+        } else select.active = null
     }
-    LaunchedEffect(select.active) { select.active?.let { select.options[it]?.bring?.bringIntoView() } }
+    LaunchedEffect(select.active) {
+        val option = select.active?.let { select.options[it] } ?: return@LaunchedEffect
+        snapshotFlow { option.top.isNaN() }.first { !it }
+        option.bring.bringIntoView()
+    }
+    fun openOn(v: String?) {
+        select.active = v
+        popup.show()
+    }
+    fun chooseActive() = select.active?.let { select.choose(it) } ?: popup.hide()
+    fun onKey(e: KeyEvent): Boolean {
+        if (e.type != KeyEventType.KeyDown) return false
+        val choices = select.ordered().filter { it.value.enabled }
+        val from = if (popup.open) select.active else value
+        typeahead.find(e, choices.map { it.value.label }, choices.indexOfFirst { it.key == from }, locale)?.let { to ->
+            val match = choices.getOrNull(to)?.key
+            if (popup.open) select.active = match ?: select.active else openOn(match)
+            return true
+        }
+        if (popup.open) when (e.key) {
+            Key.DirectionDown -> if (!e.isAltPressed) select.active = select.move(select.active, 1)
+            Key.DirectionUp -> if (e.isAltPressed) chooseActive() else select.active = select.move(select.active, -1)
+            Key.MoveHome -> select.active = select.move(null, 1)
+            Key.MoveEnd -> select.active = select.move(null, -1)
+            Key.Enter, Key.NumPadEnter, Key.Spacebar -> chooseActive()
+            // Chooses, closes, and focus moves on.
+            Key.Tab -> {
+                chooseActive()
+                return false
+            }
+            else -> return false
+        } else when (e.key) {
+            Key.DirectionDown, Key.DirectionUp, Key.Enter, Key.NumPadEnter, Key.Spacebar -> openOn(null)
+            Key.MoveHome -> openOn(select.move(null, 1))
+            Key.MoveEnd -> openOn(select.move(null, -1))
+            else -> return false
+        }
+        return true
+    }
 
     val chosen = value?.let { select.options[it]?.label }
     // One node: the trigger, and its items, composed but never shown, so the chosen one's text is
@@ -166,12 +205,10 @@ fun Select(
                     .alpha(if (enabled) 1f else 0.5f)
                     .fillMaxWidth()
                     .popupAnchor(popup)
-                    .onKeyEvent { e ->
-                        if (e.type != KeyEventType.KeyDown || popup.open || (e.key != Key.DirectionDown && e.key != Key.DirectionUp)) return@onKeyEvent false
-                        popup.show()
-                        true
-                    }
+                    // Before the click Enter and Space would make: open, they choose.
+                    .onPreviewKeyEvent { e -> enabled && onKey(e) }
                     .control(state, enabled, Role.DropdownList) { popup.toggle() }
+                    .popupExpanded(popup, enabled)
                     .fieldControl(label)
                     .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
                     .fieldBox(size, state.hovered && !coarsePointer && enabled, state.focusVisible || popup.open),
@@ -199,36 +236,7 @@ fun Select(
     AnchoredPopup(popup, align = dev.rinzai.zen.PopupAlign.Start, atLeastTrigger = true) {
         // As wide as its widest item (max-content), and at least the trigger's width.
         Box(listModifier.width(IntrinsicSize.Max).glass(Zen.radii.xl, blur = true).popupResize().padding(vertical = 4.dp)) {
-            ScrollArea(Modifier.heightIn(max = 288.dp), vertical = rememberScrollState()) { Column(
-                Modifier
-                    .focusRequester(listFocus)
-                    .onFocusChanged { inside = it.hasFocus }
-                    .activeElement()
-                    .focusable()
-                    .onKeyEvent { e ->
-                        if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
-                        val choices = select.ordered().filter { it.value.enabled }
-                        typeahead.find(e, choices.map { it.value.label }, choices.indexOfFirst { it.key == select.active }, locale)?.let { to ->
-                            choices.getOrNull(to)?.let { select.active = it.key }
-                            return@onKeyEvent true
-                        }
-                        when (e.key) {
-                            Key.DirectionDown -> select.active = select.move(select.active, 1)
-                            Key.DirectionUp -> select.active = select.move(select.active, -1)
-                            Key.MoveHome -> select.active = select.move(null, 1)
-                            Key.MoveEnd -> select.active = select.move(null, -1)
-                            Key.Enter, Key.NumPadEnter, Key.Spacebar -> select.active?.let { a ->
-                                if (select.options[a]?.enabled == true) select.choose(a)
-                            }
-                            Key.Tab -> {
-                                popup.hide()
-                                return@onKeyEvent false
-                            }
-                            else -> return@onKeyEvent false
-                        }
-                        true
-                    },
-            ) {
+            ScrollArea(Modifier.heightIn(max = 288.dp), vertical = rememberScrollState()) { Column {
                 CompositionLocalProvider(LocalSelect provides select, LocalListing provides false) {
                     ProvideText(color = t.foreground.color(), style = TextStyles.sm) { content() }
                 }
@@ -250,7 +258,7 @@ fun SelectItem(
     content: (@Composable () -> Unit)? = null,
 ) {
     val select = LocalSelect.current ?: error("SelectItem must be inside a Select")
-    val option = remember(select, value) { select.options[value] ?: Option(label, enabled) }
+    val option = remember(select, value) { select.options[value] ?: select.option(label, enabled) }
     option.label = label
     option.enabled = enabled
     if (LocalListing.current) {

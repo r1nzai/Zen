@@ -383,6 +383,7 @@ fun ColorPicker(
             Box(Modifier.size(20.dp).box(Zen.radii.md, fill = checkered(hexColor(given)!!), shadows = listOf(insetRing(t.tint.color(0.15f), 1f))))
         },
         textStyle = TextStyles.sm.merge(TextStyles.mono).merge(TextStyles.tabular),
+        combobox = false,
     ) {
         ColorPanel(given, onValueChange, onValueCommit = onValueCommit, alpha = alpha, swatches = swatches)
     }
