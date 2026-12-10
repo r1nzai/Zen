@@ -122,6 +122,30 @@ describe('ColorPicker', () => {
         expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('colour')).toBe('#ff0000');
     });
 
+    it('is empty until a colour is picked: a placeholder, nothing submitted, an empty hex', () => {
+        const onChange = vi.fn();
+        render(
+            <form data-testid="form">
+                <ColorPicker aria-label="Colour" name="colour" onValueChange={onChange} />
+            </form>,
+        );
+        const trigger = screen.getByRole('button', { name: 'Colour' });
+        expect(trigger).toHaveTextContent('Pick a colour');
+        expect(trigger).not.toHaveTextContent('#');
+        expect(new FormData(screen.getByTestId('form') as HTMLFormElement).get('colour')).toBe('');
+        const hex = screen.getByRole('textbox', { name: 'Hex', hidden: true });
+        expect(hex).toHaveValue('');
+        fireEvent.change(hex, { target: { value: '#7c5cff' } });
+        fireEvent.keyDown(hex, { key: 'Enter' });
+        expect(onChange).toHaveBeenLastCalledWith('#7c5cff');
+        expect(trigger).toHaveTextContent('#7c5cff');
+    });
+
+    it('shows a value that is not a colour as empty, not as black', () => {
+        render(<ColorPicker aria-label="Colour" value="teal" placeholder="No colour" onValueChange={() => {}} />);
+        expect(screen.getByRole('button', { name: 'Colour' })).toHaveTextContent('No colour');
+    });
+
     it('changes the value from its panel', () => {
         const onChange = vi.fn();
         render(<ColorPicker aria-label="Colour" value="#ff0000" onValueChange={onChange} />);
