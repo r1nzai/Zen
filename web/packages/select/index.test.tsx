@@ -34,7 +34,7 @@ function Controlled({ onValue }: { onValue?: (v: string) => void }) {
     );
 }
 
-const trigger = () => screen.getByRole('button', { name: 'Currency' });
+const trigger = () => screen.getByRole('combobox', { name: 'Currency' });
 const listbox = () => screen.getByRole('listbox', { hidden: true });
 const option = (name: string) => screen.getByRole('option', { name, hidden: true });
 
@@ -48,34 +48,102 @@ describe('Select', () => {
         expect(option('US dollar')).toHaveAttribute('aria-selected', 'true');
     });
 
-    it('opens from the keyboard on the chosen option, and arrows skip disabled ones', () => {
+    it('is a select-only combobox for its listbox, named by its label', () => {
         render(<Controlled />);
+        expect(trigger()).toHaveAttribute('aria-controls', listbox().parentElement!.id);
+        expect(listbox()).toHaveAccessibleName('Currency');
+        expect(trigger()).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('opens from the keyboard on the chosen option, keeping focus, and arrows skip disabled ones', () => {
+        render(<Controlled />);
+        trigger().focus();
         fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
         expect(trigger()).toHaveAttribute('aria-expanded', 'true');
-        expect(listbox()).toHaveFocus();
-        expect(listbox()).toHaveAttribute('aria-activedescendant', option('US dollar').id);
-        fireEvent.keyDown(listbox(), { key: 'ArrowDown' });
-        expect(listbox()).toHaveAttribute('aria-activedescendant', option('British pound').id); // Euro is disabled
-        fireEvent.keyDown(listbox(), { key: 'Home' });
-        expect(listbox()).toHaveAttribute('aria-activedescendant', option('Indian rupee').id);
+        expect(trigger()).toHaveFocus();
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('US dollar').id);
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('British pound').id); // Euro is disabled
+        fireEvent.keyDown(trigger(), { key: 'Home' });
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('Indian rupee').id);
     });
 
     it('chooses with Enter and closes', () => {
         const onValue = vi.fn();
         render(<Controlled onValue={onValue} />);
         fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
-        fireEvent.keyDown(listbox(), { key: 'End' });
-        fireEvent.keyDown(listbox(), { key: 'Enter' });
+        fireEvent.keyDown(trigger(), { key: 'End' });
+        fireEvent.keyDown(trigger(), { key: 'Enter' });
         expect(onValue).toHaveBeenCalledWith('gbp');
         expect(trigger()).toHaveTextContent('British pound');
         expect(trigger()).toHaveAttribute('aria-expanded', 'false');
     });
 
+    it('Alt+ArrowDown opens without moving; Alt+ArrowUp chooses and closes', () => {
+        const onValue = vi.fn();
+        render(<Controlled onValue={onValue} />);
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown', altKey: true });
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('US dollar').id);
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        fireEvent.keyDown(trigger(), { key: 'ArrowUp', altKey: true });
+        expect(onValue).toHaveBeenCalledWith('gbp');
+        expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+        expect(trigger()).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('Home and End open it on the first or last option', () => {
+        render(<Controlled />);
+        fireEvent.keyDown(trigger(), { key: 'End' });
+        expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('British pound').id);
+        fireEvent.keyDown(trigger(), { key: 'Escape' });
+        fireEvent.keyDown(trigger(), { key: 'Home' });
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('Indian rupee').id);
+    });
+
+    it('Tab chooses the active option, closes, and lets focus move on', () => {
+        const onValue = vi.fn();
+        render(<Controlled onValue={onValue} />);
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        const moved = fireEvent.keyDown(trigger(), { key: 'Tab' });
+        expect(moved).toBe(true);
+        expect(onValue).toHaveBeenCalledWith('gbp');
+        expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('Escape closes without choosing', () => {
+        const onValue = vi.fn();
+        render(<Controlled onValue={onValue} />);
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        fireEvent.keyDown(trigger(), { key: 'Escape' });
+        expect(onValue).not.toHaveBeenCalled();
+        expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('says when it is required and when its field has an error; disabled, it is out of the tab order', () => {
+        render(
+            <>
+                <Select aria-label="Kind" required aria-invalid>
+                    <SelectItem value="in">In</SelectItem>
+                </Select>
+                <Select aria-label="Off" disabled>
+                    <SelectItem value="in">In</SelectItem>
+                </Select>
+            </>,
+        );
+        const kind = screen.getByRole('combobox', { name: 'Kind' });
+        expect(kind).toHaveAttribute('aria-required', 'true');
+        expect(kind).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByRole('combobox', { name: 'Off' })).toBeDisabled();
+    });
+
     it('jumps to an option by typing its start', () => {
         render(<Controlled />);
         fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
-        fireEvent.keyDown(listbox(), { key: 'b' });
-        expect(listbox()).toHaveAttribute('aria-activedescendant', option('British pound').id);
+        fireEvent.keyDown(trigger(), { key: 'b' });
+        expect(trigger()).toHaveAttribute('aria-activedescendant', option('British pound').id);
     });
 
     describe('typing to jump, as a native select does', () => {
@@ -87,8 +155,8 @@ describe('Select', () => {
             vi.restoreAllMocks();
         });
         const active = () =>
-            document.getElementById(listbox().getAttribute('aria-activedescendant') ?? '')?.textContent;
-        const type = (text: string) => text.split('').forEach((key) => fireEvent.keyDown(listbox(), { key }));
+            document.getElementById(trigger().getAttribute('aria-activedescendant') ?? '')?.textContent;
+        const type = (text: string) => text.split('').forEach((key) => fireEvent.keyDown(trigger(), { key }));
 
         it('the same letter again moves on to the next option starting with it, round to the first', () => {
             render(
@@ -201,7 +269,7 @@ describe('Select', () => {
         it('shows the chosen item in the field, also in server HTML', () => {
             expect(renderToString(<Currencies value="eur" />)).toContain('Euro');
             render(<Currencies value="inr" />);
-            expect(screen.getByRole('button', { name: 'Currency' })).toHaveTextContent('Indian rupee');
+            expect(trigger()).toHaveTextContent('Indian rupee');
         });
 
         it('groups are labelled, separators are not options', () => {
@@ -217,19 +285,18 @@ describe('Select', () => {
         it('arrow keys cross groups and skip disabled items; Enter chooses', () => {
             const onChange = vi.fn();
             render(<Currencies value="eur" onChange={onChange} />);
-            const list = screen.getByRole('listbox', { hidden: true });
-            fireEvent.keyDown(screen.getByRole('button', { name: 'Currency' }), { key: 'ArrowDown' });
-            fireEvent.keyDown(list, { key: 'ArrowDown' }); // from Euro: yen is disabled, so Indian rupee
-            expect(list).toHaveAttribute('aria-activedescendant', expect.stringMatching(/inr$/));
-            fireEvent.keyDown(list, { key: 'Enter' });
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown' }); // from Euro: yen is disabled, so Indian rupee
+            expect(trigger()).toHaveAttribute('aria-activedescendant', expect.stringMatching(/inr$/));
+            fireEvent.keyDown(trigger(), { key: 'Enter' });
             expect(onChange).toHaveBeenCalledWith('inr');
         });
 
-        it('typing jumps to a matching item', () => {
+        it('typing on the closed field opens it on a matching item', () => {
             render(<Currencies />);
-            const list = screen.getByRole('listbox', { hidden: true });
-            fireEvent.keyDown(list, { key: 'i' });
-            expect(list).toHaveAttribute('aria-activedescendant', expect.stringMatching(/inr$/));
+            fireEvent.keyDown(trigger(), { key: 'i' });
+            expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+            expect(trigger()).toHaveAttribute('aria-activedescendant', expect.stringMatching(/inr$/));
         });
 
         it('items inside your own components report their text once mounted', () => {
@@ -242,7 +309,7 @@ describe('Select', () => {
                     <Wrapped value="m">Medium</Wrapped>
                 </Select>,
             );
-            expect(screen.getByRole('button', { name: 'Size' })).toHaveTextContent('Medium');
+            expect(screen.getByRole('combobox', { name: 'Size' })).toHaveTextContent('Medium');
         });
     });
 });

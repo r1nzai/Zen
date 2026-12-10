@@ -53,7 +53,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
 
 /* Popups, open: their contents aren't in the page until then. */
 const POPUPS: [string, Parameters<Page['getByRole']>[0], (page: Page) => Promise<unknown>][] = [
-    ['select', 'listbox', (p) => p.getByRole('button', { name: 'Category' }).first().click()],
+    ['select', 'listbox', (p) => p.getByRole('combobox', { name: 'Category' }).first().click()],
     ['combobox', 'listbox', (p) => p.getByRole('combobox', { name: 'Account' }).first().click()],
     ['menu', 'menu', (p) => p.getByRole('button', { name: 'Account menu' }).click()],
     ['popover', 'dialog', (p) => p.getByRole('button', { name: 'Preferences' }).click()],

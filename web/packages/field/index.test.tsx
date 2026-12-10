@@ -54,9 +54,10 @@ describe('Field with Zen controls', () => {
                 </Select>
             </Field>,
         );
-        const field = screen.getByRole('button', { name: 'Currency' });
+        const field = screen.getByRole('combobox', { name: 'Currency' });
         expect(field).toHaveAccessibleDescription('Pick one.');
         expect(field).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByRole('listbox', { hidden: true })).toHaveAccessibleName('Currency');
     });
 
     it('wires a MonthPicker', () => {
@@ -189,7 +190,7 @@ describe('Field hint and error', () => {
         expect(tenure).toHaveAttribute('id', 'tenure');
         expect(tenure).toHaveAccessibleDescription('Too long.');
         expect(tenure).toHaveAttribute('aria-invalid', 'true');
-        const unit = screen.getByRole('button', { name: 'Unit' });
+        const unit = screen.getByRole('combobox', { name: 'Unit' });
         expect(unit).not.toHaveAttribute('aria-describedby');
         expect(unit).not.toHaveAttribute('aria-invalid');
     });

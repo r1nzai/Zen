@@ -142,7 +142,7 @@ test('without CSS anchor positioning, popups are still placed at their trigger',
         return { dx: Math.round(p.x - t.x), gap: Math.round(p.y - (t.y + t.height)), width: p.width >= t.width - 1 };
     };
     // Select: under its trigger, lined up, at least as wide.
-    expect(await placement(dialog.getByRole('button', { name: 'Category' }))).toEqual({ dx: 0, gap: 4, width: true });
+    expect(await placement(dialog.getByRole('combobox', { name: 'Category' }))).toEqual({ dx: 0, gap: 4, width: true });
     // DatePicker: under its trigger, or above it if there's no room below.
     const date = await placement(dialog.getByRole('button', { name: 'Starts on' }));
     expect(date.dx).toBe(0);
@@ -206,7 +206,7 @@ test('popups blur what is behind them', async ({ page }) => {
     errors = await open(page, '/components/select/');
     // Headless Chrome draws in software, so Zen picks lite graphics (no blur): ask for full.
     await page.evaluate(() => document.documentElement.setAttribute('data-zen-graphics', 'full'));
-    const trigger = example(page, null).getByRole('button').last();
+    const trigger = example(page, null).getByRole('combobox');
     await trigger.click();
     const panel = page.locator(':popover-open').first();
     await expect(panel).toBeVisible();

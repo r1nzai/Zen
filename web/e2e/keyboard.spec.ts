@@ -55,6 +55,43 @@ test('dialog: focus moves in, Tab never reaches the page behind, Escape closes i
     await expect(button).toBeFocused();
 });
 
+test("select: focus stays on the combobox; arrows, typing, Escape and Tab as APG's select-only combobox", async ({
+    page,
+}) => {
+    await open(page, '/components/select/');
+    const select = page.getByRole('combobox', { name: 'Category' }).first();
+    await select.focus();
+    await page.keyboard.press('Enter');
+    const list = page.getByRole('listbox', { name: 'Category' });
+    await expect(list).toBeVisible();
+    await expect(select).toBeFocused();
+    await expect(select).toHaveAttribute('aria-expanded', 'true');
+    const active = () =>
+        select.evaluate((el) => document.getElementById(el.getAttribute('aria-activedescendant')!)?.textContent);
+    expect(await active()).toBe('Rent');
+    await page.keyboard.press('ArrowDown');
+    expect(await active()).toBe('Transport');
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(select).toHaveText('Rent');
+    await expect(select).toBeFocused();
+    // Space opens, Space chooses.
+    await page.keyboard.press(' ');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press(' ');
+    await expect(list).toBeHidden();
+    await expect(select).toHaveText('Groceries');
+    await expect(select).toBeFocused();
+    // Typing on the closed field opens it on the match; Tab chooses it and moves on.
+    await page.keyboard.press('h');
+    await expect(list).toBeVisible();
+    expect(await active()).toBe('Health');
+    await page.keyboard.press('Tab');
+    await expect(list).toBeHidden();
+    await expect(select).toHaveText('Health');
+    await expect(select).not.toBeFocused();
+});
+
 test('date picker: arrow keys move by day and week, Page Down by month, Enter picks', async ({ page }) => {
     await open(page, '/components/date-picker/');
     const trigger = page.getByRole('button', { name: 'Due date' });
