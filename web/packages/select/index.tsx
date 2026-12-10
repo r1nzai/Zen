@@ -1,5 +1,5 @@
 import { useLocale, useMessages } from '@zen/locale-provider';
-import { useFieldProps } from '@zen/field';
+import { useField, useFieldProps } from '@zen/field';
 import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { FieldChevron } from '@zen/utils/field-chevron';
@@ -38,9 +38,10 @@ interface SelectContextValue {
 const SelectContext = createContext<SelectContextValue | null>(null);
 
 /**
- * Pick one value from a short list: a field-styled button that opens a list
- * below it. Keyboard: arrows, Home/End, type to jump, Enter to choose, Escape
- * to close. Fill it with SelectItem, organised with SelectGroup and
+ * Pick one value from a short list: a field-styled select-only combobox that
+ * opens a list below it, as in the ARIA Authoring Practices. Focus stays on the
+ * field: arrows, Home/End and typing move through the list, Enter, Space or Tab
+ * choose, Escape closes. Fill it with SelectItem, organised with SelectGroup and
  * SelectSeparator. For long or searchable lists, use Combobox.
  */
 export default function Select<V extends string>({
@@ -67,6 +68,8 @@ export default function Select<V extends string>({
     const generatedId = useId();
     const triggerId = id ?? generatedId;
     const field = useFieldProps({ ...rest, id });
+    const fieldContext = useField();
+    const fieldLabel = fieldContext?.id === triggerId ? fieldContext.labelId : undefined;
     const [active, setActive] = useState<string | null>(null);
     const typeahead = useTypeahead(useLocale());
     // Labels of items rendered inside your own components (read once they mount).
@@ -89,10 +92,11 @@ export default function Select<V extends string>({
             setActive(list.find((o) => o.value === value)?.value ?? list.find((o) => !o.disabled)?.value ?? null);
         },
     });
-    // Take focus once open, so the keys work.
+    const optionId = (v: string) => `${popup.id}-option-${v}`;
     useEffect(() => {
-        if (popup.open) listRef.current?.focus();
-    }, [popup.open]);
+        if (popup.open && active !== null)
+            document.getElementById(`${popup.id}-option-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+    }, [popup.open, popup.id, active]);
 
     const choose = (v: string) => {
         if (items().find((o) => o.value === v)?.disabled) return;
@@ -124,33 +128,49 @@ export default function Select<V extends string>({
         return from;
     };
 
-    const onListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const openOn = (v: string | null | undefined) => {
+        popup.setOpen(true);
+        if (v) setActive(v);
+    };
+    const chooseActive = () => (active === null ? popup.setOpen(false) : choose(active));
+
+    const onTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
         const choices = items().filter((o) => !o.disabled);
         const to = typeahead(
             e,
             choices.map((o) => o.label),
-            choices.findIndex((o) => o.value === active),
+            choices.findIndex((o) => o.value === (popup.open ? active : value)),
         );
         if (to !== null) {
             e.preventDefault();
-            if (choices[to]) setActive(choices[to].value);
+            if (popup.open) setActive(choices[to]?.value ?? active);
+            else openOn(choices[to]?.value);
             return;
         }
-        const keys: Record<string, () => void> = {
-            ArrowDown: () => setActive((a) => move(a, 1)),
-            ArrowUp: () => setActive((a) => move(a, -1)),
-            Home: () => setActive(move(null, 1)),
-            End: () => setActive(move(null, -1)),
-            Enter: () => active !== null && choose(active),
-            ' ': () => active !== null && choose(active),
-            Tab: () => popup.setOpen(false),
-        };
+        const keys: Record<string, () => void> = popup.open
+            ? {
+                  ArrowDown: () => !e.altKey && setActive((a) => move(a, 1)),
+                  ArrowUp: () => (e.altKey ? chooseActive() : setActive((a) => move(a, -1))),
+                  Home: () => setActive(move(null, 1)),
+                  End: () => setActive(move(null, -1)),
+                  Enter: chooseActive,
+                  ' ': chooseActive,
+                  Escape: () => popup.setOpen(false),
+              }
+            : {
+                  ArrowDown: () => openOn(null),
+                  ArrowUp: () => openOn(null),
+                  Home: () => openOn(move(null, 1)),
+                  End: () => openOn(move(null, -1)),
+                  Enter: () => openOn(null),
+                  ' ': () => openOn(null),
+              };
+        // Tab chooses and closes, and focus moves on.
+        if (e.key === 'Tab' && popup.open) return chooseActive();
         if (!keys[e.key]) return;
-        if (e.key !== 'Tab') e.preventDefault();
+        e.preventDefault();
         keys[e.key]();
     };
-
-    const optionId = (v: string) => `${popup.id}-option-${v}`;
 
     return (
         <>
@@ -160,22 +180,23 @@ export default function Select<V extends string>({
                 {...field}
                 id={triggerId}
                 disabled={disabled}
+                role="combobox"
                 aria-haspopup="listbox"
+                aria-required={required || undefined}
+                aria-activedescendant={popup.open && active !== null ? optionId(active) : undefined}
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
                 onKeyDown={(e) => {
                     onKeyDown?.(e);
-                    if (['ArrowDown', 'ArrowUp'].includes(e.key) && !popup.open) {
-                        e.preventDefault();
-                        popup.setOpen(true);
-                    }
+                    onTriggerKeyDown(e);
                 }}
                 className={cx(
                     'zen__select group',
                     TRIGGER,
                     FIELD_SIZE[size],
                     'w-full',
-                    popup.open && TRIGGER_OPEN,
+                    // Open, it looks as it did when the list held focus: no focus fill.
+                    popup.open && [TRIGGER_OPEN, 'focus-visible:bg-tint/[0.035]'],
                     className,
                 )}
             >
@@ -191,16 +212,19 @@ export default function Select<V extends string>({
                 required={required && !disabled}
                 anchor={popup.id}
             />
-            <div {...popup.popupProps} className={cx('zen__popover', POPUP, 'overflow-visible py-1', listClassName)}>
+            <div
+                {...popup.popupProps}
+                // Focus stays on the field while the pointer picks.
+                onMouseDown={(e) => e.preventDefault()}
+                className={cx('zen__popover', POPUP, 'overflow-visible py-1', listClassName)}
+            >
                 <div
                     ref={listRef}
                     role="listbox"
-                    tabIndex={-1}
-                    // Named like its field: its aria-label, or else the field (and so the field's <label>).
                     aria-label={rest['aria-label']}
-                    aria-labelledby={rest['aria-label'] ? undefined : triggerId}
-                    aria-activedescendant={active !== null ? optionId(active) : undefined}
-                    onKeyDown={onListKeyDown}
+                    aria-labelledby={
+                        rest['aria-label'] ? undefined : (rest['aria-labelledby'] ?? fieldLabel ?? triggerId)
+                    }
                     className="max-h-72 overflow-y-auto outline-hidden"
                 >
                     <SelectContext.Provider value={{ value, active, setActive, choose, optionId, register }}>
