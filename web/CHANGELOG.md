@@ -16,6 +16,8 @@
 - **ConfirmDialog**'s `onConfirm` may return a promise, and is typed `() => void | Promise<unknown>`: the confirm button spins and the dialog stays until it settles, closing when it fulfils and staying open for another try when it rejects. A function that returned something else (`() => deleting && remove(deleting)`) needs braces.
 - **`useMediaPlayer`**'s `play()` no longer rejects. A play the browser won't start without a tap first (the autoplay rule) sets the new **`blocked`** until it plays; show a play button for it.
 - **Combobox** needs `itemKey` and `itemText` for items other than strings, numbers and `{ key, text }`: without them, `[{ id, name }]` showed blank options and threw on typing. Strings and numbers read as themselves, as in Kotlin.
+- **Select** is a select-only combobox, as in the ARIA Authoring Practices: its trigger is `role="combobox"` and keeps focus while the list is open, pointing at the active option with `aria-activedescendant` (the listbox no longer takes focus). Closed, ArrowDown, ArrowUp, Alt+ArrowDown, Enter and Space open it, Home and End open it on the first or last option, and typing opens it on the match; open, Enter, Space, Tab and Alt+ArrowUp choose and Escape closes. Tests that found its trigger as a `button` find a `combobox`.
+- **DatePicker**, **DateRangePicker** and **MonthPicker**'s triggers are comboboxes with a dialog popup (`aria-haspopup="dialog"`), as APG's date picker, and ArrowDown opens them. They're still `<button>`s, so focus, `disabled` and keys are a button's.
 - **FilterChip**'s × is named after the chip, "Remove Amount: $50–$500", when its content is plain text; content that isn't text needs `removeLabel`. `FilterChipProps` is a type, not an interface.
 
 - **One rule for the week's first day.** Components (Calendar, DatePicker, CalendarHeatmap, RepeatPicker) start weeks on the locale's first day unless given `weekStartsOn`. Data that has no locale names its own: a **`Repeat`** counts its weeks from its `weekStartsOn`, Sunday when it names none, and **`describeRepeat`** now lists its days in that same week's order (before, in the locale's). **`commonRanges(today, weekStartsOn)`** requires the week start, which had defaulted to Monday: pass `weekStart(locale)`. New: **`weekdayPlace(day, first)`** and **`weekdayOrder(first)`**.
@@ -28,7 +30,7 @@
 
 ### Added to existing components
 
-- **`required`** on **Select**, **Combobox**, **DatePicker**, **DateRangePicker**, **MonthPicker**, **TimeField** and **TagInput**: the form won't submit while it has no value, and the browser points at the control, as for a native required field. Combobox and TagInput also say they're required (`aria-required`); ARIA doesn't allow that on the other pickers' buttons.
+- **`required`** on **Select**, **Combobox**, **DatePicker**, **DateRangePicker**, **MonthPicker**, **TimeField** and **TagInput**: the form won't submit while it has no value, and the browser points at the control, as for a native required field. All but TimeField also say they're required (`aria-required`).
 - **Menu** takes `open` and `defaultOpen`, as Popover does.
 - **Segmented** and **RadioCards** take `disabled`, and a `value` of null for none chosen yet, as RadioGroup does; RadioCards' `label` takes any content.
 - **Badge** has `tone="positive"`, in the accent, as StatusPill and Card have.
@@ -92,6 +94,7 @@
 - The week-start rule, `commonRanges(today, weekStartsOn)`, `weekdayPlace` and `weekdayOrder`, as on the web.
 - **Accordion** and **ToggleGroup** take `value` and `onValueChange`, as Tabs does, besides a state. **Segmented** and **RadioCards** take `enabled`. **BadgeTone.Positive**. **SliderSize.Md** is **SliderSize.Default**. A disabled InputGroup or TimeField fades as every field does. The label parameters dropped on the web are dropped here too.
 - **Field** names a RadioGroup, RadioCards, Segmented or ToggleGroup in it, and gives it its error, as on the web.
+- **DatePicker**, **DateRangePicker** and **MonthPicker** are dropdown lists (`Role.DropdownList`, as Select is) that ArrowDown opens, and they, Select and ColorPicker say whether they're open (the expand and collapse actions). **Select** keeps focus on the field while open and takes its keys there, as on the web. Compose has no required state: `required` stays a web prop.
 - **`flattenTree(items, key, children, isExpanded)`** gives Tree's `TreeRowData` rows for any tree, and a SortableTree's `flattenTree(nodes)` gives the same rows, as on the web: `row.id` is `row.key`, `row.parentId` is `row.parentKey`. `SortableRow` is gone.
 - **Input** takes `readOnly` and `invalid`, as on the web.
 - **`rememberTableSort`** sorts by the comparators it was last given, not those of its first composition.
