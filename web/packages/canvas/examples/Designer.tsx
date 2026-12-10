@@ -263,7 +263,7 @@ export default function Designer() {
                     </div>
                     <ColorPicker
                         aria-label="Colour"
-                        value={one?.color ?? '#000000'}
+                        value={one?.color ?? null}
                         disabled={!one}
                         onValueChange={(color) =>
                             one && live(items.map((i) => (i.id === one.id ? { ...i, color } : i)))

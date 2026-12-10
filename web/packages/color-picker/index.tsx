@@ -7,7 +7,7 @@ import { cx } from '@zen/utils/cx';
 import { FormValue } from '@zen/utils/form-value';
 import { useControllable } from '@zen/utils/useControllable';
 import { FieldChevron } from '@zen/utils/field-chevron';
-import { FIELD_SIZE, type FieldSize, POPUP, TRIGGER, TRIGGER_OPEN } from '@zen/utils/styles';
+import { FIELD_SIZE, type FieldSize, PLACEHOLDER, POPUP, TRIGGER, TRIGGER_OPEN } from '@zen/utils/styles';
 import { useAnchoredPopup } from '@zen/utils/useAnchoredPopup';
 import { ComponentProps, KeyboardEvent, PointerEvent, useId, useState } from 'react';
 
@@ -22,14 +22,11 @@ const ARROWS: Record<string, [number, number]> = {
     ArrowUp: [0, 1],
 };
 
-/** The value as this picker keeps it: lower-case, and opaque without `alpha`. */
-function normalize(value: string, alpha: boolean) {
-    const hsv = hexToHsv(value);
+/** The value as this picker keeps it: lower-case, and opaque without `alpha`; null when it isn't a colour. */
+function normalize(value: string | null, alpha: boolean) {
+    const hsv = value === null ? null : hexToHsv(value);
     return hsv ? hsvToHex(alpha ? hsv : { ...hsv, a: 1 }) : null;
 }
-
-/** The colour a value is, as the picker keeps it; black when it isn't one. */
-const colour = (value: string, alpha: boolean) => normalize(value, alpha) ?? hsvToHex(BLACK);
 
 /**
  * Everything ColorPicker opens: a saturation and brightness area, hue and
@@ -38,7 +35,7 @@ const colour = (value: string, alpha: boolean) => normalize(value, alpha) ?? hsv
  */
 export function ColorPanel({
     value: valueProp,
-    defaultValue = '#000000',
+    defaultValue = null,
     onValueChange,
     onValueCommit,
     alpha = false,
@@ -47,17 +44,17 @@ export function ColorPanel({
     ...rest
 }: ColorPanelProps) {
     const m = useMessages();
-    const [given, onChange] = useControllable(valueProp, defaultValue, onValueChange);
-    const value = colour(given, alpha);
+    const [given, onChange] = useControllable<string | null, string>(valueProp, defaultValue, onValueChange);
+    const value = normalize(given, alpha);
     const name = useId();
-    // Kept as HSV, so the hue survives greys and black, where hex has none.
-    const [hsv, setHsv] = useState(() => hexToHsv(value)!);
+    // Kept as HSV, so the hue survives greys and black, where hex has none. With no value it starts at black.
+    const [hsv, setHsv] = useState(() => (value && hexToHsv(value)) || BLACK);
     const [seen, setSeen] = useState(value);
     if (value !== seen) {
         setSeen(value);
-        if (value !== hsvToHex(hsv)) setHsv(hexToHsv(value)!);
+        if (value && value !== hsvToHex(hsv)) setHsv(hexToHsv(value)!);
     }
-    const hex = hsvToHex(hsv);
+    const hex = value === null ? null : hsvToHex(hsv);
     const opaque = hsvToHex({ ...hsv, a: 1 });
     const [draft, setDraft] = useState<string | null>(null);
 
@@ -68,7 +65,7 @@ export function ColorPanel({
         onChange(hsvToHex(next));
         return hsvToHex(next);
     };
-    const commit = (to = hex) => onValueCommit?.(to);
+    const commit = (to = hsvToHex(hsv)) => onValueCommit?.(to);
 
     const pointAt = (e: PointerEvent<HTMLDivElement>) => {
         const box = e.currentTarget.getBoundingClientRect();
@@ -153,7 +150,7 @@ export function ColorPanel({
                 aria-label={m.hex}
                 spellCheck={false}
                 autoComplete="off"
-                value={draft ?? hex}
+                value={draft ?? hex ?? ''}
                 onChange={(e) => setDraft(e.target.value)}
                 onBlur={applyDraft}
                 onKeyDown={(e) => e.key === 'Enter' && applyDraft()}
@@ -200,11 +197,12 @@ export function ColorPanel({
  */
 export default function ColorPicker({
     value: valueProp,
-    defaultValue = '#000000',
+    defaultValue = null,
     onValueChange,
     onValueCommit,
     alpha = false,
     swatches,
+    placeholder,
     name,
     size = 'default',
     id,
@@ -214,8 +212,8 @@ export default function ColorPicker({
     ...rest
 }: ColorPickerProps) {
     const m = useMessages();
-    const [given, setValue, reset] = useControllable(valueProp, defaultValue, onValueChange);
-    const value = colour(given, alpha);
+    const [given, setValue, reset] = useControllable<string | null, string>(valueProp, defaultValue, onValueChange);
+    const value = normalize(given, alpha);
     const popup = useAnchoredPopup<HTMLDivElement>();
     const field = useFieldProps({ ...rest, id });
     return (
@@ -240,14 +238,16 @@ export default function ColorPicker({
                 <span className="flex min-w-0 items-center gap-2.5">
                     <span
                         aria-hidden
-                        style={{ background: `linear-gradient(${value}, ${value}), ${CHECKER}` }}
+                        style={value ? { background: `linear-gradient(${value}, ${value}), ${CHECKER}` } : undefined}
                         className="size-5 shrink-0 rounded-md shadow-[inset_0_0_0_1px_oklch(var(--tint)/0.15)]"
                     />
-                    <span className="truncate font-mono tabular-nums">{value}</span>
+                    <span className={cx('truncate', value ? 'font-mono tabular-nums' : PLACEHOLDER)}>
+                        {value ?? placeholder ?? m.pickColour}
+                    </span>
                 </span>
                 <FieldChevron open={popup.open} />
             </button>
-            <FormValue name={name} value={value} onReset={reset} />
+            <FormValue name={name} value={value ?? ''} onReset={reset} />
             <div
                 {...popup.popupProps}
                 role="dialog"
@@ -274,10 +274,10 @@ export interface ColorSwatch {
 }
 
 interface ColorValueProps {
-    /** "#rrggbb", or "#rrggbbaa" with `alpha`, when you keep it. */
-    value?: string;
-    /** The first colour, when the picker keeps its own. Black by default. */
-    defaultValue?: string;
+    /** "#rrggbb", or "#rrggbbaa" with `alpha`, when you keep it; null for no colour yet. */
+    value?: string | null;
+    /** The first colour, when the picker keeps its own. None by default. */
+    defaultValue?: string | null;
     /** Every change, while dragging too. */
     onValueChange?: (value: string) => void;
     /** Once a change is made: let go of the area or a slider, a key, a hex entered, a swatch picked. */
@@ -291,7 +291,9 @@ interface ColorValueProps {
 export interface ColorPanelProps extends ColorValueProps, Omit<ComponentProps<'div'>, 'defaultValue'> {}
 
 export interface ColorPickerProps extends ColorValueProps, Omit<ComponentProps<'button'>, 'value' | 'defaultValue'> {
-    /** Form field name: the hex is submitted with the form. */
+    /** Shown while there's no colour. "Pick a colour" by default. */
+    placeholder?: string;
+    /** Form field name: the hex is submitted with the form, or "" with no colour. */
     name?: string;
     /** Height, matching Button's: sm (32px), default (40px) or lg (44px). */
     size?: FieldSize;

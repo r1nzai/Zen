@@ -46,6 +46,7 @@ export const ENGLISH = {
     backToDays: (year: number) => `${year}, back to days`,
 
     // ColorPicker
+    pickColour: 'Pick a colour',
     chooseColour: 'Choose colour',
     saturationBrightness: 'Saturation and brightness',
     saturationBrightnessValue: (saturation: number, brightness: number) =>
