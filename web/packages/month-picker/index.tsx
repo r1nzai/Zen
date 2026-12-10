@@ -78,8 +78,18 @@ export default function MonthPicker({
                 {...field}
                 id={id}
                 disabled={disabled}
+                role="combobox"
+                aria-haspopup="dialog"
+                aria-required={required || undefined}
                 {...popup.triggerProps}
                 style={{ ...popup.triggerProps.style, ...style }}
+                onKeyDown={(e) => {
+                    rest.onKeyDown?.(e);
+                    if (e.key === 'ArrowDown' && !popup.open) {
+                        e.preventDefault();
+                        popup.setOpen(true);
+                    }
+                }}
                 className={cx(
                     'zen__month-picker group',
                     TRIGGER,
