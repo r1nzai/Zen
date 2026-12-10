@@ -27,4 +27,29 @@ class ColorPickerTest {
         mainClock.advanceTimeBy(100)
         onNode(hasSetTextAction()).assertTextEquals("#ff0000")
     }
+
+    @Test
+    fun pickerIsEmptyUntilAColourIsPicked() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { ZenTheme { ColorPicker(null, {}, label = "Colour") } }
+        mainClock.advanceTimeBy(100)
+        onNodeWithText("Pick a colour").assertExists()
+        onNodeWithText("#000000").assertDoesNotExist()
+    }
+
+    @Test
+    fun aValueThatIsNotAColourShowsEmpty() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { ZenTheme { ColorPicker("teal", {}, label = "Colour", placeholder = "No colour") } }
+        mainClock.advanceTimeBy(100)
+        onNodeWithText("No colour").assertExists()
+    }
+
+    @Test
+    fun panelWithNoValueHasAnEmptyHex() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { ZenTheme { ColorPanel(null, {}) } }
+        mainClock.advanceTimeBy(100)
+        onNode(hasSetTextAction()).assertTextEquals("")
+    }
 }
