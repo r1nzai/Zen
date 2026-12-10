@@ -167,7 +167,7 @@ export function ColorPanel({
                                     type="radio"
                                     name={name}
                                     aria-label={sw.label}
-                                    checked={swHex === hex}
+                                    checked={!!swHex && swHex === hex}
                                     onChange={() => {
                                         if (!swHex) return;
                                         setHsv(hexToHsv(swHex)!);
