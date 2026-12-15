@@ -3,7 +3,11 @@
 ## 0.20.1
 
 ### Fixes
-- **SeekBar**'s focus ring reads its own named group (`group/seek`). Its bare `group-has-[input:focus-visible]` became `.group:has(input:focus-visible) *` in every app whose Tailwind scans Zen, so Chrome re-checked every `.group` on each DOM change, used or not: a Tree's or SortableTree's rows made scrolling a virtual list about 2.5× slower. A test keeps any component from shipping a bare `group-has-*` or `peer-has-*` again.
+
+- **SeekBar**'s focus ring reads its own named group (`group/seek`). Its bare `group-has-[input:focus-visible]` became `.group:has(input:focus-visible) *` in every app whose Tailwind scans Zen, so Chrome re-checked every `.group` on each DOM change, used or not: a Tree's or SortableTree's rows made scrolling a virtual list about 2.5× slower.
+- **Table**, **CodeBlock**, **Carousel**, **Combobox**, **DatePicker** and **Toast** read named groups too. A bare `group-hover:` or `group-data-*:` answered to any `.group` above it, the app's as well: a Table inside an app's hovered `group` card lit every row. TableRow keeps its plain `group` class for your own cells' `group-hover:`.
+- **Pills** and underline **Tabs**: the look the active item wears before the indicator is measured is tied to the track (`.zen__pills`, `.zen__underline-tabs`), not checked against every element's parent. It halves style work in a long list with selected rows.
+- Tests keep bare group variants and subject-less `:has()` out of Zen.
 
 ## 0.20.0
 
