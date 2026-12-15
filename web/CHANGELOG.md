@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.1
+
+### Fixes
+- **SeekBar**'s focus ring reads its own named group (`group/seek`). Its bare `group-has-[input:focus-visible]` became `.group:has(input:focus-visible) *` in every app whose Tailwind scans Zen, so Chrome re-checked every `.group` on each DOM change, used or not: a Tree's or SortableTree's rows made scrolling a virtual list about 2.5× slower. A test keeps any component from shipping a bare `group-has-*` or `peer-has-*` again.
+
 ## 0.20.0
 
 ### Breaking changes

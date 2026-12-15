@@ -101,7 +101,7 @@ export default function SeekBar({
             </span>
             <div
                 className={cx(
-                    'group relative h-5 min-w-0 flex-1',
+                    'group/seek relative h-5 min-w-0 flex-1',
                     below && 'order-first basis-full',
                     off && 'opacity-50',
                 )}
@@ -144,7 +144,7 @@ export default function SeekBar({
                 >
                     <div
                         ref={thumb}
-                        className="bg-primary group-has-[input:focus-visible]:ring-ring/40 absolute start-0 top-1/2 -ms-2.5 -mt-2.5 size-5 rounded-full border-2 border-white shadow-[0_0_0_1px_oklch(0_0_0/0.3),0_0_16px_oklch(var(--glow)/calc(0.8*var(--glow-k)))] group-has-[input:focus-visible]:ring-4"
+                        className="bg-primary group-has-[input:focus-visible]/seek:ring-ring/40 absolute start-0 top-1/2 -ms-2.5 -mt-2.5 size-5 rounded-full border-2 border-white shadow-[0_0_0_1px_oklch(0_0_0/0.3),0_0_16px_oklch(var(--glow)/calc(0.8*var(--glow-k)))] group-has-[input:focus-visible]/seek:ring-4"
                     />
                 </div>
             </div>

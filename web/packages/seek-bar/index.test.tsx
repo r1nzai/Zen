@@ -14,7 +14,7 @@ describe('SeekBar', () => {
     it('can put the times under the bar, after it in the layout', () => {
         const { container } = render(<SeekBar currentTime={42} duration={187} onSeek={() => {}} times="below" />);
         expect(container.firstChild).toHaveAttribute('data-times', 'below');
-        expect(screen.getByRole('slider').closest('.group')).toHaveClass('order-first', 'basis-full');
+        expect(screen.getByRole('slider').closest(String.raw`.group\/seek`)).toHaveClass('order-first', 'basis-full');
     });
 
     it('follows the thumb while dragging, and seeks once let go', () => {
