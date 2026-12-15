@@ -225,16 +225,16 @@ export function CarouselDots({ className, ...rest }: ComponentProps<'div'>) {
                     aria-label={m.goToSlide(i + 1)}
                     aria-current={i === index || undefined}
                     onClick={() => scrollTo(i)}
-                    className="group cursor-pointer rounded-full p-1 outline-hidden"
+                    className="group/dot cursor-pointer rounded-full p-1 outline-hidden"
                 >
                     <span
                         aria-hidden
                         className={cx(
                             'block h-1.5 rounded-full transition-[width,background-color,box-shadow] duration-300',
-                            'group-focus-visible:ring-2 group-focus-visible:ring-ring/50',
+                            'group-focus-visible/dot:ring-2 group-focus-visible/dot:ring-ring/50',
                             i === index
                                 ? 'bg-primary w-5 shadow-[0_0_10px_oklch(var(--glow)/calc(0.7*var(--glow-k)))]'
-                                : 'bg-tint/25 group-hover:bg-tint/40 w-1.5',
+                                : 'bg-tint/25 group-hover/dot:bg-tint/40 w-1.5',
                         )}
                     />
                 </button>

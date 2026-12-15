@@ -40,7 +40,7 @@ export default function CodeBlock({
     return (
         <div
             className={cx(
-                'zen__code-block group relative flex flex-col',
+                'zen__code-block group/code relative flex flex-col',
                 variant === 'glass' && 'glass glow-edge overflow-hidden rounded-xl',
                 className,
             )}
@@ -68,7 +68,7 @@ export default function CodeBlock({
                     onClick={() => copy(text)}
                     className={cx(
                         'zen__code-copy inline-flex items-center justify-center text-muted-foreground hover:bg-tint/[0.07] hover:text-foreground absolute top-2.5 end-2.5 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium outline-hidden transition-[opacity,background-color,color] focus-ring',
-                        'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 [@media(hover:none)]:bg-card/90 [@media(hover:none)]:opacity-100',
+                        'opacity-0 group-hover/code:opacity-100 focus-visible:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 [@media(hover:none)]:bg-card/90 [@media(hover:none)]:opacity-100',
                         copied && 'text-primary opacity-100',
                     )}
                 >

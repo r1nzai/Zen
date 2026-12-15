@@ -508,7 +508,7 @@ function Toast({
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
                 className={cx(
-                    'zen__toast group glass glass-blur glow-edge text-card-foreground absolute! inset-x-0 bottom-0 origin-bottom touch-pan-y overflow-hidden rounded-2xl border select-none',
+                    'zen__toast group/toast glass glass-blur glow-edge text-card-foreground absolute! inset-x-0 bottom-0 origin-bottom touch-pan-y overflow-hidden rounded-2xl border select-none',
                     'ease-out-soft transition-[transform,translate,opacity,height] duration-400 data-swiping:transition-none',
                     firstShow && 'starting:translate-y-full starting:opacity-0',
                     layout.hidden && 'opacity-0',
@@ -526,7 +526,7 @@ function Toast({
                 {/* Faded out on the cards behind, whose edges are all that show. */}
                 <div
                     ref={body}
-                    className="flex items-start gap-3 p-3.5 pe-10 transition-opacity duration-300 group-data-behind:opacity-0"
+                    className="flex items-start gap-3 p-3.5 pe-10 transition-opacity duration-300 group-data-behind/toast:opacity-0"
                 >
                     <span
                         className={cx('mt-0.5 grid size-8 shrink-0 place-items-center rounded-full', tone.badge)}
@@ -567,7 +567,7 @@ function Toast({
                         key={toast.round}
                         aria-hidden
                         className={cx(
-                            'zen__toast-timer absolute start-0 bottom-0 h-0.5 w-full origin-left opacity-60 rtl:origin-right transition-opacity group-data-behind:opacity-0',
+                            'zen__toast-timer absolute start-0 bottom-0 h-0.5 w-full origin-left opacity-60 rtl:origin-right transition-opacity group-data-behind/toast:opacity-0',
                             tone.bar,
                         )}
                         // Picks up where it was after a move between hosts.

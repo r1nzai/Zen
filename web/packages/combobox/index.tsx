@@ -295,9 +295,9 @@ function ComboboxValue({ placeholder }: { placeholder: string }) {
                         variant="ghost"
                         size="icon"
                         // Up 1px: capitals sit above their line box's centre, so this centres the × on them.
-                        className="group relative -top-px size-4 rounded-sm p-0.5"
+                        className="group/remove relative -top-px size-4 rounded-sm p-0.5"
                     >
-                        <XMark className="zen__combobox-remove-icon size-3 transition duration-300 group-hover:rotate-90" />
+                        <XMark className="zen__combobox-remove-icon size-3 transition duration-300 group-hover/remove:rotate-90" />
                     </Button>
                 </Badge>
             )}

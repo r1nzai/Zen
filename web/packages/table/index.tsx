@@ -178,7 +178,7 @@ export function TableFooter({ className, ...rest }: ComponentProps<'tfoot'>) {
 
 /** A row; its cells light up together on hover. */
 export function TableRow({ selected, className, ...rest }: ComponentProps<'tr'> & { selected?: boolean }) {
-    return <tr data-selected={selected || undefined} className={cx('group', className)} {...rest} />;
+    return <tr data-selected={selected || undefined} className={cx('group group/row', className)} {...rest} />;
 }
 
 /**
@@ -241,8 +241,8 @@ export function TableCell({ numeric, sticky, className, ...rest }: TableCellProp
                 // The row's hover tint is layered over the cell's own background, so sticky
                 // cells stay opaque (a translucent colour would show the scrolled content through them).
                 'border-tint/[0.045] border-b px-3 py-2.5 transition-colors duration-150',
-                'group-hover:[background-image:linear-gradient(oklch(var(--tint)/0.035),oklch(var(--tint)/0.035))]',
-                'group-data-selected:[background-image:linear-gradient(oklch(var(--primary)/0.09),oklch(var(--primary)/0.09))]',
+                'group-hover/row:[background-image:linear-gradient(oklch(var(--tint)/0.035),oklch(var(--tint)/0.035))]',
+                'group-data-selected/row:[background-image:linear-gradient(oklch(var(--primary)/0.09),oklch(var(--primary)/0.09))]',
                 sticky === 'start' &&
                     'zen__sticky-start sticky start-0 z-10 shadow-[inset_-1px_0_0_oklch(var(--tint)/0.06)] rtl:shadow-[inset_1px_0_0_oklch(var(--tint)/0.06)]',
                 numeric && 'text-end tabular-nums',

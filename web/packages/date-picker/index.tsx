@@ -214,7 +214,7 @@ function PickerField({
                     }
                 }}
                 className={cx(
-                    'zen__date-picker group',
+                    'zen__date-picker group/date',
                     TRIGGER,
                     FIELD_SIZE[size],
                     'w-full',
@@ -263,7 +263,7 @@ function PickerField({
 
 function CalendarIcon() {
     return (
-        <CalendarMicro className="text-muted-foreground group-data-popup-open:text-foreground size-4 shrink-0 transition-colors" />
+        <CalendarMicro className="text-muted-foreground group-data-popup-open/date:text-foreground size-4 shrink-0 transition-colors" />
     );
 }
 
