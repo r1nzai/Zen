@@ -124,7 +124,7 @@ function UnderlineTrack({ ref, className, children, ...rest }: ComponentProps<'d
                 if (typeof ref === 'function') ref(node);
                 else if (ref) ref.current = node;
             }}
-            className={cx('border-border relative flex gap-1 border-b', className)}
+            className={cx('zen__underline-tabs border-border relative flex gap-1 border-b', className)}
             {...rest}
         >
             {children}
