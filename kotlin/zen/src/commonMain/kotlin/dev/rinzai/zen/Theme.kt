@@ -179,7 +179,7 @@ class FrameState internal constructor(order: FocusEnds? = null, private val arou
     var tabBarHeight by mutableStateOf(0.dp)
         internal set
 
-    internal val fixed = Layer(order)
+    internal val fixed = Layer(order, inTree = true)
     internal val under = Layer()
     /** What's under the page in the frame (the Backdrop), on its own: what glass inside the page frosts. */
     internal val underBackdrop = BackdropSource()
@@ -209,7 +209,7 @@ fun Frame(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val around = Zen.frame
     val frame = remember { FrameState(around = around) }
     CompositionLocalProvider(LocalFrame provides frame) {
-        Box(modifier.clipToBounds().onPlaced { frame.origin = it.positionInRoot() }) {
+        Box(modifier.clipToBounds().onPlaced { frame.origin = it.positionInRoot() }.then(frame.fixed.root)) {
             Capture(frame.backdrop) {
                 Capture(frame.underBackdrop, Modifier.matchParentSize()) { frame.under.Host() }
                 Box(Modifier.matchParentSize(), content = content)
@@ -270,6 +270,7 @@ private fun ZenPage(page: Page, content: @Composable () -> Unit) {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
+                .then(page.frame.fixed.root)
                 // html's background (base.css): the whole canvas, under the scrollbar too.
                 .drawBehind { drawRect(canvas) }
                 // :focus-visible: rings for keyboard focus, not for a click.

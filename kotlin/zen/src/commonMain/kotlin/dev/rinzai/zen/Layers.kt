@@ -2,6 +2,10 @@ package dev.rinzai.zen
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
@@ -35,6 +39,11 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction
+import androidx.compose.ui.node.traverseDescendants
 
 /**
  * A layer of the page that parts are drawn in from wherever they're declared, as CSS draws a
@@ -44,9 +53,13 @@ import androidx.compose.ui.layout.positionInRoot
  * With `order` (the page's content), the keyboard reaches each part where it's declared, as a
  * fixed element is reached where it is in the DOM: tabbing to that place goes into the part, and
  * out of it carries on from there. Tabbing past either end of the page comes round to `order`.
+ *
+ * `inTree`: parts stack in the order they're declared, as fixed elements do in the DOM, not the
+ * order they came: a PlayerBar shown later stays under a Fixed declared after it. Its `root` goes
+ * on a part of the page around where they're declared and the Host.
  */
 @Stable
-internal class Layer(val order: FocusEnds? = null) {
+internal class Layer(val order: FocusEnds? = null, val inTree: Boolean = false) {
     class Entry(content: @Composable BoxScope.() -> Unit, locals: CompositionLocalContext) {
         var content by mutableStateOf(content)
         var locals by mutableStateOf(locals)
@@ -67,6 +80,41 @@ internal class Layer(val order: FocusEnds? = null) {
     }
 
     val entries = mutableStateListOf<Entry>()
+
+    private var rootNode: DelegatableNode? = null
+    val root: Modifier = if (inTree) Modifier.then(TreeRoot(this)) else Modifier
+
+    fun add(entry: Entry) {
+        entries += entry
+        val root = rootNode ?: return
+        val declared = mutableListOf<Entry>()
+        root.traverseDescendants(this) { if (it is Place.Node) declared += it.entry; TraverseDescendantsAction.ContinueTraversal }
+        // One declared outside the root (in a popup) comes after, in the order it came.
+        val sorted = entries.sortedBy { declared.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }
+        if (sorted != entries.toList()) {
+            entries.clear()
+            entries += sorted
+        }
+    }
+
+    private data class TreeRoot(val layer: Layer) : ModifierNodeElement<TreeRoot.Node>() {
+        class Node(var layer: Layer) : Modifier.Node(), TraversableNode {
+            override val traverseKey get() = layer
+            override fun onAttach() { layer.rootNode = this }
+            override fun onDetach() { if (layer.rootNode === this) layer.rootNode = null }
+        }
+        override fun create() = Node(layer)
+        override fun update(node: Node) { node.layer = layer }
+    }
+
+    /** Where `entry` is declared, for `inTree`. */
+    data class Place(val layer: Layer, val entry: Entry) : ModifierNodeElement<Place.Node>() {
+        class Node(var layer: Layer, var entry: Entry) : Modifier.Node(), TraversableNode {
+            override val traverseKey get() = layer
+        }
+        override fun create() = Node(layer, entry)
+        override fun update(node: Node) { node.layer = layer; node.entry = entry }
+    }
 
     @Composable
     fun Host(backdrop: BackdropSource? = null) {
@@ -152,6 +200,10 @@ internal class FocusEnds {
 @Composable
 fun Fixed(content: @Composable BoxScope.() -> Unit) = Portal(Zen.frame.fixed, content)
 
+/** What the fixed bars keep clear of: safeDrawing without the keyboard, which they stay under. */
+internal val WindowInsets.Companion.safeBars: WindowInsets
+    @Composable get() = systemBars.union(displayCutout)
+
 /** Draws `content` in `layer`, full-window (align it in the BoxScope), for as long as this is composed. */
 @Composable
 internal fun Portal(layer: Layer, content: @Composable BoxScope.() -> Unit) {
@@ -160,18 +212,19 @@ internal fun Portal(layer: Layer, content: @Composable BoxScope.() -> Unit) {
     entry.content = content
     entry.locals = locals
     DisposableEffect(layer, entry) {
-        layer.entries += entry
+        layer.add(entry)
         onDispose { layer.entries -= entry }
     }
-    if (layer.order != null) Mark(entry)
+    val place = if (layer.inTree) Modifier.then(Layer.Place(layer, entry)) else Modifier
+    if (layer.order != null) Mark(entry, place) else if (layer.inTree) Box(place)
 }
 
 /** Where a part drawn in an ordered layer is in the keyboard's order: tabbing here goes into it, or past it when there's nothing to focus. */
 @Composable
-private fun Mark(entry: Layer.Entry) {
+private fun Mark(entry: Layer.Entry, place: Modifier) {
     val focus = LocalFocusManager.current
     Box(
-        Modifier
+        place
             .focusProperties {
                 // Focus moved on from in here ends the search there (a redirect), where a cancel would go on looking.
                 onEnter = {
