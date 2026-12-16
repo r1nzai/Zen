@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.21.2
+
+### Fixes
+
+- **Toast**: a toast with only a title has it level with the icon, not above it with empty space under it, and the close button is level with the icon on every toast.
+
+### Kotlin
+
+- **Toast**: the timer bar is clipped to the card's rounded corners, as on the web.
+- **Tabs** given a height (fillMaxSize, weight) fill what the TabList leaves with the panel, as a `flex-1` panel does: a list can scroll inside it.
+- **TextStyles**: `xl6` to `xl9` (text-6xl to text-9xl: 60, 72, 96 and 128, each its own line height).
+
 ## 0.21.1
 
 ### Kotlin
