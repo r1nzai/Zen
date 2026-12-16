@@ -70,9 +70,15 @@ fun TabBar(
     val frame = Zen.frame
     val density = LocalDensity.current
     val shown = hideFrom == null || !page.atLeast(hideFrom)
+    // Whether this bar is the frame's: once it hides or goes, a last layout of its portal doesn't put its height back.
+    val current = remember { booleanArrayOf(false) }
     DisposableEffect(frame, shown) {
+        current[0] = shown
         if (!shown) frame.tabBarHeight = 0.dp
-        onDispose { frame.tabBarHeight = 0.dp }
+        onDispose {
+            current[0] = false
+            frame.tabBarHeight = 0.dp
+        }
     }
     if (!shown) return
     Portal(frame.fixed) {
@@ -80,7 +86,7 @@ fun TabBar(
             modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .onSizeChanged { frame.tabBarHeight = with(density) { it.height.toDp() } }
+                .onSizeChanged { if (current[0]) frame.tabBarHeight = with(density) { it.height.toDp() } }
                 .glowEdge(shape, Sides.Top)
                 .glass(shape, blur = true, sides = Sides.Top)
                 .semantics { if (label != null) contentDescription = label }

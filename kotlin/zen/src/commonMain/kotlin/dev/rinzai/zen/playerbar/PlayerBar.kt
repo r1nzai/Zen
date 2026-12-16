@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -58,7 +59,15 @@ fun PlayerBar(
     val frame = Zen.frame
     val density = LocalDensity.current
     val safeBottom = with(density) { WindowInsets.safeBars.getBottom(this).toDp() }
-    DisposableEffect(frame) { onDispose { frame.playerBarHeight = 0.dp } }
+    // Whether this bar is the frame's: once it goes, a last layout of its portal doesn't put its height back.
+    val current = remember { booleanArrayOf(false) }
+    DisposableEffect(frame) {
+        current[0] = true
+        onDispose {
+            current[0] = false
+            frame.playerBarHeight = 0.dp
+        }
+    }
     Portal(frame.fixed) {
         // Only places the bar: it draws nothing and takes no presses, so beside a narrowed bar the page shows and is reached.
         // Its height, the modifier's gap below a floating bar with it, is what the page pads its end by.
@@ -67,7 +76,7 @@ fun PlayerBar(
                 .align(Alignment.BottomStart)
                 .padding(bottom = frame.tabBarHeight)
                 .fillMaxWidth()
-                .onSizeChanged { frame.playerBarHeight = with(density) { it.height.toDp() } },
+                .onSizeChanged { if (current[0]) frame.playerBarHeight = with(density) { it.height.toDp() } },
         ) {
             // `modifier` sizes and places the glass itself, as className does the web's bar.
             Box(
