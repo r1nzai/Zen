@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.4
+
+### Kotlin
+
+- **Idle CPU**: a page with a Backdrop or a Table no longer redraws itself every frame. The glass's backdrop capture and a Table's sticky cells invalidated their own drawing, so a still window drew as fast as it could: 1,300 to 2,400 frames a second on Windows (over a full CPU core), and every frame on Android. Idle now, only the aurora's drift draws, about 18 frames a second at under 5% of a core.
+- **Backdrop**'s pointer light and a playing **SeekBar** ask for frames only while they move: the light until it reaches the pointer, the thumb once it has moved a quarter of a pixel.
+
 ## 0.21.3
 
 ### Kotlin
