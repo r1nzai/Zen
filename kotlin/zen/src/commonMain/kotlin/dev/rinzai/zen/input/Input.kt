@@ -56,6 +56,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.FieldSize
 import dev.rinzai.zen.Icon
@@ -78,7 +82,6 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** What an input is for, where it changes how it behaves: a search field clears with Escape or its ✕. */
 /** What a field takes: text, a search (cleared with Escape or its button), or an amount (a decimal keypad on a phone, as inputMode="decimal"). */
 enum class InputType {
     Text, Search, Decimal,
@@ -97,7 +100,12 @@ enum class InputType {
      * by 1 within the field's `min` and `max`.
      */
     Number,
+
+    /** A password (type=password): shown as dots, with a password keyboard, and it can't be copied. */
+    Password,
 }
+
+private val Masked = PasswordVisualTransformation()
 
 private val NumberChars = Regex("[0-9eE+\\-.]*")
 
@@ -136,6 +144,7 @@ private fun RowScope.FieldText(
     max: Double? = null,
     onSubmit: (() -> Unit)? = null,
     readOnly: Boolean = false,
+    autoComplete: ContentType? = null,
 ) {
     val t = Zen.tokens
     val style = LocalTextStyle.current.merge(TextStyles.sm).merge(own).copy(color = if (enabled) t.foreground.color() else LocalContentColor.current)
@@ -171,7 +180,8 @@ private fun RowScope.FieldText(
                         true
                     } else false
                 }
-                .fieldControl(label),
+                .fieldControl(label)
+                .then(if (autoComplete != null) Modifier.semantics { contentType = autoComplete } else Modifier),
             enabled = enabled,
             readOnly = readOnly,
             singleLine = true,
@@ -185,12 +195,14 @@ private fun RowScope.FieldText(
                     InputType.Number -> KeyboardType.Decimal
                     InputType.Url -> KeyboardType.Uri
                     InputType.Email -> KeyboardType.Email
+                    InputType.Password -> KeyboardType.Password
                     else -> KeyboardType.Unspecified
                 },
                 // As Chrome's keyboard has Go for a field in a form, which Enter submits.
                 imeAction = if (type == InputType.Search) ImeAction.Search else if (onSubmit != null) ImeAction.Go else ImeAction.Default,
                 autoCorrectEnabled = type == InputType.Text,
             ),
+            visualTransformation = if (type == InputType.Password) Masked else VisualTransformation.None,
             keyboardActions = if (onSubmit == null) KeyboardActions.Default else KeyboardActions(onSearch = { onSubmit() }, onGo = { onSubmit() }),
             decorationBox = { inner ->
                 val text = @Composable {
@@ -238,7 +250,8 @@ private fun ClearButton(value: String, onValueChange: (String) -> Unit, type: In
  * it a clear button and lets Escape clear it; `type = Number` steps within `min` and `max`.
  * `style` merges over its text's (TextStyles.tabular and a centred textAlign for
  * `text-center tabular-nums`). `onSubmit` is what Enter and the keyboard's Go or Search do, as
- * submitting the form a field is in.
+ * submitting the form a field is in. `autoComplete` says what it holds (ContentType.Password,
+ * NewPassword, EmailAddress…), for password managers and autofill to fill it.
  */
 @Composable
 fun Input(
@@ -256,6 +269,7 @@ fun Input(
     min: Double? = null,
     max: Double? = null,
     onSubmit: (() -> Unit)? = null,
+    autoComplete: ContentType? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val focus = remember { FocusRequester() }
@@ -269,7 +283,7 @@ fun Input(
             .fieldBox(size, hovered && !coarsePointer, focused, invalid, padding = PaddingValues()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FieldText(value, onValueChange, Modifier, placeholder, label, type, enabled, source, focus, style, PaddingValues(horizontal = size.padding), min, max, onSubmit, readOnly)
+        FieldText(value, onValueChange, Modifier, placeholder, label, type, enabled, source, focus, style, PaddingValues(horizontal = size.padding), min, max, onSubmit, readOnly, autoComplete)
     }
 }
 
@@ -330,7 +344,7 @@ fun InputGroup(
  * The input inside an InputGroup: borderless, filling the space between the addons. `style` merges
  * over its text's (TextStyles.tabular and a centred textAlign for `text-center tabular-nums`). It
  * works outside one too, where the surface around it is the field (a Combobox's search).
- * `onSubmit` is what Enter and the keyboard's Go or Search do.
+ * `onSubmit` is what Enter and the keyboard's Go or Search do; `autoComplete` is Input's.
  */
 @Composable
 fun RowScope.InputGroupInput(
@@ -345,12 +359,13 @@ fun RowScope.InputGroupInput(
     min: Double? = null,
     max: Double? = null,
     onSubmit: (() -> Unit)? = null,
+    autoComplete: ContentType? = null,
 ) {
     val group = LocalGroup.current
     group?.enabled = enabled
     val source = remember { MutableInteractionSource() }
     val focus = group?.focus ?: remember { FocusRequester() }
-    FieldText(value, onValueChange, modifier, placeholder, label, type, enabled, source, focus, style, min = min, max = max, onSubmit = onSubmit)
+    FieldText(value, onValueChange, modifier, placeholder, label, type, enabled, source, focus, style, min = min, max = max, onSubmit = onSubmit, autoComplete = autoComplete)
 }
 
 /** Content before or after the input: text, an icon, a button or a menu trigger. */
