@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,9 +61,15 @@ fun SideNavGroup(modifier: Modifier = Modifier, title: String? = null, content: 
     }
 }
 
-/** One link; `active` marks the current page. */
+/** One link; `active` marks the current page. `contentPadding` replaces its px-3 py-1.5 (a cover in a narrow rail: 6.dp all round). */
 @Composable
-fun SideNavLink(onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false, content: @Composable () -> Unit) {
+fun SideNavLink(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    content: @Composable () -> Unit,
+) {
     val t = Zen.tokens
     val state = rememberControlState(remember { MutableInteractionSource() })
     val spec = transition<Color>(200)
@@ -82,7 +89,7 @@ fun SideNavLink(onClick: () -> Unit, modifier: Modifier = Modifier, active: Bool
             .box(Zen.radii.lg, fill = SolidColor(fill), shadows = focusRing(state.focusVisible) + Shadow(spread = 1f, color = edge, inset = true))
             .control(state, onClick = onClick)
             .semantics { selected = active }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(contentPadding),
     ) {
         ProvideText(ink, TextStyles.sm) { content() }
     }
