@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.5
+
+### Kotlin
+
+- **TabBar**: hidden by widening the window, it no longer leaves its height in the frame's tabBarHeight, which lifted a PlayerBar (and toasts, and the page's end padding) by it. **PlayerBar** likewise clears playerBarHeight for good when it goes.
+- **SideNavLink** takes `contentPadding` (12 across and 6 down by default), as the web's sets its padding with `className`: 6.dp all round fits a cover in a narrow rail.
+
 ## 0.21.4
 
 ### Kotlin
