@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -111,7 +112,11 @@ private val SlideEasing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
 
 private enum class Part { Active, Leaving }
 
-/** Tab set: a TabList of Tabs, and a TabPanel for each, `value` naming the one shown; `gap` between them. */
+/**
+ * Tab set: a TabList of Tabs, and a TabPanel for each, `value` naming the one shown; `gap` between
+ * them. Given a height (fillMaxSize, weight), the panels fill what the TabList leaves, for a list
+ * that scrolls inside them.
+ */
 @Composable
 fun Tabs(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, gap: Dp = 16.dp, content: @Composable () -> Unit) {
     val model = remember { TabsModel() }
@@ -141,7 +146,12 @@ fun Tabs(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Mo
             val gap = gap.roundToPx()
             val width = if (constraints.hasFixedWidth) constraints.maxWidth
             else measurables.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) }?.let { constraints.constrainWidth(it) } ?: constraints.minWidth
-            val placeables = measurables.map { it.layoutId to it.measure(Constraints(maxWidth = width)) }
+            val isPanel = { m: Measurable -> m.layoutId == Part.Active || m.layoutId == Part.Leaving }
+            val parts = measurables.filterNot(isPanel).associateWith { it.measure(Constraints(maxWidth = width)) }
+            // Given a height (fillMaxSize, weight), the panel fills what the tab list leaves, as a flex-1 panel does in a flex column.
+            val panel = if (!constraints.hasFixedHeight) Constraints(maxWidth = width)
+            else max(0, constraints.maxHeight - parts.values.sumOf { it.height } - gap * parts.size).let { Constraints(maxWidth = width, minHeight = it, maxHeight = it) }
+            val placeables = measurables.map { it.layoutId to (parts[it] ?: it.measure(panel)) }
             val flow = placeables.filter { it.first != Part.Leaving }
             val height = flow.sumOf { it.second.height } + gap * max(0, flow.size - 1)
             layout(width, constraints.constrainHeight(height)) {
