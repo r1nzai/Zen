@@ -344,11 +344,13 @@ fun CarouselScope.CarouselItem(
 
 /**
  * A round glass button scrolling a slide back or on: gone at the end it can't go past (keeping
- * its place, so the controls don't shift), though still focusable there, faintly shown.
+ * its place, so the controls don't shift), though still focusable there, faintly shown; not there
+ * at all when nothing scrolls.
  */
 @Composable
 private fun Arrow(back: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val state = carousel(if (back) "CarouselPrevious" else "CarouselNext", LocalCarousel.current)
+    if (state.stops < 2) return
     val m = LocalMessages.current
     val t = Zen.tokens
     val off = if (back) state.index == 0 else state.index >= state.stops - 1
@@ -382,11 +384,11 @@ private fun Arrow(back: Boolean, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Scrolls back one slide; gone at the first. Put it in CarouselControls, under the slides. */
+/** Scrolls back one slide; gone at the first, and not there when nothing scrolls. Put it in CarouselControls, under the slides. */
 @Composable
 fun CarouselPrevious(modifier: Modifier = Modifier, onClick: () -> Unit = {}) = Arrow(true, modifier, onClick)
 
-/** Scrolls on one slide; gone at the last. */
+/** Scrolls on one slide; gone at the last, and not there when nothing scrolls. */
 @Composable
 fun CarouselNext(modifier: Modifier = Modifier, onClick: () -> Unit = {}) = Arrow(false, modifier, onClick)
 

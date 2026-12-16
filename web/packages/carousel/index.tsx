@@ -164,12 +164,13 @@ const ARROW =
 
 /**
  * Scroll back one slide: a round glass button, gone at the first (keeping its
- * place, so the controls don't shift). Put it in CarouselControls, under the
- * slides, where it never covers them.
+ * place, so the controls don't shift), and not there at all when nothing
+ * scrolls. Put it in CarouselControls, under the slides, where it never covers them.
  */
 export function CarouselPrevious({ className, onClick, ...rest }: ComponentProps<'button'>) {
     const m = useMessages();
-    const { index, scrollTo } = useCarousel('CarouselPrevious');
+    const { index, stops, scrollTo } = useCarousel('CarouselPrevious');
+    if (stops < 2) return null;
     // aria-disabled, not disabled: a disabled button would drop keyboard focus at the end.
     const off = index === 0;
     return (
@@ -189,10 +190,11 @@ export function CarouselPrevious({ className, onClick, ...rest }: ComponentProps
     );
 }
 
-/** Scroll on one slide: a round glass button, gone at the last. */
+/** Scroll on one slide: a round glass button, gone at the last, and not there when nothing scrolls. */
 export function CarouselNext({ className, onClick, ...rest }: ComponentProps<'button'>) {
     const m = useMessages();
     const { index, stops, scrollTo } = useCarousel('CarouselNext');
+    if (stops < 2) return null;
     const off = index >= stops - 1;
     return (
         <button

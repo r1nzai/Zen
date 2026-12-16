@@ -107,6 +107,18 @@ describe('Carousel', () => {
         expect(screen.getByRole('button', { name: 'Slide 3' })).toHaveAttribute('aria-current', 'true');
     });
 
+    it('with nothing to scroll, Previous and Next are not there at all', async () => {
+        render(<Goals />);
+        const content = screen.getByTestId('content');
+        layOut(content, 900);
+        await scrollTo(content, 0);
+        expect(screen.queryByRole('button', { name: 'Previous slide' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Next slide' })).toBeNull();
+        layOut(content, 600);
+        await scrollTo(content, 0);
+        expect(screen.getByRole('button', { name: 'Next slide' })).not.toHaveAttribute('aria-disabled');
+    });
+
     it('parts outside a Carousel say so', () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         expect(() => render(<CarouselNext />)).toThrow('<CarouselNext> must be inside <Carousel>');
