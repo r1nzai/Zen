@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.3
+
+### Kotlin
+
+- **Backdrop** on desktop: no dark smudges or dotted streaks over the page and under glass. The dot grid was drawn as one path of every dot, used as a clip, which desktop GPUs broke up; it's now drawn as round points, and looks the same.
+
 ## 0.21.2
 
 ### Fixes
