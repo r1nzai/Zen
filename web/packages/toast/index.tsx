@@ -251,6 +251,8 @@ export default function ToastProvider({ children, offset, viewportClassName }: T
                             'zen__toast-viewport fixed top-auto end-4 bottom-[calc(var(--zen-toast-offset,1rem)+max(env(safe-area-inset-bottom),var(--zen-bars,0px)))] start-auto z-50 m-0 w-[calc(100vw-2rem)] overflow-visible border-0 bg-transparent p-0 text-inherit outline-hidden md:bottom-[calc(1.25rem+var(--zen-bars,0px))] md:w-[24rem]',
                             // Its height follows the deck, so hovering the gaps between fanned-out toasts keeps it open.
                             'ease-out-soft transition-[height] duration-300',
+                            // With none staying it's an empty box closing up (its last toasts on their way out are inert): nothing to click.
+                            !shown.length && 'pointer-events-none',
                             viewportClassName,
                         )}
                         style={

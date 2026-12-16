@@ -192,10 +192,13 @@ describe('Toast', () => {
         show('Hi');
         const viewport = screen.getByLabelText(/Notifications/);
         expect(viewport.style.height).toBe('60px');
+        expect(viewport).not.toHaveClass('pointer-events-none');
         act(() => {
             vi.advanceTimersByTime(1000 + 300);
         });
         expect(viewport.style.height).toBe('0px');
+        // Whatever box is left while it closes up passes clicks through.
+        expect(viewport).toHaveClass('pointer-events-none');
         offsetHeight.mockRestore();
     });
 
