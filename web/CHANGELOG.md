@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1
+
+### Kotlin
+
+- **PlayerBar**: `modifier` sizes and places the glass itself, as `className` does the web's bar, so `padding(start = x, bottom = 12.dp).width(w)` floats it as a card. Beside a narrowed bar the page shows and takes presses (before, the glass spanned the window and covered a sidebar's foot). New `sides` puts its border and glow edge all round (Sides.All) for a floating card. Its playerBarHeight includes the gap `modifier` leaves below it.
+
 ## 0.21.0
 
 ### Kotlin
