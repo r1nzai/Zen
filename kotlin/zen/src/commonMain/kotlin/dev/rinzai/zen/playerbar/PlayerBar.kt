@@ -34,9 +34,12 @@ import dev.rinzai.zen.glowEdge
 /**
  * What's playing, along the bottom of the screen: a glass bar for the cover, the title, the
  * controls and a SeekBar, in a row `gap` apart. It sits on a TabBar, and clears the home indicator
- * where there's none. Its height is kept in its frame's playerBarHeight (Zen.frame), for the page to pad its
- * end by. Name it with `label` ("Now playing"). `overlay` is drawn over the bar, placed in it as
- * CSS places an absolutely positioned child.
+ * where there's none. Its height, with any gap `modifier` leaves below it, is kept in its frame's
+ * playerBarHeight (Zen.frame), for the page to pad its end by. `modifier` sizes and places the bar:
+ * `padding(start = x, bottom = 12.dp).width(w)` with a rounded `shape` and Sides.All `sides` floats
+ * it as a card, and what's beside it shows and takes presses.
+ * Name it with `label` ("Now playing"). `overlay` is drawn over the bar, placed in it as CSS places an
+ * absolutely positioned child.
  */
 @Composable
 fun PlayerBar(
@@ -45,6 +48,8 @@ fun PlayerBar(
     gap: Dp = 16.dp,
     /** Square by default, edge to edge; round its corners where it sits in a rounded frame. */
     shape: Shape = RectangleShape,
+    /** Where its border and glow edge are: the top, along the page; Sides.All for a floating card (border-x border-b). */
+    sides: Sides = Sides.Top,
     /** px-4 pt-3, and room below for the home indicator where there's no TabBar under it. */
     contentPadding: PaddingValues? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
@@ -55,26 +60,33 @@ fun PlayerBar(
     val safeBottom = with(density) { WindowInsets.safeBars.getBottom(this).toDp() }
     DisposableEffect(frame) { onDispose { frame.playerBarHeight = 0.dp } }
     Portal(frame.fixed) {
+        // Only places the bar: it draws nothing and takes no presses, so beside a narrowed bar the page shows and is reached.
+        // Its height, the modifier's gap below a floating bar with it, is what the page pads its end by.
         Box(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(bottom = frame.tabBarHeight)
                 .fillMaxWidth()
-                .onSizeChanged { frame.playerBarHeight = with(density) { it.height.toDp() } }
-                .glowEdge(shape, Sides.Top)
-                .glass(shape, blur = true, sides = Sides.Top)
-                .semantics { if (label != null) contentDescription = label }
-                .then(modifier),
+                .onSizeChanged { frame.playerBarHeight = with(density) { it.height.toDp() } },
         ) {
-            Row(
-                Modifier
+            // `modifier` sizes and places the glass itself, as className does the web's bar.
+            Box(
+                modifier
                     .fillMaxWidth()
-                    .padding(contentPadding ?: PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + max(0.dp, safeBottom - frame.tabBarHeight))),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
-            overlay()
+                    .glowEdge(shape, sides)
+                    .glass(shape, blur = true, sides = sides)
+                    .semantics { if (label != null) contentDescription = label },
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(contentPadding ?: PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + max(0.dp, safeBottom - frame.tabBarHeight))),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = content,
+                )
+                overlay()
+            }
         }
     }
 }
