@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -269,7 +270,8 @@ internal fun Modifier.sticky(part: Part, start: Boolean, row: RowState): Modifie
         sticky.version++
     }.drawWithContent {
         layer.record { this@drawWithContent.drawContent() }
-        sticky.version++
+        // Not read here: a draw that read the count it bumps would invalidate itself, redrawing every frame.
+        Snapshot.withoutReadObservation { sticky.version++ }
     }
 }
 

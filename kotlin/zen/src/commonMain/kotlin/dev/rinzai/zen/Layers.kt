@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -269,7 +270,8 @@ internal fun Capture(source: BackdropSource, modifier: Modifier = Modifier.fillM
             .drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
-                source.frame++
+                // Not read here: a draw that read the count it bumps would invalidate itself, redrawing every frame.
+                Snapshot.withoutReadObservation { source.frame++ }
             },
     ) { content() }
 }
