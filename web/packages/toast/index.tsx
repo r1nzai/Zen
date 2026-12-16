@@ -526,7 +526,11 @@ function Toast({
                 {/* Faded out on the cards behind, whose edges are all that show. */}
                 <div
                     ref={body}
-                    className="flex items-start gap-3 p-3.5 pe-10 transition-opacity duration-300 group-data-behind/toast:opacity-0"
+                    className={cx(
+                        'flex gap-3 p-3.5 pe-10 transition-opacity duration-300 group-data-behind/toast:opacity-0',
+                        // A title alone sits level with the icon.
+                        toast.description || toast.action ? 'items-start' : 'items-center',
+                    )}
                 >
                     <span
                         className={cx('mt-0.5 grid size-8 shrink-0 place-items-center rounded-full', tone.badge)}
@@ -556,7 +560,7 @@ function Toast({
                         type="button"
                         aria-label={m.dismiss}
                         onClick={() => onDismiss(toast.id)}
-                        className="text-muted-foreground hover:bg-tint/[0.07] hover:text-foreground focus-ring absolute end-2.5 top-2.5 grid size-7 cursor-pointer place-items-center rounded-lg outline-hidden transition-colors"
+                        className="text-muted-foreground hover:bg-tint/[0.07] hover:text-foreground focus-ring absolute end-2.5 top-4.5 grid size-7 cursor-pointer place-items-center rounded-lg outline-hidden transition-colors"
                     >
                         <XMarkMicro className="size-3.5" />
                     </button>
