@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0
+
+### Kotlin
+
+- **BackgroundMediaSession**, for a player in a service of the app's own:
+  - `pausedTimeout`: paused, it stays in the foreground (without keeping the CPU and Wi-Fi up) that long before letting go, or until it's closed with `null`. So the service, its player and the lock-screen controls are still there after a while paused, where the system would stop them. The default stays 0, letting go at once.
+  - `service`: the app's own service is the one in the foreground (declare it `android:foregroundServiceType="mediaPlayback"`), with no second service. The notification's buttons go to it, so after the process has gone a press starts it again; hand its `onStartCommand` intents to the new `handle(intent)`.
+  - A foreground start the system refuses (from the background) is logged, and tried again on the next update while it plays.
+- **RemoteImage** (and **Avatar**) decode a picture at the size it's drawn, not its own, and keep what they fetch on disk (the app's cache folder on Android, the user's on the desktop; on the web the browser's cache does), so a list scrolled back, or the app opened again, doesn't fetch it again.
+
 ## 0.22.0
 
 ### Web and Kotlin
