@@ -39,7 +39,7 @@ private const val ACTION = "dev.rinzai.zen.media.ACTION"
  * the shade's controls and headset buttons go to it. From Android 13 the system draws the
  * controls from the session; before, the notification's buttons are ours.
  */
-private class AndroidMediaSession(private val context: Context) : PlatformMediaSession {
+private class AndroidMediaSession(private val context: Context, private val icons: MediaNotificationIcons = MediaNotificationIcons()) : PlatformMediaSession {
     private val session = AndroidSession(context, "Zen")
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private var actions: MediaActions? = null
@@ -126,15 +126,15 @@ private class AndroidMediaSession(private val context: Context) : PlatformMediaS
         if (!described || !started) return
         session.isActive = true
         val buttons = buildList {
-            if (actions?.previous != null) add(button("previous", android.R.drawable.ic_media_previous, "Previous"))
-            add(if (playing) button("pause", android.R.drawable.ic_media_pause, "Pause") else button("play", android.R.drawable.ic_media_play, "Play"))
-            if (actions?.next != null) add(button("next", android.R.drawable.ic_media_next, "Next"))
+            if (actions?.previous != null) add(button("previous", icons.previous, "Previous"))
+            add(if (playing) button("pause", icons.pause, "Pause") else button("play", icons.play, "Play"))
+            if (actions?.next != null) add(button("next", icons.next, "Next"))
         }
         val main = buttons.indices.toList().toIntArray()
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) }
         val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_media_play)
+            .setSmallIcon(icons.small.takeIf { it != 0 } ?: context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_media_play)
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(*main))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(playing)
@@ -164,7 +164,8 @@ private class AndroidMediaSession(private val context: Context) : PlatformMediaS
  * A MediaSession that something outside composition owns: a Service holding the player, so the
  * music outlives the activity (swiped away from recents, or destroyed in the background). It
  * follows `player` as the composable does, and runs the same playback service while it plays.
- * Set what's playing with `metadata`; `close` it when the player goes.
+ * Set what's playing with `metadata`; `close` it when the player goes. `icons` are the
+ * notification's (drawable resources).
  */
 class BackgroundMediaSession(
     context: Context,
@@ -172,8 +173,9 @@ class BackgroundMediaSession(
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     seekOffset: Double = 10.0,
+    icons: MediaNotificationIcons = MediaNotificationIcons(),
 ) : AutoCloseable {
-    private val session = openNowPlaying { AndroidMediaSession(context.applicationContext) }
+    private val session = openNowPlaying { AndroidMediaSession(context.applicationContext, icons) }
     private val scope = MainScope()
     // With no Compose UI in the process, nothing else sends the player's state changes on.
     private val applying = Snapshot.registerGlobalWriteObserver { scope.launch { Snapshot.sendApplyNotifications() } }
@@ -207,3 +209,15 @@ class BackgroundMediaSession(
         session.release()
     }
 }
+
+/**
+ * The media notification's icons, as drawable resources: `small` in the status bar (0: the app's
+ * icon), and its buttons'. From Android 13 the system draws the buttons itself, with its own.
+ */
+data class MediaNotificationIcons(
+    val small: Int = 0,
+    val play: Int = android.R.drawable.ic_media_play,
+    val pause: Int = android.R.drawable.ic_media_pause,
+    val previous: Int = android.R.drawable.ic_media_previous,
+    val next: Int = android.R.drawable.ic_media_next,
+)
