@@ -2,6 +2,7 @@ package dev.rinzai.zen.seekbar
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableLongStateOf
 import kotlin.math.abs
 import kotlin.time.TimeSource
@@ -92,7 +93,9 @@ fun SeekBar(
     var dropped by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     val settling = dropped?.takeIf { it.second == currentTime }?.first
     val time = (dragging ?: settling ?: currentTime).coerceIn(0.0, maxOf(duration, 0.0))
-    val drawn = glide(time, playing && dragging == null && settling == null && duration > 0 && time < duration, playbackRate, duration)
+    // The thumb's travel in px, as last drawn.
+    val travel = remember { floatArrayOf(0f) }
+    val drawn = glide(time, playing && dragging == null && settling == null && duration > 0 && time < duration, playbackRate, duration, travel)
     val off = !enabled || duration <= 0.0
     val loaded by animateFloatAsState(if (duration > 0) (minOf(buffered, duration) / duration).toFloat() else 0f, transition(300))
     val source = remember { MutableInteractionSource() }
@@ -131,6 +134,7 @@ fun SeekBar(
                 val top = (size.height - h) / 2f
                 val trackShape = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + h, CornerRadius(h / 2f))) }
                 val p = if (duration > 0) (drawn() / duration).toFloat() else 0f
+                travel[0] = size.width - 2 * r
                 val cx = r + (if (rtl) 1f - p else p) * (size.width - 2 * r)
                 clipPath(trackShape) {
                     drawRect(t.muted.color(), Offset(0f, top), Size(size.width, h))
@@ -196,7 +200,7 @@ private val clock = TimeSource.Monotonic.markNow()
  * to (within 0.15s) doesn't set it back, so it moves on smoothly. Read in the draw phase.
  */
 @Composable
-private fun glide(time: Double, on: Boolean, rate: Double, duration: Double): () -> Double {
+private fun glide(time: Double, on: Boolean, rate: Double, duration: Double, travel: FloatArray): () -> Double {
     val g = remember { Glide() }
     val now = clock.elapsedNow()
     if (!on || g.rate != rate || abs(g.time + (now - g.at).toDouble(DurationUnit.SECONDS) * rate - time) >= 0.15) {
@@ -205,7 +209,15 @@ private fun glide(time: Double, on: Boolean, rate: Double, duration: Double): ()
         g.rate = rate
     }
     var frame by remember { mutableLongStateOf(0L) }
-    if (on) LaunchedEffect(Unit) { while (true) withFrameNanos { frame = it } }
+    if (on) LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { frame = it }
+            // The next frame once the thumb has moved a quarter of a pixel: one every vsync, for a
+            // whole song, would redraw the window 144 times a second on a desktop.
+            val pxPerSecond = travel[0] / duration * g.rate
+            if (pxPerSecond > 0) delay((250 / pxPerSecond).toLong().coerceAtMost(1000))
+        }
+    }
     return {
         if (!on) time
         else {

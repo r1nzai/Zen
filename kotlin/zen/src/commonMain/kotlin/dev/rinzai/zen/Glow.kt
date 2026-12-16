@@ -48,7 +48,7 @@ class PointerLight internal constructor() {
         internal set
 
     /** Where the pointer is, which the light chases. */
-    internal var target = Offset(-9999f, -9999f)
+    internal var target by mutableStateOf(Offset(-9999f, -9999f))
 
     /** 1 while the pointer is in the window, fading to 0 out of it. */
     internal val lit = Animatable(0f)

@@ -1,5 +1,6 @@
 package dev.rinzai.zen.backdrop
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.PointMode
 import dev.rinzai.zen.frame
 import androidx.compose.animation.core.tween
@@ -94,19 +95,22 @@ private fun DriveLight() {
         }
     }
     LaunchedEffect(light, tokens.glowTrail, reduced) {
-        var last = 0L
         while (true) {
-            withFrameMillis { now ->
-                // A frame's worth at most: after the light has been still, it starts easing, not jumping.
-                val dt = min((now - last).toFloat(), 1000f / 60f)
-                last = now
-                if (!light.inside) return@withFrameMillis
-                val trail = if (reduced) 0f else tokens.glowTrail
-                val k = if (trail > 0f) 1f - exp(-dt / trail) else 1f
-                val target = light.target
-                val at = light.at
-                val next = at + (target - at) * k
-                light.at = if (abs(target.x - next.x) < 0.5f && abs(target.y - next.y) < 0.5f) target else next
+            // Frames only while the light is on its way to the pointer: none while it's there or the pointer's away.
+            snapshotFlow { light.inside && light.at != light.target }.first { it }
+            var last = withFrameMillis { it }
+            while (light.inside && light.at != light.target) {
+                withFrameMillis { now ->
+                    // A frame's worth at most: after the light has been still, it starts easing, not jumping.
+                    val dt = min((now - last).toFloat(), 1000f / 60f)
+                    last = now
+                    val trail = if (reduced) 0f else tokens.glowTrail
+                    val k = if (trail > 0f) 1f - exp(-dt / trail) else 1f
+                    val target = light.target
+                    val at = light.at
+                    val next = at + (target - at) * k
+                    light.at = if (abs(target.x - next.x) < 0.5f && abs(target.y - next.y) < 0.5f) target else next
+                }
             }
         }
     }
