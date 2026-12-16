@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.0
+
+### Web and Kotlin
+
+- **CarouselPrevious** and **CarouselNext** aren't there at all when nothing scrolls (every slide in view), as CarouselDots already wasn't, so a row of controls beside a heading takes no room for them. While it scrolls they still fade out in place at either end.
+
+### Web
+
+- **ToastProvider**: once its toasts are going or gone, its area lets clicks through to the page under it.
+
+### Kotlin
+
+- **RemoteImage**: a picture at a URL, as `<img src>` shows one (the loader Avatar uses, now public), with `contentScale`, `alignment`, `filterQuality`, and `placeholder` and `fallback` slots. Recent pictures are kept, so a list scrolled back doesn't fetch them again.
+- **BackgroundMediaSession** takes `icons` (MediaNotificationIcons): the notification's status-bar icon and, before Android 13, its buttons' icons.
+
 ## 0.21.5
 
 ### Kotlin
