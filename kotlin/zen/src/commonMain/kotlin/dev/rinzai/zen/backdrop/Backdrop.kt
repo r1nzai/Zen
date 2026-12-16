@@ -1,5 +1,6 @@
 package dev.rinzai.zen.backdrop
 
+import androidx.compose.ui.graphics.PointMode
 import dev.rinzai.zen.frame
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
@@ -219,36 +219,43 @@ private inline fun DrawScope.litThrough(mask: ImageBitmap, at: Offset, r: Float,
 private fun drawDots(scope: DrawScope, t: dev.rinzai.zen.Tokens, clock: Long, lit: Float, at: Offset, still: Boolean) = with(scope) {
     val step = 12.dp.toPx()
     val dot = 1.dp.toPx()
-    val dots = Path()
+    // Round points, not one path of every dot: a clip to a path of thousands of contours breaks up on desktop GPUs.
+    val dots = ArrayList<Offset>()
     var y = step / 2
     while (y < size.height) {
         var x = step / 2
         while (x < size.width) {
-            dots.addOval(Rect(x - dot, y - dot, x + dot, y + dot))
+            dots += Offset(x, y)
             x += step
         }
         y += step
     }
-    drawPath(dots, t.mutedForeground.color(0.13f), alpha = t.topoStrength)
+    fun drawDots(color: Color, alpha: Float = 1f) = drawPoints(dots, PointMode.Points, color, strokeWidth = 2 * dot, cap = StrokeCap.Round, alpha = alpha)
+    /** Draws `light` seen only through the dots, within `box`, at `alpha`. */
+    fun throughDots(box: Rect, alpha: Float, light: DrawScope.() -> Unit) {
+        drawContext.canvas.saveLayer(box, Paint().apply { this.alpha = alpha })
+        drawDots(Color.White)
+        drawContext.canvas.saveLayer(box, Paint().apply { blendMode = BlendMode.SrcIn })
+        light()
+        drawContext.canvas.restore()
+        drawContext.canvas.restore()
+    }
+    drawDots(t.mutedForeground.color(0.13f), alpha = t.topoStrength)
     // Ambient: the glow colours drifting through the dots, never as bright as the pointer light.
     val vmax = max(size.width, size.height) / 100f
     val p = if (still) 0f else ((clock % 120_000L).let { if (it > 60_000L) 120_000L - it else it } / 60_000f).let { floor(it * 360) / 360 }
     val ambient = min(0.6f, 1.1f * t.topoStrength * t.glowStrength)
-    drawContext.canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = ambient })
     val a = Offset(0.15f * size.width + 6 * vmax * p, 0.1f * size.height + 4 * vmax * p)
     val b = Offset(0.9f * size.width - 6 * vmax * p, 0.95f * size.height - 3 * vmax * p)
-    // Seen only through the dots (the dot mask).
-    clipPath(dots) {
+    throughDots(Rect(Offset.Zero, size), ambient) {
         scale(1f, 45f / 60f, pivot = a) { drawCircle(radialGradient(a, 60 * vmax, 0f to t.glow.color(0.45f), 0.75f to t.glow.color(0f)), 60 * vmax / 0.75f, a) }
         scale(1f, 42f / 55f, pivot = b) { drawCircle(radialGradient(b, 55 * vmax, 0f to t.glow2.color(0.4f), 0.75f to t.glow2.color(0f)), 55 * vmax / 0.75f, b) }
     }
-    drawContext.canvas.restore()
     if (lit > 0f) {
         val r = 110.dp.toPx()
-        val box = Rect(at.x - r, at.y - r, at.x + r, at.y + r)
-        drawContext.canvas.saveLayer(box, Paint().apply { alpha = min(1f, 100f * t.topoStrength * t.glowStrength) * lit })
-        clipPath(dots) { drawCircle(radialGradient(at, r, 0f to t.glow.color(), 0.45f to t.glow.color(0.35f), 0.75f to t.glow.color(0f)), r, at) }
-        drawContext.canvas.restore()
+        throughDots(Rect(at.x - r, at.y - r, at.x + r, at.y + r), min(1f, 100f * t.topoStrength * t.glowStrength) * lit) {
+            drawCircle(radialGradient(at, r, 0f to t.glow.color(), 0.45f to t.glow.color(0.35f), 0.75f to t.glow.color(0f)), r, at)
+        }
     }
 }
 
