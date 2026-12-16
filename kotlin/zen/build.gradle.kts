@@ -39,6 +39,11 @@ kotlin {
                 withIos()
                 withWasmJs()
             }
+            // jvmAndAndroid: Java's files and network, on the desktop and Android alike.
+            group("jvmAndAndroid") {
+                withJvm()
+                withCompilations { it.target.platformType == org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm }
+            }
         }
     }
 

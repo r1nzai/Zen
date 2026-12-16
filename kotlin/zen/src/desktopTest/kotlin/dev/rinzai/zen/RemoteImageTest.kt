@@ -16,7 +16,11 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
+import kotlinx.coroutines.runBlocking
+import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class RemoteImageTest {
@@ -39,5 +43,46 @@ class RemoteImageTest {
         waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithContentDescription("Natural").assertExists() }.isSuccess && runCatching { onNodeWithText("No cover").assertExists() }.isSuccess }
         onNodeWithContentDescription("Cover").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
         onNodeWithContentDescription("Natural").assertWidthIsEqualTo(8.dp).assertHeightIsEqualTo(4.dp)
+    }
+
+    private fun png(w: Int, h: Int): ByteArray {
+        val bmp = Bitmap().apply { allocN32Pixels(w, h) }
+        return Image.makeFromBitmap(bmp).encodeToData(EncodedImageFormat.PNG)!!.bytes
+    }
+
+    @Test
+    fun decodesAtTheSizeItCovers() {
+        val wide = png(400, 200)
+        decodeCovering(wide, 64, 64).let { assertEquals(128 to 64, it.width to it.height) }
+        decodeCovering(wide, 64, 0).let { assertEquals(64 to 32, it.width to it.height) }
+        // Never above its own size.
+        decodeCovering(wide, 1000, 1000).let { assertEquals(400 to 200, it.width to it.height) }
+        decodeCovering(wide, 0, 0).let { assertEquals(400 to 200, it.width to it.height) }
+    }
+
+    @Test
+    fun fetchesOnceAndKeepsItOnDisk() {
+        val hits = AtomicInteger()
+        val body = png(8, 8)
+        val server = com.sun.net.httpserver.HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/cover.png") { x ->
+                hits.incrementAndGet()
+                x.sendResponseHeaders(200, body.size.toLong())
+                x.responseBody.use { it.write(body) }
+            }
+            start()
+        }
+        try {
+            val dir = kotlin.io.path.createTempDirectory("zen-images").toFile().apply { deleteOnExit() }
+            val url = "http://127.0.0.1:${server.address.port}/cover.png"
+            runBlocking {
+                ImageDiskCache(dir).fetch(url)
+                ImageDiskCache(dir).fetch(url)
+                assertEquals(body.toList(), ImageDiskCache(dir).fetch(url).toList())
+            }
+            assertEquals(1, hits.get())
+        } finally {
+            server.stop(0)
+        }
     }
 }

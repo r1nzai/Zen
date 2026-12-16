@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
@@ -47,7 +48,8 @@ fun Avatar(
     textStyle: TextStyle = TextStyles.sm,
 ) {
     val t = Zen.tokens
-    val loaded = rememberRemoteImage(src.takeIf { image == null })
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val loaded = rememberRemoteImage(src.takeIf { image == null }, px, px)
     val picture = image ?: (loaded as? Loaded.Image)?.let { remember(it.bitmap) { BitmapPainter(it.bitmap) } }
     // While it loads the initial is hidden too, as under an <img> still loading.
     val photo = image != null || (src != null && loaded !is Loaded.Broken)
