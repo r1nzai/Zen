@@ -4,6 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service
+import android.os.Handler
+import android.os.Looper
+import kotlin.time.Duration
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -34,12 +38,36 @@ private const val CHANNEL = "dev.rinzai.zen.media"
 private const val NOTIFICATION = 0x5a454e
 private const val ACTION = "dev.rinzai.zen.media.ACTION"
 
+/** Runs a notification button's action; false if `intent` isn't one. */
+private fun dispatch(intent: Intent?, a: MediaActions): Boolean {
+    if (intent?.action != ACTION && intent?.hasExtra(ACTION) != true) return false
+    when (intent.getStringExtra(ACTION)) {
+        "play" -> a.play()
+        "pause" -> a.pause()
+        "previous" -> a.previous?.invoke()
+        "next" -> a.next?.invoke()
+        else -> return false
+    }
+    return true
+}
+
 /**
  * A media session and its notification, as Chrome keeps for a page that plays: the lock screen,
  * the shade's controls and headset buttons go to it. From Android 13 the system draws the
  * controls from the session; before, the notification's buttons are ours.
  */
-private class AndroidMediaSession(private val context: Context, private val icons: MediaNotificationIcons = MediaNotificationIcons()) : PlatformMediaSession {
+private class AndroidMediaSession(
+    private val context: Context,
+    private val icons: MediaNotificationIcons = MediaNotificationIcons(),
+    /** How long it stays in the foreground once paused; null: until it's released. */
+    private val pausedTimeout: Duration? = Duration.ZERO,
+    /** The app's own service it's in the foreground of, and its buttons go to; Zen's otherwise. */
+    private val service: Service? = null,
+) : PlatformMediaSession {
+    private val host: ForegroundHost = service?.let(::AppServiceHost) ?: PlaybackService.Host(context)
+    private val handler = Handler(Looper.getMainLooper())
+    private val letGo = Runnable { host.detach() }
+    private var pauseTimed = false
     private val session = AndroidSession(context, "Zen")
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private var actions: MediaActions? = null
@@ -47,15 +75,10 @@ private class AndroidMediaSession(private val context: Context, private val icon
     private var described = false
     private var started = false
 
-    private val receiver = object : BroadcastReceiver() {
+    // Without a service of the app's, the buttons are broadcasts to the running app.
+    private val receiver = if (service != null) null else object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
-            val a = actions ?: return
-            when (intent.getStringExtra(ACTION)) {
-                "play" -> a.play()
-                "pause" -> a.pause()
-                "previous" -> a.previous?.invoke()
-                "next" -> a.next?.invoke()
-            }
+            actions?.let { dispatch(intent, it) }
         }
     }
 
@@ -72,9 +95,11 @@ private class AndroidMediaSession(private val context: Context, private val icon
             override fun onSkipToPrevious() { actions?.previous?.invoke() }
             override fun onSkipToNext() { actions?.next?.invoke() }
         })
-        val filter = IntentFilter(ACTION)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else context.registerReceiver(receiver, filter)
+        if (receiver != null) {
+            val filter = IntentFilter(ACTION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else context.registerReceiver(receiver, filter)
+        }
     }
 
     override fun metadata(title: String?, artist: String?, album: String?, artwork: ImageBitmap?, duration: Double) {
@@ -142,20 +167,39 @@ private class AndroidMediaSession(private val context: Context, private val icon
             .apply { buttons.forEach(::addAction) }
             .build()
         notifications.notify(NOTIFICATION, notification)
-        if (playing) PlaybackService.play(context, NOTIFICATION, notification) else PlaybackService.stop(context)
+        if (playing) {
+            handler.removeCallbacks(letGo)
+            pauseTimed = false
+        }
+        host.show(NOTIFICATION, notification, playing)
+        // Timed from the pause, not from each update while paused.
+        if (!playing && !pauseTimed) {
+            pauseTimed = true
+            when (pausedTimeout) {
+                null -> {}
+                Duration.ZERO -> host.detach()
+                else -> handler.postDelayed(letGo, pausedTimeout.inWholeMilliseconds)
+            }
+        }
     }
 
     private fun button(action: String, icon: Int, label: String): Notification.Action {
-        val intent = Intent(ACTION).setPackage(context.packageName).putExtra(ACTION, action)
-        val pending = PendingIntent.getBroadcast(context, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        // To the app's service, they start it again if the process has gone: it makes its player
+        // and session anew, and hands the intent to BackgroundMediaSession.handle.
+        val pending = if (service != null) {
+            PendingIntent.getService(context, action.hashCode(), Intent(context, service::class.java).setAction(ACTION).putExtra(ACTION, action), flags)
+        } else {
+            PendingIntent.getBroadcast(context, action.hashCode(), Intent(ACTION).setPackage(context.packageName).putExtra(ACTION, action), flags)
+        }
         return Notification.Action.Builder(Icon.createWithResource(context, icon), label, pending).build()
     }
 
     override fun release() {
-        PlaybackService.stop(context)
-        context.stopService(Intent(context, PlaybackService::class.java))
+        handler.removeCallbacks(letGo)
+        host.close()
         notifications.cancel(NOTIFICATION)
-        context.unregisterReceiver(receiver)
+        receiver?.let(context::unregisterReceiver)
         session.release()
     }
 }
@@ -166,32 +210,44 @@ private class AndroidMediaSession(private val context: Context, private val icon
  * follows `player` as the composable does, and runs the same playback service while it plays.
  * Set what's playing with `metadata`; `close` it when the player goes. `icons` are the
  * notification's (drawable resources).
+ *
+ * Paused, it stays in the foreground (without keeping the CPU and Wi-Fi up) for `pausedTimeout`,
+ * then lets go, its notification staying to be swiped away; null keeps it there until closed.
+ * Long enough, and a player in a service of the app's own is still there to play from the lock
+ * screen after a while paused, where the system would otherwise stop it.
+ *
+ * With `service` (the app's own, holding the player; declare it with
+ * `android:foregroundServiceType="mediaPlayback"`), that service is the one in the foreground, and
+ * the notification's buttons go to it: after the process has gone, a press starts it again. Hand
+ * each intent its onStartCommand gets to `handle`.
  */
 class BackgroundMediaSession(
     context: Context,
     private val player: MediaSessionPlayer,
-    onPrevious: (() -> Unit)? = null,
-    onNext: (() -> Unit)? = null,
+    private val onPrevious: (() -> Unit)? = null,
+    private val onNext: (() -> Unit)? = null,
     seekOffset: Double = 10.0,
     icons: MediaNotificationIcons = MediaNotificationIcons(),
+    pausedTimeout: Duration? = Duration.ZERO,
+    service: Service? = null,
 ) : AutoCloseable {
-    private val session = openNowPlaying { AndroidMediaSession(context.applicationContext, icons) }
+    private val session = openNowPlaying { AndroidMediaSession(context.applicationContext, icons, pausedTimeout, service) }
     private val scope = MainScope()
     // With no Compose UI in the process, nothing else sends the player's state changes on.
     private val applying = Snapshot.registerGlobalWriteObserver { scope.launch { Snapshot.sendApplyNotifications() } }
     private var described: () -> Unit = {}
 
+    private val actions = MediaActions(
+        play = player::play,
+        pause = player::pause,
+        seekTo = player::seek,
+        seekBy = { forward -> player.seek(player.currentTime + if (forward) seekOffset else -seekOffset) },
+        previous = onPrevious,
+        next = onNext,
+    )
+
     init {
-        session.actions(
-            MediaActions(
-                play = player::play,
-                pause = player::pause,
-                seekTo = player::seek,
-                seekBy = { forward -> player.seek(player.currentTime + if (forward) seekOffset else -seekOffset) },
-                previous = onPrevious,
-                next = onNext,
-            ),
-        )
+        session.actions(actions)
         scope.launch { session.follow(player) }
         // The length comes once the player knows it.
         scope.launch { snapshotFlow { player.duration }.collect { described() } }
@@ -202,6 +258,9 @@ class BackgroundMediaSession(
         described = { session.metadata(title, artist, album, artwork, player.duration) }
         described()
     }
+
+    /** Runs a notification button's press, from the app service's onStartCommand; false if `intent` isn't one. */
+    fun handle(intent: Intent?): Boolean = dispatch(intent, actions)
 
     override fun close() {
         applying.dispose()
