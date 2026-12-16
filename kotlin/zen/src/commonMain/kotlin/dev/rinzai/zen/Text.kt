@@ -92,6 +92,10 @@ object TextStyles {
     val xl3 = size(30f, 36f)
     val xl4 = size(36f, 40f)
     val xl5 = size(48f, 48f)
+    val xl6 = size(60f, 60f)
+    val xl7 = size(72f, 72f)
+    val xl8 = size(96f, 96f)
+    val xl9 = size(128f, 128f)
 
     val medium = TextStyle(fontWeight = FontWeight.Medium)
     val semibold = TextStyle(fontWeight = FontWeight.SemiBold)
