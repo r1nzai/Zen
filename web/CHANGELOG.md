@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Kotlin
+
+- **TabBar** and **PlayerBar** stay under the keyboard, as 0.19 said they did: they kept clear of it as of the navigation bar, so they rode on top of it.
+- **Input** and **InputGroupInput**: `InputType.Password` (type=password): shown as dots, a password keyboard with no autocorrect, and no copying. `autoComplete` (a ContentType: Password, NewPassword, EmailAddress…) says what a field holds, for password managers and autofill to fill it, as `autoComplete` does on the web.
+- **Fixed** parts (a Header, a PlayerBar, a TabBar, your own `Fixed`) stack in the order they're declared, as fixed elements do in the DOM, not the order they first show. A PlayerBar that appears once something plays stays under a full-screen `Fixed` declared after it, and taps there reach the `Fixed`.
+
 ## 0.20.1
 
 ### Fixes
