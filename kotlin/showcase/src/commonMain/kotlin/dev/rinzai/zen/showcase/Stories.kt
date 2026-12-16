@@ -122,6 +122,7 @@ val Stories: Map<String, @Composable () -> Unit> = mapOf(
     "components-inputgroup--with-button" to { dev.rinzai.zen.showcase.examples.inputgroup.WithButton() },
     "components-input--primary" to { dev.rinzai.zen.showcase.examples.input.Primary() },
     "components-input--states" to { dev.rinzai.zen.showcase.examples.input.States() },
+    "components-input--password" to { dev.rinzai.zen.showcase.examples.input.Password() },
     "components-button--primary" to { dev.rinzai.zen.showcase.examples.button.Primary() },
     "components-button--variants" to { dev.rinzai.zen.showcase.examples.button.Variants() },
     "components-button--sizes" to { dev.rinzai.zen.showcase.examples.button.Sizes() },

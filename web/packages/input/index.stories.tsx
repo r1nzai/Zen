@@ -1,4 +1,5 @@
 import preview from '../../.storybook/preview';
+import PasswordExample from './examples/Password';
 import StatesExample from './examples/States';
 import Input from './index';
 
@@ -14,3 +15,5 @@ export const Primary = meta.story({
 });
 
 export const States = meta.story({ render: () => <StatesExample /> });
+
+export const Password = meta.story({ render: () => <PasswordExample /> });
