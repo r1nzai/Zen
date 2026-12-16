@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.rinzai.zen.LocalPage
 import dev.rinzai.zen.Portal
+import dev.rinzai.zen.safeBars
 import dev.rinzai.zen.Sides
 import dev.rinzai.zen.glass
 import dev.rinzai.zen.glowEdge
@@ -52,7 +52,7 @@ fun PlayerBar(
 ) {
     val frame = Zen.frame
     val density = LocalDensity.current
-    val safeBottom = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
+    val safeBottom = with(density) { WindowInsets.safeBars.getBottom(this).toDp() }
     DisposableEffect(frame) { onDispose { frame.playerBarHeight = 0.dp } }
     Portal(frame.fixed) {
         Box(

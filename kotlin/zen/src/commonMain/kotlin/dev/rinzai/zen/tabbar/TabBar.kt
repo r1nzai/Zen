@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +37,7 @@ import dev.rinzai.zen.Ease
 import dev.rinzai.zen.Icon
 import dev.rinzai.zen.LocalPage
 import dev.rinzai.zen.Portal
+import dev.rinzai.zen.safeBars
 import dev.rinzai.zen.Shadow
 import dev.rinzai.zen.Sides
 import dev.rinzai.zen.Text
@@ -84,7 +84,7 @@ fun TabBar(
                 .glowEdge(shape, Sides.Top)
                 .glass(shape, blur = true, sides = Sides.Top)
                 .semantics { if (label != null) contentDescription = label }
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                .windowInsetsPadding(WindowInsets.safeBars.only(WindowInsetsSides.Bottom)),
         ) {
             Row(Modifier.fillMaxWidth(), content = content)
         }
