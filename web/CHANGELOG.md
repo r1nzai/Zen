@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.1
+
+### Kotlin
+
+- **RemoteImage** no longer crashes inside a layout that asks for intrinsic sizes (Tabs without a fixed width, IntrinsicSize rows and columns, and the other Zen parts that measure that way). It learnt its room with BoxWithConstraints, which can't be asked; it now answers with its content's size, the picture's or the placeholder's.
+
 ## 0.24.0
 
 ### Kotlin
