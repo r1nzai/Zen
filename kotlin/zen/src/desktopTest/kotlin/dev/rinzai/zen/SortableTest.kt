@@ -79,4 +79,19 @@ class SortableTest {
         assert(to > 6) { "dragged only to $to" }
         assertEquals(ids.size, out.size)
     }
+
+    @Test
+    fun opensWhereItsListStateSays() = runComposeUiTest {
+        val ids = (0 until 100).map { "song$it" }
+        setContent {
+            ZenTheme {
+                SortableList(ids, {}, Modifier.width(200.dp).height(240.dp), itemHeight = 48.dp, listState = androidx.compose.foundation.lazy.rememberLazyListState(30)) { id ->
+                    SortableHandle(id, id)
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithContentDescription("Reorder song30").assertExists()
+        onNodeWithContentDescription("Reorder song0").assertDoesNotExist()
+    }
 }

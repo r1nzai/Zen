@@ -305,6 +305,8 @@ private fun <T> List<T>.move(from: Int, to: Int) = toMutableList().apply { add(t
  * and Escape puts it back; each step is announced. `value` is the ids in order; `item` draws one,
  * `gap` apart. With `itemHeight` (every item that tall), it's a list of any length that scrolls
  * itself (give it a height) and has only the items in view: dragged near its edge, it scrolls.
+ * Its scroll is `listState` (e.g. `rememberLazyListState(playing)` to open at the playing song),
+ * for it to be read or scrolled from outside.
  */
 @Composable
 fun SortableList(
@@ -314,6 +316,7 @@ fun SortableList(
     gap: Dp = 0.dp,
     itemHeight: Dp? = null,
     label: String? = null,
+    listState: LazyListState = rememberLazyListState(),
     item: @Composable SortableScope.(id: String) -> Unit,
 ) {
     val state = remember { SortableState() }
@@ -349,10 +352,9 @@ fun SortableList(
                 value.forEachIndexed { i, id -> key(id) { rows(i, id) } }
             }
         } else {
-            val list = rememberLazyListState()
-            state.lazy = list
+            state.lazy = listState
             state.itemRoom = with(LocalDensity.current) { (itemHeight + gap).toPx() }
-            LazyColumn(Modifier.matchParentSize().onGloballyPositioned { state.viewport = it.boundsInRoot() }, list, verticalArrangement = Arrangement.spacedBy(gap)) {
+            LazyColumn(Modifier.matchParentSize().onGloballyPositioned { state.viewport = it.boundsInRoot() }, listState, verticalArrangement = Arrangement.spacedBy(gap)) {
                 itemsIndexed(value, key = { _, id -> id }) { i, id ->
                     Box(Modifier.height(itemHeight)) { rows(i, id) }
                 }
