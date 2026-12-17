@@ -1,6 +1,5 @@
 package dev.rinzai.zen
 
-import androidx.compose.runtime.Composable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -21,5 +20,4 @@ private val disk by lazy {
     ImageDiskCache(File(root, "zen/images"))
 }
 
-@Composable
-internal actual fun rememberImageFetcher(): suspend (String) -> ByteArray = disk::fetch
+internal actual suspend fun fetchImageBytes(url: String): ByteArray = disk.fetch(url)

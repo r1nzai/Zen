@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application>
+        <!-- The app's context for Zen outside composition (the pictures' disk cache). -->
+        <provider
+            android:name="dev.rinzai.zen.ZenInit"
+            android:authorities="${applicationId}.zen-init"
+            android:exported="false" />
         <service
             android:name="dev.rinzai.zen.media.PlaybackService"
             android:exported="false"

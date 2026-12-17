@@ -1,11 +1,8 @@
 package dev.rinzai.zen
 
 import android.graphics.BitmapFactory
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -14,16 +11,9 @@ import java.net.URI
 internal actual suspend fun fetchBytes(url: String): ByteArray =
     withContext(Dispatchers.IO) { URI(url).toURL().openStream().use { it.readBytes() } }
 
-private var disk: ImageDiskCache? = null
+private val disk by lazy { ImageDiskCache(File(ZenInit.context.cacheDir, "zen-images")) }
 
-@Composable
-internal actual fun rememberImageFetcher(): suspend (String) -> ByteArray {
-    val dir = LocalContext.current.cacheDir
-    return remember(dir) {
-        val cache = disk ?: ImageDiskCache(File(dir, "zen-images")).also { disk = it }
-        cache::fetch
-    }
-}
+internal actual suspend fun fetchImageBytes(url: String): ByteArray = disk.fetch(url)
 
 // Decoded a power of two smaller while that still covers, as the decoder does it cheaply; the
 // drawing's filtering does the rest.

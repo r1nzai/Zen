@@ -85,4 +85,14 @@ class RemoteImageTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun loadsOutsideComposition() {
+        val file = File.createTempFile("cover", ".png").apply { deleteOnExit(); writeBytes(png(400, 200)) }
+        runBlocking {
+            val cover = loadRemoteImage(file.toURI().toString(), 64)!!
+            assertEquals(128 to 64, cover.width to cover.height)
+            assertEquals(null, loadRemoteImage(File(file.parent, "missing-cover.png").toURI().toString()))
+        }
+    }
 }

@@ -219,7 +219,9 @@ private class AndroidMediaSession(
  * With `service` (the app's own, holding the player; declare it with
  * `android:foregroundServiceType="mediaPlayback"`), that service is the one in the foreground, and
  * the notification's buttons go to it: after the process has gone, a press starts it again. Hand
- * each intent its onStartCommand gets to `handle`.
+ * each intent its onStartCommand gets to `handle`. Start that service with startService, not
+ * startForegroundService: it goes to the foreground once something plays, which may be later than
+ * the system's few seconds for one started in the foreground.
  */
 class BackgroundMediaSession(
     context: Context,

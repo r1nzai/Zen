@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
+import kotlin.concurrent.Volatile
 import androidx.compose.ui.graphics.ImageBitmap
 
 /** An image at a URL, as <img src> loads one: null while it loads, and Broken if it can't be had. */
@@ -20,14 +21,18 @@ internal sealed interface Loaded {
     data object Broken : Loaded
 }
 
-// The last 64 images loaded, so a list scrolled back, or the same face twice, doesn't fetch again.
+// The last 64 pictures loaded or shown, so a list scrolled back, or the same face twice, doesn't
+// load again. Read from composition and written from any thread: each change makes a new map, so a
+// reader never sees one half made, and racing writers can at worst drop a picture, loaded again.
 private object Cache {
-    private val images = LinkedHashMap<String, ImageBitmap>()
-    operator fun get(url: String): ImageBitmap? = images.remove(url)?.also { images[url] = it }
-    operator fun set(url: String, image: ImageBitmap) {
-        images.remove(url)
-        images[url] = image
-        if (images.size > 64) images.remove(images.keys.first())
+    @Volatile private var images = mapOf<String, ImageBitmap>()
+    operator fun get(key: String): ImageBitmap? = images[key]?.also { set(key, it) }
+    operator fun set(key: String, image: ImageBitmap) {
+        val next = LinkedHashMap(images)
+        next.remove(key)
+        next[key] = image
+        if (next.size > 64) next.remove(next.keys.first())
+        images = next
     }
 }
 
@@ -37,20 +42,31 @@ private object Cache {
  */
 @Composable
 internal fun rememberRemoteImage(url: String?, width: Int = 0, height: Int = 0): Loaded? {
-    val fetch = rememberImageFetcher()
     if (url == null) return null
-    val key = "$url ${width}x$height"
-    Cache[key]?.let { return Loaded.Image(it) }
-    return produceState<Loaded?>(null, key) {
-        value = runCatching { fetch(url).let { withContext(Dispatchers.Default) { decodeCovering(it, width, height) } } }
-            .onSuccess { Cache[key] = it }
-            .fold({ Loaded.Image(it) }, { Loaded.Broken })
+    Cache[key(url, width, height)]?.let { return Loaded.Image(it) }
+    return produceState<Loaded?>(null, url, width, height) {
+        value = runCatching { load(url, width, height) }.fold({ Loaded.Image(it) }, { Loaded.Broken })
     }.value
 }
 
-/** Fetches a URL's bytes, from the platform's disk cache where it keeps one. */
-@Composable
-internal expect fun rememberImageFetcher(): suspend (String) -> ByteArray
+/**
+ * The picture at a URL (http, https, file) as a bitmap, for what draws outside composition (a
+ * notification's cover): decoded to cover `width` × `height` px (0: its own size), never above its
+ * own size, from the same caches as RemoteImage. Null if it can't be had.
+ */
+suspend fun loadRemoteImage(url: String, width: Int = 0, height: Int = width): ImageBitmap? =
+    runCatching { load(url, width, height) }.getOrNull()
+
+private fun key(url: String, width: Int, height: Int) = "$url ${width}x$height"
+
+private suspend fun load(url: String, width: Int, height: Int): ImageBitmap {
+    val key = key(url, width, height)
+    Cache[key]?.let { return it }
+    return withContext(Dispatchers.Default) { decodeCovering(fetchImageBytes(url), width, height) }.also { Cache[key] = it }
+}
+
+/** A URL's bytes, from the platform's disk cache where it keeps one. */
+internal expect suspend fun fetchImageBytes(url: String): ByteArray
 
 /** Decodes a picture to cover `width` × `height` px (0: either way), no bigger than it is. */
 internal expect fun decodeCovering(bytes: ByteArray, width: Int, height: Int): ImageBitmap

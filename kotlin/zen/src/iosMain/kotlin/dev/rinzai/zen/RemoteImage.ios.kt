@@ -1,6 +1,5 @@
 package dev.rinzai.zen
 
-import androidx.compose.runtime.Composable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -12,5 +11,4 @@ internal actual suspend fun fetchBytes(url: String): ByteArray = withContext(Dis
     (NSURL.URLWithString(url)?.let { NSData.dataWithContentsOfURL(it) } ?: error("Can't load $url")).toByteArray()
 }
 
-@Composable
-internal actual fun rememberImageFetcher(): suspend (String) -> ByteArray = ::fetchBytes
+internal actual suspend fun fetchImageBytes(url: String): ByteArray = fetchBytes(url)
