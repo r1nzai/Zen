@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -125,6 +126,8 @@ internal fun DrawScope.frost(layer: GraphicsLayer, size: Size, sigma: Float, sat
     val r = max(0f, (sigma * density - 0.5f) / 0.57735f)
     layer.renderEffect = BlurEffect(r, r, TileMode.Mirror)
     layer.colorFilter = if (saturation != 1f) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }) else null
-    layer.record(IntSize(ceil(size.width).toInt(), ceil(size.height).toInt()), block = behind)
+    // Only what's under the box is recorded: the blur filters all the layer holds, and the page
+    // behind can be many screens tall (re-blurred on every scroll frame).
+    layer.record(IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())) { clipRect { behind() } }
     drawLayer(layer)
 }
