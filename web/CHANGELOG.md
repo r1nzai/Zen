@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+
+### Kotlin
+
+- **loadRemoteImage**(url, width, height): a picture at a URL as a bitmap, outside composition (a notification's cover), decoded at that size, from RemoteImage's own memory and disk caches; null if it can't be had. On Android, Zen now takes the application's context at start-up (a provider in its manifest) for that disk cache.
+- RemoteImage's memory cache can be used from any thread.
+- **BackgroundMediaSession** with `service`: its docs say to start that service with startService, not startForegroundService.
+
 ## 0.23.0
 
 ### Kotlin
