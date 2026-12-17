@@ -30,7 +30,11 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dialog
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -51,10 +55,14 @@ import dev.rinzai.zen.dialog.modalSurface
 import dev.rinzai.zen.dialog.rememberModal
 import dev.rinzai.zen.radii
 import dev.rinzai.zen.rememberRemoteImage
+import dev.rinzai.zen.spinner.Spinner
 import kotlin.math.min
 
 /** The most a picture is shown at, as the web's 40rem. */
 private val MAX = 640.dp
+
+/** The square holding its place while it loads, as the web's 20rem. */
+private val PLACE = 320.dp
 
 /**
  * A picture shown large over the page, as a music app opens album art: the picture at `src` (a
@@ -62,26 +70,38 @@ private val MAX = 640.dp
  * size (a pixel of it to a dp, as the web's CSS pixel), at most 640dp and inside the window, over
  * the page dimmed and gone grey, with Close under it. A press anywhere, Close or Escape closes it.
  * It's a modal dialog named by `contentDescription`: focus goes in and comes back, and it grows
- * out of what opened it.
+ * out of what opened it. While the picture loads a muted square holds its place, a spinner in it;
+ * if it can't be had, `fallbackSrc` (a smaller copy already at hand, say) is shown instead, or the
+ * square stays.
  */
 @Composable
-fun ImageViewer(open: Boolean, onOpenChange: (Boolean) -> Unit, src: String, contentDescription: String, modifier: Modifier = Modifier) {
+fun ImageViewer(
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    src: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    fallbackSrc: String? = null,
+) {
     val px = with(LocalDensity.current) { MAX.roundToPx() }
     // Fetched once it's opened, decoded no bigger than it can be shown.
     var wanted by remember { mutableStateOf(false) }
     if (open) wanted = true
-    val loaded = rememberRemoteImage(src.takeIf { wanted }, px, px) as? Loaded.Image
+    val first = rememberRemoteImage(src.takeIf { wanted }, px, px)
+    val second = rememberRemoteImage(fallbackSrc.takeIf { first is Loaded.Broken }, px, px)
+    val loaded = (first as? Loaded.Image) ?: (second as? Loaded.Image)
     val painter = loaded?.let { remember(it.bitmap) { BitmapPainter(it.bitmap) } }
-    Viewer(open, onOpenChange, painter, contentDescription, modifier)
+    val failed = first is Loaded.Broken && (fallbackSrc == null || second is Loaded.Broken)
+    Viewer(open, onOpenChange, painter, failed, contentDescription, modifier)
 }
 
 /** ImageViewer for a picture already at hand: `painter` at its intrinsic size, a pixel of it to a dp. */
 @Composable
 fun ImageViewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Painter, contentDescription: String, modifier: Modifier = Modifier) =
-    Viewer(open, onOpenChange, painter, contentDescription, modifier)
+    Viewer(open, onOpenChange, painter, false, contentDescription, modifier)
 
 @Composable
-private fun Viewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Painter?, contentDescription: String, modifier: Modifier) {
+private fun Viewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Painter?, failed: Boolean, contentDescription: String, modifier: Modifier) {
     val page = LocalPage.current
     val m = LocalMessages.current
     val close by rememberUpdatedState { onOpenChange(false) }
@@ -116,8 +136,8 @@ private fun Viewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Pain
                 runCatching { focus.requestFocus() }
                 if (!coarsePointer) focusManager.moveFocus(FocusDirection.Next)
             }
+            val window = page.viewport
             if (painter != null) {
-                val window = page.viewport
                 val own = painter.intrinsicSize.takeIf { it.isSpecified() } ?: Size(MAX.value, MAX.value)
                 // As max-width: min(40rem, 100vw - 2rem) and max-height: min(40rem, 100dvh - 7rem).
                 val fit = minOf(1f, min(MAX.value, window.width.value - 32f) / own.width, min(MAX.value, window.height.value - 112f) / own.height)
@@ -130,6 +150,16 @@ private fun Viewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Pain
                         .clip(Zen.radii.xl),
                     contentScale = ContentScale.Fit,
                 )
+            } else {
+                // As size: min(20rem, 100vw - 2rem, 100dvh - 7rem).
+                val side = minOf(PLACE.value, window.width.value - 32f, window.height.value - 112f).dp
+                Box(
+                    Modifier
+                        .size(side)
+                        .box(Zen.radii.xl, fill = SolidColor(Zen.tokens.tint.color(0.06f)))
+                        .semantics { this.contentDescription = contentDescription; role = Role.Image },
+                    contentAlignment = Alignment.Center,
+                ) { if (!failed) Spinner(size = 24.dp, color = Zen.tokens.mutedForeground.color()) }
             }
             Button(onClick = { close() }, variant = ButtonVariant.Ghost, size = ButtonSize.Sm) { Text(m.close) }
         }

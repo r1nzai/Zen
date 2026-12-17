@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.1
+
+### Web and Kotlin
+
+- **ImageViewer** holds the picture's place with a muted square and a spinner while it loads, instead of the browser's broken-image icon and alt text. It takes `fallbackSrc`, shown if `src` can't be had (a smaller copy already at hand); with neither, the square stays.
+
+### Web
+
+- **ImageViewer** takes `referrerPolicy` for its `<img>`: `"no-referrer"` for image hosts that refuse a page's referrer.
+
 ## 0.26.0
 
 ### Web and Kotlin

@@ -89,4 +89,20 @@ class ImageViewerTest {
             assertEquals(false, open())
         }
     }
+
+    @Test
+    fun fallsBackToFallbackSrcThenToItsSquare() {
+        val dir = java.nio.file.Files.createTempDirectory("covers").toFile().apply { deleteOnExit() }
+        val small = java.io.File(dir, "small.png").apply {
+            val image = java.awt.image.BufferedImage(300, 300, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            javax.imageio.ImageIO.write(image, "png", this)
+        }
+        val missing = java.io.File(dir, "missing.png").toURI().toString()
+        for ((fallback, width) in listOf(small.toURI().toString() to 300.dp, null to 320.dp)) runComposeUiTest {
+            setContent { ZenTheme { ImageViewer(true, {}, missing, "Aurora, by Halcyon Drift", fallbackSrc = fallback) } }
+            waitUntil(timeoutMillis = 5_000) {
+                runCatching { onNodeWithContentDescription("Aurora, by Halcyon Drift").assertWidthIsEqualTo(width) }.isSuccess
+            }
+        }
+    }
 }
