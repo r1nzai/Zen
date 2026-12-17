@@ -1,7 +1,19 @@
 package dev.rinzai.zen
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,19 +111,52 @@ fun RemoteImage(
     placeholder: @Composable () -> Unit = {},
     fallback: @Composable () -> Unit = placeholder,
 ) {
-    BoxWithConstraints(modifier, contentAlignment = alignment, propagateMinConstraints = true) {
-        // Decoded for the room it's given, in steps, so a size that animates doesn't decode it again and again.
-        fun step(px: Int) = if (px == Constraints.Infinity) 0 else (px + 63) / 64 * 64
-        when (val loaded = rememberRemoteImage(src, step(constraints.maxWidth), step(constraints.maxHeight))) {
-            is Loaded.Image -> Image(
+    // The room it's given, learnt as it's laid out (null until then): what it's decoded for.
+    var room by remember { mutableStateOf<IntSize?>(null) }
+    Box(modifier.then(RoomElement { room = it }), contentAlignment = alignment, propagateMinConstraints = true) {
+        val loaded = room?.let { rememberRemoteImage(src, it.width, it.height) }
+        when {
+            loaded is Loaded.Image -> Image(
                 loaded.bitmap,
                 contentDescription,
                 contentScale = contentScale,
                 alignment = alignment,
                 filterQuality = filterQuality,
             )
-            Loaded.Broken -> fallback()
-            null -> placeholder()
+            loaded == Loaded.Broken -> fallback()
+            else -> placeholder()
         }
     }
+}
+
+/**
+ * Tells the room a layout is given, in 64 px steps (0 where it's free), so a size that animates
+ * doesn't decode the picture again and again. Only real measuring tells it: asked for its
+ * intrinsic size (as Tabs or IntrinsicSize asks), it answers with its content's.
+ */
+private data class RoomElement(val onRoom: (IntSize) -> Unit) : ModifierNodeElement<RoomNode>() {
+    override fun create() = RoomNode(onRoom)
+    override fun update(node: RoomNode) {
+        node.onRoom = onRoom
+    }
+}
+
+private class RoomNode(var onRoom: (IntSize) -> Unit) : Modifier.Node(), LayoutModifierNode {
+    private var told: IntSize? = null
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        fun step(px: Int) = if (px == Constraints.Infinity) 0 else (px + 63) / 64 * 64
+        val room = IntSize(step(constraints.maxWidth), step(constraints.maxHeight))
+        if (room != told) {
+            told = room
+            onRoom(room)
+        }
+        val p = measurable.measure(constraints)
+        return layout(p.width, p.height) { p.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = measurable.minIntrinsicWidth(height)
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = measurable.maxIntrinsicWidth(height)
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = measurable.minIntrinsicHeight(width)
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = measurable.maxIntrinsicHeight(width)
 }

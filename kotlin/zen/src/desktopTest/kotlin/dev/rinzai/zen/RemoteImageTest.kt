@@ -1,6 +1,8 @@
 package dev.rinzai.zen
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
@@ -94,5 +96,31 @@ class RemoteImageTest {
             assertEquals(128 to 64, cover.width to cover.height)
             assertEquals(null, loadRemoteImage(File(file.parent, "missing-cover.png").toURI().toString()))
         }
+    }
+
+    @Test
+    fun answersIntrinsicSizesInTabsAndIntrinsicRows() = runComposeUiTest {
+        val file = File.createTempFile("cover", ".png").apply { deleteOnExit(); writeBytes(png(8, 4)) }
+        val url = file.toURI().toString()
+        setContent {
+            ZenTheme {
+                Column {
+                    // Tabs without a fixed width asks its panels for their intrinsic width.
+                    dev.rinzai.zen.tabs.Tabs("a", {}) {
+                        dev.rinzai.zen.tabs.TabList { dev.rinzai.zen.tabs.Tab("a") { Text("Songs") } }
+                        dev.rinzai.zen.tabs.TabPanel("a") {
+                            RemoteImage(url, "In tabs", Modifier.size(40.dp), contentScale = ContentScale.Crop, fallback = { Text("x") })
+                        }
+                    }
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                        RemoteImage(url, "In a row")
+                        Text("Title")
+                    }
+                }
+            }
+        }
+        waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithContentDescription("In a row").assertExists(); onNodeWithContentDescription("In tabs").assertExists() }.isSuccess }
+        onNodeWithContentDescription("In tabs").assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
+        onNodeWithContentDescription("In a row").assertWidthIsEqualTo(8.dp)
     }
 }
