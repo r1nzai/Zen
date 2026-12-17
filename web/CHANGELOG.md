@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.1
+
+### Kotlin
+
+- **Glass blur** (`backdropBlur`, `glass(blur = true)`, a Header, frosted Table cells) scrolls smoothly on the desktop. Each one blurred the whole page recorded behind it, many screens tall and growing as it scrolled, on every scroll frame; it now records only what's under it, and looks the same pixel for pixel. A page scrolling under a Header and a full-height glass sidebar went from 11 frames a second to 70 on Windows.
+
 ## 0.25.0
 
 ### Kotlin
