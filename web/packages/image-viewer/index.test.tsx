@@ -26,11 +26,12 @@ describe('ImageViewer', () => {
         expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     });
 
-    it('greys out and dims the page behind it, without blurring it', () => {
+    it("has its own motion, not a dialog's growing out of what opened it", () => {
         render(viewer());
         const dialog = screen.getByRole('dialog');
-        expect(dialog).toHaveClass('backdrop:backdrop-grayscale');
-        expect(dialog.className).not.toMatch(/backdrop-blur/);
+        expect(dialog).toHaveClass('zen__viewer');
+        expect(dialog).not.toHaveClass('zen__dialog');
+        expect(dialog).not.toHaveAttribute('data-zen-from');
     });
 
     it('asks to close on a click anywhere (the picture, the scrim, Close) and on Escape', () => {

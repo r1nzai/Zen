@@ -3,7 +3,6 @@ package dev.rinzai.zen
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asSkiaColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -18,13 +17,12 @@ import kotlin.math.ceil
 
 // Skia reads what's already drawn under the box as the frame is drawn, as Chrome's backdrop-filter
 // does: nothing behind is drawn again, and glass needn't redraw as the page under it scrolls.
-internal actual fun DrawScope.blurBehind(sigma: Float, saturation: Float): Boolean {
+internal actual fun DrawScope.blurBehind(sigma: Float, color: ColorFilter?): Boolean {
     val w = ceil(size.width).toInt()
     val h = ceil(size.height).toInt()
     // Mirrored at the box's own edges, not blurring in what's beside it, as Chrome does.
     val blur = if (sigma > 0f) ImageFilter.makeBlur(sigma * density, sigma * density, FilterTileMode.MIRROR, null, IRect.makeWH(w, h)) else null
-    val filter = if (saturation == 1f) blur else
-        ImageFilter.makeColorFilter(ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }).asSkiaColorFilter(), blur, null)
+    val filter = if (color == null) blur else ImageFilter.makeColorFilter(color.asSkiaColorFilter(), blur, null)
     if (filter == null) return true
     drawIntoCanvas {
         val canvas = it.nativeCanvas

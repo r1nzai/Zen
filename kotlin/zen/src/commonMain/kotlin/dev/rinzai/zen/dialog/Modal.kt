@@ -114,17 +114,24 @@ internal fun Modifier.modalSurface(state: ModalState) = this
     }
 
 /**
- * The ::backdrop, blurred (or with `grey`, gone grey instead, on a touch screen too): a press on it
- * is a press on the dialog outside its content, and calls `onPress`.
+ * The ::backdrop, blurred; or with `grey` (ImageViewer's), not blurred but darkened, and grey while
+ * it says so, on a touch screen too. A press on it is a press on the dialog outside its content,
+ * and calls `onPress`.
  */
 @Composable
-internal fun BoxScope.ModalScrim(alpha: () -> Float, grey: Boolean = false, onPress: () -> Unit) {
+internal fun BoxScope.ModalScrim(alpha: () -> Float, grey: (() -> Boolean)? = null, onPress: () -> Unit) {
     val press by rememberUpdatedState(onPress)
     Box(
         Modifier
             .matchParentSize()
             .fade(alpha)
-            .then(if (grey) Modifier.backdropFilter(RectangleShape, 0f, saturation = 0f) else if (coarsePointer) Modifier else Modifier.backdropBlur(RectangleShape, 8f))
+            .then(
+                when {
+                    grey != null -> Modifier.backdropFilter(RectangleShape, 0f, saturation = if (grey()) 0f else 1f, brightness = 0.6f)
+                    coarsePointer -> Modifier
+                    else -> Modifier.backdropBlur(RectangleShape, 8f)
+                },
+            )
             .box(RectangleShape, fill = SolidColor(Zen.tokens.backdropScrim))
             .pointerInput(Unit) {
                 awaitPointerEventScope {

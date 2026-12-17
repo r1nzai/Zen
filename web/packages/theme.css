@@ -533,7 +533,7 @@ html[data-zen-graphics='lite'] .zen__header {
     backdrop-filter: none;
     background-color: oklch(var(--background) / 0.95);
 }
-html[data-zen-graphics='lite'] .zen__dialog::backdrop {
+html[data-zen-graphics='lite'] :is(.zen__dialog, .zen__viewer)::backdrop {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
@@ -1304,6 +1304,51 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 .zen__dialog:not([open])::backdrop {
     opacity: 0;
 }
+/*
+ * ImageViewer, as a music app opens a cover: the picture fades in growing from 3/4 size out of its
+ * bottom edge (above Close) as the page dims, and the page goes grey once it's in. Closing, the
+ * page's colour is back at once while the picture shrinks away and fades. Under the pointer the
+ * picture leans away from it, as if pressed there (--zen-tilt-x/y, set as it moves).
+ */
+.zen__viewer {
+    /* Where the browser places it while it's modal: it keeps there while it shuts. */
+    position: fixed;
+    inset: 0;
+    transform-origin: 50% calc(100% - 2.75rem);
+    will-change: opacity, scale;
+    transition:
+        opacity 200ms var(--ease-out-soft),
+        scale 200ms var(--ease-out-soft),
+        overlay 200ms allow-discrete,
+        display 200ms allow-discrete;
+}
+.zen__viewer:not([open]) {
+    display: none;
+    opacity: 0;
+    scale: 0.6;
+    transition:
+        opacity 170ms linear,
+        scale 170ms var(--ease-out-soft),
+        overlay 170ms allow-discrete,
+        display 170ms allow-discrete;
+}
+.zen__viewer-picture {
+    transform: perspective(1000px) rotateX(var(--zen-tilt-x, 0deg)) rotateY(var(--zen-tilt-y, 0deg));
+    transition: transform 200ms var(--ease-out-soft);
+}
+.zen__viewer::backdrop {
+    background: var(--backdrop-scrim, oklch(0 0 0 / 0.5));
+    -webkit-backdrop-filter: brightness(0.6) grayscale(1);
+    backdrop-filter: brightness(0.6) grayscale(1);
+    transition:
+        opacity 200ms,
+        -webkit-backdrop-filter 0s 200ms,
+        backdrop-filter 0s 200ms;
+}
+.zen__viewer:not([open])::backdrop {
+    opacity: 0;
+    transition: none;
+}
 /* A dialog opened from a button grows out of it, and shrinks back into it (useModal sets the origin). */
 .zen__dialog[data-zen-from] {
     transition-duration: 280ms;
@@ -1360,6 +1405,15 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     }
     .zen__dialog[open]::backdrop {
         opacity: 0;
+    }
+    .zen__viewer[open] {
+        opacity: 0;
+        scale: 0.75;
+    }
+    .zen__viewer[open]::backdrop {
+        opacity: 0;
+        -webkit-backdrop-filter: brightness(0.6) grayscale(0);
+        backdrop-filter: brightness(0.6) grayscale(0);
     }
     .zen__dialog[data-zen-from][open] {
         scale: 0.4;

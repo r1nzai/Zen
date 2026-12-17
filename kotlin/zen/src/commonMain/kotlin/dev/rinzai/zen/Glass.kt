@@ -78,21 +78,32 @@ internal fun glassFill(t: Tokens): Brush = linearGradient(180f, 0f to t.card.col
 fun Modifier.backdropBlur(shape: Shape, sigma: Float, saturation: Float = 1f): Modifier =
     if (coarsePointer) this else backdropFilter(shape, sigma, saturation)
 
-/** backdropBlur on a touch screen too: a `sigma` of 0 only saturates (greys, at 0) what's behind. */
-internal fun Modifier.backdropFilter(shape: Shape, sigma: Float, saturation: Float): Modifier =
-    this.graphicsLayer() then BackdropBlurElement(shape, sigma, saturation)
+/**
+ * backdropBlur on a touch screen too, and with CSS's `brightness()`: a `sigma` of 0 only colours
+ * what's behind (greys it at a `saturation` of 0).
+ */
+internal fun Modifier.backdropFilter(shape: Shape, sigma: Float, saturation: Float, brightness: Float = 1f): Modifier =
+    this.graphicsLayer() then BackdropBlurElement(shape, sigma, backdropColor(saturation, brightness))
 
-private data class BackdropBlurElement(val shape: Shape, val sigma: Float, val saturation: Float) :
+/** CSS's `saturate()` and `brightness()` as one colour filter; null for neither. */
+internal fun backdropColor(saturation: Float, brightness: Float = 1f): ColorFilter? =
+    if (saturation == 1f && brightness == 1f) null
+    else ColorFilter.colorMatrix(ColorMatrix().apply {
+        setToSaturation(saturation)
+        if (brightness != 1f) timesAssign(ColorMatrix().apply { setToScale(brightness, brightness, brightness, 1f) })
+    })
+
+private data class BackdropBlurElement(val shape: Shape, val sigma: Float, val color: ColorFilter?) :
     ModifierNodeElement<BackdropBlurNode>() {
-    override fun create() = BackdropBlurNode(shape, sigma, saturation)
+    override fun create() = BackdropBlurNode(shape, sigma, color)
     override fun update(node: BackdropBlurNode) {
         node.shape = shape
         node.sigma = sigma
-        node.saturation = saturation
+        node.color = color
     }
 }
 
-private class BackdropBlurNode(var shape: Shape, var sigma: Float, var saturation: Float) :
+private class BackdropBlurNode(var shape: Shape, var sigma: Float, var color: ColorFilter?) :
     Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
     private var origin = Offset.Zero
     private var frosted: GraphicsLayer? = null
@@ -111,11 +122,11 @@ private class BackdropBlurNode(var shape: Shape, var sigma: Float, var saturatio
         val behind = source?.layer
         if (source != null && behind != null) {
             clipPath(shape.createOutline(size, layoutDirection, this).toPath()) {
-                if (!blurBehind(sigma, saturation)) {
+                if (!blurBehind(sigma, color)) {
                     // Read so this redraws whenever what's behind does.
                     source.frame
                     val layer = frosted ?: requireGraphicsContext().createGraphicsLayer().also { frosted = it }
-                    frost(layer, size, sigma, saturation) { translate(source.origin.x - origin.x, source.origin.y - origin.y) { drawLayer(behind) } }
+                    frost(layer, size, sigma, color) { translate(source.origin.x - origin.x, source.origin.y - origin.y) { drawLayer(behind) } }
                 }
             }
         }
@@ -124,10 +135,10 @@ private class BackdropBlurNode(var shape: Shape, var sigma: Float, var saturatio
 }
 
 /**
- * What's already drawn under this box, blurred by `sigma` and saturated, as backdrop-filter does;
- * false where the platform can't read it back.
+ * What's already drawn under this box, blurred by `sigma` and coloured by `color`, as
+ * backdrop-filter does; false where the platform can't read it back.
  */
-internal expect fun DrawScope.blurBehind(sigma: Float, saturation: Float): Boolean
+internal expect fun DrawScope.blurBehind(sigma: Float, color: ColorFilter?): Boolean
 
 /** What's drawn here at `alpha`, as opacity does, with the glass in it still frosting what's under it. */
 internal expect fun Modifier.fade(alpha: () -> Float): Modifier
@@ -136,11 +147,11 @@ internal expect fun Modifier.fade(alpha: () -> Float): Modifier
  * Draws `behind` (what's under this box, drawn in its coordinates) blurred by `sigma` and saturated,
  * as backdrop-filter does, recorded into `layer`: only the part under the box, edges mirrored.
  */
-internal fun DrawScope.frost(layer: GraphicsLayer, size: Size, sigma: Float, saturation: Float, behind: DrawScope.() -> Unit) {
+internal fun DrawScope.frost(layer: GraphicsLayer, size: Size, sigma: Float, color: ColorFilter?, behind: DrawScope.() -> Unit) {
     // Compose's blur radius r is a sigma of 0.57735 r + 0.5; CSS gives the sigma. Mirrored at the edges, as backdrop-filter is.
     val r = max(0f, (sigma * density - 0.5f) / 0.57735f)
     layer.renderEffect = if (r > 0f) BlurEffect(r, r, TileMode.Mirror) else null
-    layer.colorFilter = if (saturation != 1f) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }) else null
+    layer.colorFilter = color
     // Only what's under the box is recorded: the blur filters all the layer holds, and the page
     // behind can be many screens tall (re-blurred on every scroll frame).
     layer.record(IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())) { clipRect { behind() } }

@@ -133,12 +133,14 @@ export default function Dialog({
  * `initialFocus` if given) and back after, the page behind is inert and
  * doesn't scroll, and toasts show inside it while it's open. For your own
  * modal on a <dialog> (Dialog and CommandPalette use it); give the element
- * the zen__dialog class for the open and close animation.
+ * the zen__dialog class for the open and close animation. With `grow: false`
+ * it doesn't grow out of what opened it.
  */
 export function useModal(
     ref: RefObject<HTMLDialogElement | null>,
     open: boolean,
     initialFocus?: RefObject<HTMLElement | null>,
+    { grow = true }: { grow?: boolean } = {},
 ): void {
     useGraphicsMode();
     useEffect(() => {
@@ -152,7 +154,7 @@ export function useModal(
             // it opens: its first style is what it grows from.
             const trigger =
                 document.activeElement !== document.body ? document.activeElement?.getBoundingClientRect() : null;
-            const from = !!trigger && !dialog.dataset.side;
+            const from = grow && !!trigger && !dialog.dataset.side;
             dialog.toggleAttribute('data-zen-from', from);
             // On a touch screen focus stays on the dialog, so no keyboard covers it unasked.
             dialog.autofocus = !initialFocus && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -166,7 +168,7 @@ export function useModal(
         } else if (!open && dialog.open) {
             dialog.close();
         }
-    }, [ref, open, initialFocus]);
+    }, [ref, open, initialFocus, grow]);
     // While open, toasts render in here: outside a modal dialog they'd be inert.
     useToastHost(ref, open);
 }

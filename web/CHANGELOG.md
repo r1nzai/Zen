@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.2
+
+### Web and Kotlin
+
+- **ImageViewer** opens and closes as a music app's cover does: the picture fades in where it opens, growing from 3/4 size out of its bottom edge, as the page dims, and the page goes grey once it's in; closing, the page's colour is back at once while the picture shrinks away and fades. It no longer grows out of what opened it. Under a mouse the picture leans away from the pointer, up to 6° at its edges, as if pressed there (not on touch screens or with reduced motion). The page dims further (brightness 0.6 under the scrim), and Close is in the foreground colour, bold.
+
+### Web
+
+- **useModal** takes `{ grow: false }`, for a modal that doesn't grow out of what opened it.
+
 ## 0.26.1
 
 ### Web and Kotlin

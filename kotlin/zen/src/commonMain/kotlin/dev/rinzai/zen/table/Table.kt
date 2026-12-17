@@ -114,6 +114,7 @@ import dev.rinzai.zen.box
 import dev.rinzai.zen.browserFocusRing
 import dev.rinzai.zen.coarsePointer
 import dev.rinzai.zen.control
+import dev.rinzai.zen.backdropColor
 import dev.rinzai.zen.frost
 import dev.rinzai.zen.glass
 import dev.rinzai.zen.glassFill
@@ -130,6 +131,9 @@ import dev.rinzai.zen.menu.menuContextTrigger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** glass-blur's saturate(1.4), which sticky cells frost with. */
+private val FROST_COLOR = backdropColor(1.4f)
 
 /** A row: its hover (any of its cells), and how it moves as rows come, go and change places. */
 @Stable
@@ -396,7 +400,7 @@ private fun DrawScope.drawSticky(s: Sticky, page: Page, fill: Color, movingFill:
     fun frosted(layer: GraphicsLayer, r: Rect, over: Color = fill, under: DrawScope.() -> Unit = {}) {
         if (!solid) translate(r.left, r.top) {
             clipRect(0f, 0f, r.width, r.height) {
-                frost(layer, r.size, 18f, 1.4f) {
+                frost(layer, r.size, 18f, FROST_COLOR) {
                     translate(-r.left, -r.top) {
                         drawRect(page.canvas)
                         page.under.layer?.let { translate(page.under.origin.x - s.origin.x, page.under.origin.y - s.origin.y) { drawLayer(it) } }
