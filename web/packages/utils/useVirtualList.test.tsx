@@ -5,15 +5,17 @@ import { useVirtualColumns, useVirtualList } from './useVirtualList';
 
 function List({
     count,
+    offset,
     keep,
     onRender,
 }: {
     count: number;
+    offset?: number;
     keep?: number;
     onRender: (r: ReturnType<typeof useVirtualList>) => void;
 }) {
     const ref = useRef<HTMLDivElement>(null);
-    const rows = useVirtualList({ count, itemHeight: 20, scrollRef: ref, overscan: 2, keep });
+    const rows = useVirtualList({ count, itemHeight: 20, scrollRef: ref, overscan: 2, offset, keep });
     onRender(rows);
     return (
         <div ref={ref} data-testid="scroller">
@@ -44,6 +46,19 @@ describe('useVirtualList', () => {
         const scroller = getByTestId('scroller');
         // 100px tall, scrolled to row 50.
         size(scroller, 100, 1000);
+        act(() => {
+            scroller.dispatchEvent(new Event('scroll'));
+        });
+        expect(rows.items[0]).toEqual({ index: 48, start: 960, size: 20 });
+        expect(rows.items.at(-1)?.index).toBe(56);
+    });
+
+    it('allows for what scrolls above the list, such as a page header', () => {
+        let rows!: ReturnType<typeof useVirtualList>;
+        const { getByTestId } = render(<List count={1000} offset={400} onRender={(r) => (rows = r)} />);
+        const scroller = getByTestId('scroller');
+        // A 400px header, then 1000px further: row 50 at the top.
+        size(scroller, 100, 1400);
         act(() => {
             scroller.dispatchEvent(new Event('scroll'));
         });

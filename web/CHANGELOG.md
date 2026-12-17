@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.3
+
+### Web and Kotlin
+
+- **useVirtualList** / **rememberVirtualList** take `offset`, what scrolls above the first row (a page header, when the list sits in the page's own scroll), as the column version already did. Without it, the window was counted from the top of the scrolling content. On Kotlin it comes before `overscan`; pass `overscan` by name. Their docs now say to key each row by its index, so a shifting window moves rows instead of rebuilding them.
+
 ## 0.26.2
 
 ### Web and Kotlin

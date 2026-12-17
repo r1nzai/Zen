@@ -70,10 +70,11 @@ function useWindow(
 /**
  * Windowing for a scrolling list whose rows all have the same height: only the
  * rows in view (plus `overscan` either side) are rendered. Position each item
- * absolutely at `start` inside a container `totalSize` px tall.
+ * absolutely at `start` inside a container `totalSize` px tall, and key each by
+ * its `index`, so a shifting window moves rows instead of rebuilding them.
  */
-export function useVirtualList({ count, itemHeight, scrollRef, overscan = 6, keep }: VirtualListOptions) {
-    const { items, totalSize, before, after } = useWindow('y', count, itemHeight, scrollRef, overscan, 0, keep);
+export function useVirtualList({ count, itemHeight, scrollRef, overscan = 6, offset = 0, keep }: VirtualListOptions) {
+    const { items, totalSize, before, after } = useWindow('y', count, itemHeight, scrollRef, overscan, offset, keep);
     return {
         items,
         totalSize,
@@ -117,6 +118,8 @@ export interface VirtualListOptions {
     scrollRef: RefObject<HTMLElement | null>;
     /** Extra rows rendered above and below the visible ones, so fast scrolling doesn't show gaps. */
     overscan?: number;
+    /** What scrolls above the first row, in px: a page header above a list in a scrolling page, say. */
+    offset?: number;
     /**
      * A row to render even out of view, e.g. one being dragged (SortableList's
      * `onLiftedChange`); the rows between come too, so they stay one run.

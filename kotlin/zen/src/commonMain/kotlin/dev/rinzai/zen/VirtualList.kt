@@ -29,11 +29,14 @@ class VirtualColumns internal constructor(val items: List<VirtualItem>, val tota
  * Windowing for a scrolling list whose rows are all `itemHeight` tall: only the rows in view of
  * `scroll` (plus `overscan` either side) are had, so a list of thousands costs as much as one of a
  * screenful. `keep` is a row to have even out of view (one being dragged), and those between it and
- * the rest. It changes only as rows come into or go out of view, not with every pixel scrolled.
+ * the rest. `offset` is what scrolls above the first row (a page's header, when the list sits in
+ * `Zen.page.scroll`). It changes only as rows come into or go out of view, not with every pixel
+ * scrolled. Key each row by its index, `for (item in rows.items) key(item.index) { … }`, so a
+ * shifting window moves rows instead of rebuilding them all.
  */
 @Composable
-fun rememberVirtualList(count: Int, itemHeight: Dp, scroll: ScrollState, overscan: Int = 6, keep: Int? = null): VirtualList =
-    window(count, itemHeight, scroll, { scroll.value }, { scroll.viewportSize }, 0.dp, overscan, keep).let { VirtualList(it.items, it.total, it.before, it.after) }
+fun rememberVirtualList(count: Int, itemHeight: Dp, scroll: ScrollState, offset: Dp = 0.dp, overscan: Int = 6, keep: Int? = null): VirtualList =
+    window(count, itemHeight, scroll, { scroll.value }, { scroll.viewportSize }, offset, overscan, keep).let { VirtualList(it.items, it.total, it.before, it.after) }
 
 /** For a TableContainer's rows: give the container the same `scroll`. */
 @Composable
