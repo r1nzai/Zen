@@ -22,9 +22,10 @@ internal actual fun DrawScope.blurBehind(sigma: Float, saturation: Float): Boole
     val w = ceil(size.width).toInt()
     val h = ceil(size.height).toInt()
     // Mirrored at the box's own edges, not blurring in what's beside it, as Chrome does.
-    val blur = ImageFilter.makeBlur(sigma * density, sigma * density, FilterTileMode.MIRROR, null, IRect.makeWH(w, h))
+    val blur = if (sigma > 0f) ImageFilter.makeBlur(sigma * density, sigma * density, FilterTileMode.MIRROR, null, IRect.makeWH(w, h)) else null
     val filter = if (saturation == 1f) blur else
         ImageFilter.makeColorFilter(ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }).asSkiaColorFilter(), blur, null)
+    if (filter == null) return true
     drawIntoCanvas {
         val canvas = it.nativeCanvas
         canvas.saveLayer(Canvas.SaveLayerRec(Rect.makeWH(w.toFloat(), h.toFloat()), null, filter))

@@ -1,0 +1,140 @@
+package dev.rinzai.zen.imageviewer
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.dialog
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.Loaded
+import dev.rinzai.zen.LocalMessages
+import dev.rinzai.zen.LocalPage
+import dev.rinzai.zen.Portal
+import dev.rinzai.zen.Text
+import dev.rinzai.zen.Zen
+import dev.rinzai.zen.box
+import dev.rinzai.zen.button.Button
+import dev.rinzai.zen.button.ButtonSize
+import dev.rinzai.zen.button.ButtonVariant
+import dev.rinzai.zen.coarsePointer
+import dev.rinzai.zen.dialog.ModalScrim
+import dev.rinzai.zen.dialog.ModalToasts
+import dev.rinzai.zen.dialog.modalSurface
+import dev.rinzai.zen.dialog.rememberModal
+import dev.rinzai.zen.radii
+import dev.rinzai.zen.rememberRemoteImage
+import kotlin.math.min
+
+/** The most a picture is shown at, as the web's 40rem. */
+private val MAX = 640.dp
+
+/**
+ * A picture shown large over the page, as a music app opens album art: the picture at `src` (a
+ * large source, not the thumbnail that opened it; from RemoteImage's caches), centred at its own
+ * size (a pixel of it to a dp, as the web's CSS pixel), at most 640dp and inside the window, over
+ * the page dimmed and gone grey, with Close under it. A press anywhere, Close or Escape closes it.
+ * It's a modal dialog named by `contentDescription`: focus goes in and comes back, and it grows
+ * out of what opened it.
+ */
+@Composable
+fun ImageViewer(open: Boolean, onOpenChange: (Boolean) -> Unit, src: String, contentDescription: String, modifier: Modifier = Modifier) {
+    val px = with(LocalDensity.current) { MAX.roundToPx() }
+    // Fetched once it's opened, decoded no bigger than it can be shown.
+    var wanted by remember { mutableStateOf(false) }
+    if (open) wanted = true
+    val loaded = rememberRemoteImage(src.takeIf { wanted }, px, px) as? Loaded.Image
+    val painter = loaded?.let { remember(it.bitmap) { BitmapPainter(it.bitmap) } }
+    Viewer(open, onOpenChange, painter, contentDescription, modifier)
+}
+
+/** ImageViewer for a picture already at hand: `painter` at its intrinsic size, a pixel of it to a dp. */
+@Composable
+fun ImageViewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Painter, contentDescription: String, modifier: Modifier = Modifier) =
+    Viewer(open, onOpenChange, painter, contentDescription, modifier)
+
+@Composable
+private fun Viewer(open: Boolean, onOpenChange: (Boolean) -> Unit, painter: Painter?, contentDescription: String, modifier: Modifier) {
+    val page = LocalPage.current
+    val m = LocalMessages.current
+    val close by rememberUpdatedState { onOpenChange(false) }
+    val state = rememberModal(open, { close() })
+    val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    var holding by remember { mutableStateOf(true) }
+    LaunchedEffect(open) { if (open) holding = true }
+    if (!state.mounted) return
+    Portal(page.top) {
+        // The picture and the space around it are the scrim's: a press on either closes it.
+        ModalScrim({ state.scrim.value }, grey = true) { close() }
+        Column(
+            Modifier
+                .align(Alignment.Center)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .then(modifier)
+                .modalSurface(state)
+                .semantics {
+                    dialog()
+                    paneTitle = contentDescription
+                }
+                .focusRequester(focus)
+                .onFocusChanged { if (it.hasFocus && !it.isFocused) holding = false }
+                .focusable(holding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Focus goes to Close once it's laid out; on a touch screen it stays on the viewer.
+            if (open) LaunchedEffect(Unit) {
+                withFrameNanos {}
+                runCatching { focus.requestFocus() }
+                if (!coarsePointer) focusManager.moveFocus(FocusDirection.Next)
+            }
+            if (painter != null) {
+                val window = page.viewport
+                val own = painter.intrinsicSize.takeIf { it.isSpecified() } ?: Size(MAX.value, MAX.value)
+                // As max-width: min(40rem, 100vw - 2rem) and max-height: min(40rem, 100dvh - 7rem).
+                val fit = minOf(1f, min(MAX.value, window.width.value - 32f) / own.width, min(MAX.value, window.height.value - 112f) / own.height)
+                Image(
+                    painter,
+                    contentDescription,
+                    Modifier
+                        .size((own.width * fit).dp, (own.height * fit).dp)
+                        .box(Zen.radii.xl, shadows = listOf(Zen.tokens.glassShadow))
+                        .clip(Zen.radii.xl),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Button(onClick = { close() }, variant = ButtonVariant.Ghost, size = ButtonSize.Sm) { Text(m.close) }
+        }
+        ModalToasts(state)
+    }
+}
+
+private fun Size.isSpecified() = width.isFinite() && height.isFinite() && width > 0f && height > 0f

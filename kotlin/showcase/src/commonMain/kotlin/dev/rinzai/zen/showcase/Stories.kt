@@ -196,6 +196,7 @@ val Stories: Map<String, @Composable () -> Unit> = mapOf(
     "components-segmented--example" to { dev.rinzai.zen.showcase.examples.segmented.Default() },
     "components-tabs--underline" to { dev.rinzai.zen.showcase.examples.tabs.Underline() },
     "components-tabs--pills" to { dev.rinzai.zen.showcase.examples.tabs.Pills() },
+    "components-imageviewer--cover" to { dev.rinzai.zen.showcase.examples.imageviewer.Cover() },
     "components-hovercard--default" to { dev.rinzai.zen.showcase.examples.hovercard.Default() },
     "components-hovercard--trend" to { dev.rinzai.zen.showcase.examples.hovercard.Trend() },
     "components-alert--default" to { dev.rinzai.zen.showcase.examples.alert.Default() },

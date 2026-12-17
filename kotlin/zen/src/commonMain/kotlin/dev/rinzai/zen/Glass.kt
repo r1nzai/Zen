@@ -76,7 +76,11 @@ internal fun glassFill(t: Tokens): Brush = linearGradient(180f, 0f to t.card.col
  * sampled, edges mirrored, as Chrome does. Not on a touch screen.
  */
 fun Modifier.backdropBlur(shape: Shape, sigma: Float, saturation: Float = 1f): Modifier =
-    if (coarsePointer) this else this.graphicsLayer() then BackdropBlurElement(shape, sigma, saturation)
+    if (coarsePointer) this else backdropFilter(shape, sigma, saturation)
+
+/** backdropBlur on a touch screen too: a `sigma` of 0 only saturates (greys, at 0) what's behind. */
+internal fun Modifier.backdropFilter(shape: Shape, sigma: Float, saturation: Float): Modifier =
+    this.graphicsLayer() then BackdropBlurElement(shape, sigma, saturation)
 
 private data class BackdropBlurElement(val shape: Shape, val sigma: Float, val saturation: Float) :
     ModifierNodeElement<BackdropBlurNode>() {
@@ -135,7 +139,7 @@ internal expect fun Modifier.fade(alpha: () -> Float): Modifier
 internal fun DrawScope.frost(layer: GraphicsLayer, size: Size, sigma: Float, saturation: Float, behind: DrawScope.() -> Unit) {
     // Compose's blur radius r is a sigma of 0.57735 r + 0.5; CSS gives the sigma. Mirrored at the edges, as backdrop-filter is.
     val r = max(0f, (sigma * density - 0.5f) / 0.57735f)
-    layer.renderEffect = BlurEffect(r, r, TileMode.Mirror)
+    layer.renderEffect = if (r > 0f) BlurEffect(r, r, TileMode.Mirror) else null
     layer.colorFilter = if (saturation != 1f) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }) else null
     // Only what's under the box is recorded: the blur filters all the layer holds, and the page
     // behind can be many screens tall (re-blurred on every scroll frame).

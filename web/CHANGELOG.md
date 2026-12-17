@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0
+
+### Web and Kotlin
+
+- **ImageViewer**: a picture shown large over the page, as a music app opens album art. It's centred at its own size, at most 40rem (640dp) and inside the window, with Close under it, over the page dimmed and gone grey (not blurred). A click anywhere, Close or Escape closes it. It's a modal dialog named by the picture's `alt` (`contentDescription`): focus goes to Close and back to what opened it, and it grows out of that as a dialog does. `ImageViewer(open, onOpenChange, src, alt)` on the web; on Kotlin, `ImageViewer(open, onOpenChange, src, contentDescription)` loads through RemoteImage's caches, or takes a `painter`.
+
 ## 0.25.2
 
 ### Kotlin

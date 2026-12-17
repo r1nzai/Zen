@@ -32,6 +32,7 @@ import dev.rinzai.zen.LockPage
 import dev.rinzai.zen.Modal
 import dev.rinzai.zen.Zen
 import dev.rinzai.zen.backdropBlur
+import dev.rinzai.zen.backdropFilter
 import dev.rinzai.zen.box
 import dev.rinzai.zen.coarsePointer
 import dev.rinzai.zen.reducedMotion
@@ -112,15 +113,18 @@ internal fun Modifier.modalSurface(state: ModalState) = this
         }
     }
 
-/** The ::backdrop, blurred: a press on it is a press on the dialog outside its content, and calls `onPress`. */
+/**
+ * The ::backdrop, blurred (or with `grey`, gone grey instead, on a touch screen too): a press on it
+ * is a press on the dialog outside its content, and calls `onPress`.
+ */
 @Composable
-internal fun BoxScope.ModalScrim(alpha: () -> Float, onPress: () -> Unit) {
+internal fun BoxScope.ModalScrim(alpha: () -> Float, grey: Boolean = false, onPress: () -> Unit) {
     val press by rememberUpdatedState(onPress)
     Box(
         Modifier
             .matchParentSize()
             .fade(alpha)
-            .then(if (coarsePointer) Modifier else Modifier.backdropBlur(RectangleShape, 8f))
+            .then(if (grey) Modifier.backdropFilter(RectangleShape, 0f, saturation = 0f) else if (coarsePointer) Modifier else Modifier.backdropBlur(RectangleShape, 8f))
             .box(RectangleShape, fill = SolidColor(Zen.tokens.backdropScrim))
             .pointerInput(Unit) {
                 awaitPointerEventScope {

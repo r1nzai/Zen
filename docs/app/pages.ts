@@ -293,6 +293,13 @@ export const COMPONENTS: ComponentDoc[] = [
         parts: ['IconPicker'],
     },
     {
+        slug: 'image-viewer',
+        title: 'Image Viewer',
+        description:
+            'A picture shown large over the page, as a music app opens album art: the page behind dims and goes grey, and a click anywhere puts it back.',
+        parts: ['ImageViewer'],
+    },
+    {
         slug: 'inset',
         title: 'Inset',
         description:
