@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+
+### Kotlin
+
+- **SortableList** takes `listState`: with `itemHeight`, the scroll of its list, to open it somewhere (`rememberLazyListState(playing)`, a queue at the playing song) or read and scroll it from outside.
+
 ## 0.24.1
 
 ### Kotlin
