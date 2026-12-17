@@ -1,5 +1,6 @@
 package dev.rinzai.zen.menu
 
+import dev.rinzai.zen.fade
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.ScrollArea
 import androidx.compose.animation.animateColorAsState
@@ -398,6 +399,7 @@ private fun Sheet(
                 .fillMaxWidth()
                 .heightIn(max = page.viewport.height * 0.85f)
                 .onGloballyPositioned { popup.bounds = it.boundsInRoot() }
+                .fade { (if (beside) 1f else motion.shown.value) * (1f - aside.value) }
                 .graphicsLayer {
                     val side = if (rtl) -1f else 1f
                     if (beside) {
@@ -405,7 +407,6 @@ private fun Sheet(
                         translationY = swipe.offset
                     } else translationY = motion.offset(size.height)
                     translationX += -0.3f * size.width * aside.value * side
-                    alpha = (if (beside) 1f else motion.shown.value) * (1f - aside.value)
                 }
                 .sheetSwipe(swipe, SheetSide.Bottom, rtl, scroll, haptics, { it.animateTo(0f, tween(320, easing = Ease.Sheet)) }, onClose)
                 .glass(shape, blur = true, sides = Sides(top = 1.dp), background = t.card.color(0.9f))

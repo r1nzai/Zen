@@ -473,8 +473,7 @@ internal fun AnchoredPopup(
         Layout(
             content = {
                 Box(
-                    Modifier.graphicsLayer {
-                        alpha = shown.value
+                    Modifier.fade { shown.value }.graphicsLayer {
                         // Giving way, it stays as it is until the other is there.
                         if (tooltip || reduced || state.givingWay) return@graphicsLayer
                         val from = e.from

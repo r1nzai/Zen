@@ -106,16 +106,27 @@ private class BackdropBlurNode(var shape: Shape, var sigma: Float, var saturatio
         val source = currentValueOf(LocalBackdrop)
         val behind = source?.layer
         if (source != null && behind != null) {
-            // Read so this redraws whenever what's behind does.
-            source.frame
-            val layer = frosted ?: requireGraphicsContext().createGraphicsLayer().also { frosted = it }
             clipPath(shape.createOutline(size, layoutDirection, this).toPath()) {
-                frost(layer, size, sigma, saturation) { translate(source.origin.x - origin.x, source.origin.y - origin.y) { drawLayer(behind) } }
+                if (!blurBehind(sigma, saturation)) {
+                    // Read so this redraws whenever what's behind does.
+                    source.frame
+                    val layer = frosted ?: requireGraphicsContext().createGraphicsLayer().also { frosted = it }
+                    frost(layer, size, sigma, saturation) { translate(source.origin.x - origin.x, source.origin.y - origin.y) { drawLayer(behind) } }
+                }
             }
         }
         drawContent()
     }
 }
+
+/**
+ * What's already drawn under this box, blurred by `sigma` and saturated, as backdrop-filter does;
+ * false where the platform can't read it back.
+ */
+internal expect fun DrawScope.blurBehind(sigma: Float, saturation: Float): Boolean
+
+/** What's drawn here at `alpha`, as opacity does, with the glass in it still frosting what's under it. */
+internal expect fun Modifier.fade(alpha: () -> Float): Modifier
 
 /**
  * Draws `behind` (what's under this box, drawn in its coordinates) blurred by `sigma` and saturated,

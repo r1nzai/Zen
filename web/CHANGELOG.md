@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.2
+
+### Kotlin
+
+- **Glass blur** costs almost nothing per panel on the desktop, iOS and the web build. Each blurred panel drew the whole page behind it again, every frame the page moved; Skia now blurs what's already on screen under the panel, as Chrome's backdrop-filter does, so nothing is drawn twice and glass needn't redraw while the page scrolls under it. The same Windows scene (a page scrolling under a Header and a full-height glass sidebar) went from 73 frames a second to 135, against 168 with no blur at all. It looks the same: the page, menus, dialogs and their fades differ from 0.25.1 by at most a few levels out of 255. Popups, menus, toasts, dialogs and sheets fade in a layer that starts from what's under them, so their glass frosts all the way through the fade. Android is as it was.
+
 ## 0.25.1
 
 ### Kotlin

@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import dev.rinzai.zen.fade
 import dev.rinzai.zen.Ease
 import dev.rinzai.zen.LocalPage
 import dev.rinzai.zen.LockPage
@@ -98,12 +99,11 @@ internal fun rememberModal(open: Boolean, cancel: () -> Unit, grow: Boolean = tr
 /** A modal surface fading and scaling up as it opens (from .95, or from .4 out of the control it was opened from), and back as it closes. */
 internal fun Modifier.modalSurface(state: ModalState) = this
     .onGloballyPositioned { state.surface = it }
+    .fade { state.shown.value }
     .graphicsLayer {
-        val shown = state.shown.value
         val from = state.from
         val start = if (from != null) 0.4f else 0.95f
-        val scale = start + (1f - start) * shown
-        alpha = shown
+        val scale = start + (1f - start) * state.shown.value
         scaleX = scale
         scaleY = scale
         val at = state.surface?.takeIf { it.isAttached }?.positionInWindow()
@@ -119,7 +119,7 @@ internal fun BoxScope.ModalScrim(alpha: () -> Float, onPress: () -> Unit) {
     Box(
         Modifier
             .matchParentSize()
-            .graphicsLayer { this.alpha = alpha() }
+            .fade(alpha)
             .then(if (coarsePointer) Modifier else Modifier.backdropBlur(RectangleShape, 8f))
             .box(RectangleShape, fill = SolidColor(Zen.tokens.backdropScrim))
             .pointerInput(Unit) {

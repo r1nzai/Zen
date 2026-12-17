@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import dev.rinzai.zen.fade
 import dev.rinzai.zen.Breakpoint
 import dev.rinzai.zen.FocusOnRequest
 import dev.rinzai.zen.focusOnRequest
@@ -345,6 +346,7 @@ private fun ToastCard(
             .fillMaxWidth()
             .then(if (frontHeight != null || behind) Modifier.layoutHeight(clampHeight) else Modifier)
             .zIndex(z)
+            .fade { fade * enter.value }
             .graphicsLayer {
                 transformOrigin = TransformOrigin(0.5f, 1f)
                 val swiped = t.leaving == true
@@ -352,7 +354,6 @@ private fun ToastCard(
                 translationY = ty + (1f - enter.value) * size.height + (if (t.leaving == false) 0.35f * size.height * leave else 0f)
                 scaleX = sc
                 scaleY = sc
-                alpha = fade * enter.value
             }
             .pointerInput(t) {
                 // Swiped toward the end to dismiss it, with a mouse or a finger.

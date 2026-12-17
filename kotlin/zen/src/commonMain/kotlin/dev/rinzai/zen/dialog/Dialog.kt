@@ -1,5 +1,6 @@
 package dev.rinzai.zen.dialog
 
+import dev.rinzai.zen.fade
 import dev.rinzai.zen.ScrollArea
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -183,19 +184,17 @@ fun Dialog(
                 .widthIn(max = 672.dp)
                 .fillMaxWidth()
                 .heightIn(max = window.height * 0.85f)
-                .graphicsLayer {
-                    translationY = sheet.offset(this.size.height)
-                    alpha = sheet.shown.value
-                }
+                .fade { sheet.shown.value }
+                .graphicsLayer { translationY = sheet.offset(this.size.height) }
             DialogSide.Left, DialogSide.Right -> Modifier
                 .fillMaxHeight()
                 .width(384.dp)
                 .widthIn(max = window.width - 40.dp)
+                .fade { sheet.shown.value }
                 .graphicsLayer {
                     // Left and right are the page's, not the text's: a left sheet is on the left.
                     val way = if (side == DialogSide.Left) -1f else 1f
                     translationX = sheet.offset(this.size.width) * way * if (rtl) -1f else 1f
-                    alpha = sheet.shown.value
                 }
         }
         val swipeSide = when (side) {
