@@ -1,5 +1,5 @@
 // Writes both libraries' generated sources from tokens/, the one place the design is defined:
-// - tokens/zen*.tokens.json → web/packages/variables.css and Kotlin's Tokens.kt
+// - tokens/zen*.tokens.json → web/packages/variables.css, Kotlin's Tokens.kt and Rust's tokens.rs
 // - tokens/motion.tokens.json → the springs in theme.css, motion.ts and Motion.kt (between their markers)
 // - tokens/icons.json (+ Heroicons) → web/packages/icons/*.tsx and Kotlin's Icons.kt
 // - tokens/assets → where each library's examples use them
@@ -183,6 +183,75 @@ ${palette(same)}
         val Light = Tokens(
 ${palette(themed)}
         )
+    }
+}
+`;
+
+// ── Rust (rust/zen) ──
+
+const snake = (name) => name.replace(/-/g, '_');
+const rf = (n) => {
+    const t = trim(n);
+    return t.includes('.') || t.includes('e') ? t : `${t}.0`;
+};
+const rsPx = ({ value, unit }) => rf(unit === 'rem' ? value * 16 : value);
+const rsType = (t) =>
+    t.type === 'color' ? (isTriplet(t.value) ? 'Oklch' : 'Hsla') : t.type === 'shadow' ? 'Shadow' : 'f32';
+
+function rsColor(v) {
+    const [a, b, c] = v.components;
+    const alpha = rf(v.alpha ?? 1);
+    if (v.colorSpace === 'oklch') return `Oklch::new(${rf(a)}, ${rf(b)}, ${rf(c)}).color(${alpha})`;
+    if (v.colorSpace === 'hsl') return `hsla(${rf(a / 360)}, ${rf(b / 100)}, ${rf(c / 100)}, ${alpha})`;
+    return `Hsla::from(rgb(0x${v.hex.slice(1).toUpperCase()}))`;
+}
+
+function rsValue(t) {
+    const v = t.value;
+    if (t.name === 'glow-k') return rf(t.zen.tunedAt);
+    if (t.type === 'color') return isTriplet(v) ? `Oklch::new(${v.components.map(rf).join(', ')})` : rsColor(v);
+    if (t.type === 'dimension') return rsPx(v);
+    if (t.type === 'duration') return rf(v.unit === 's' ? v.value * 1000 : v.value);
+    if (t.type === 'number') return rf(v);
+    if (t.type === 'shadow')
+        return `Shadow { x: ${rsPx(v.offsetX)}, y: ${rsPx(v.offsetY)}, blur: ${rsPx(v.blur)}, spread: ${rsPx(v.spread)}, color: ${rsColor(v.color)} }`;
+}
+
+const rsField = (t) => (t.name === 'glow-k' ? 'glow_tuned_at' : snake(t.name));
+const rsDoc = (t) => {
+    const unit = t.type === 'dimension' ? ' (px)' : t.type === 'duration' ? ' (ms)' : '';
+    const what = t.name === 'glow-k' ? 'The glow strength the component halos were tuned at: --glow-k is glow-strength over this.' : t.description;
+    return `    /// --${t.name}${unit}${what ? `: ${what}` : ''}`;
+};
+const rsPalette = (pick) => all.map((t) => `            ${rsField(t)}: ${rsValue({ ...t, ...pick(t), type: t.type })},`).join('\n');
+
+const tokensRs = `// ${NOTE}
+use gpui::{Hsla, hsla, rgb};
+
+use crate::{Oklch, Shadow};
+
+/// Zen's design tokens (tokens/zen.tokens.json): one field per token, as web/packages/variables.css has one custom property.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tokens {
+${all.map((t) => `${rsDoc(t)}\n    pub ${rsField(t)}: ${rsType(t)},`).join('\n')}
+}
+
+impl Tokens {
+    /// --glow-k: halos tuned at the default strength scale with glow-strength, so 0 turns them off too.
+    pub fn glow_k(&self) -> f32 {
+        self.glow_strength / self.glow_tuned_at
+    }
+
+    pub fn dark() -> Self {
+        Self {
+${rsPalette(same)}
+        }
+    }
+
+    pub fn light() -> Self {
+        Self {
+${rsPalette(themed)}
+        }
     }
 }
 `;
@@ -957,6 +1026,7 @@ const outputs = [
     ['web/packages/utils/motion.ts', motionTs],
     [motionKtFile, motionKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/Tokens.kt', tokensKt],
+    ['rust/zen/src/tokens.rs', tokensRs],
     ...Object.entries(iconSet.icons).map(([file, icon]) => [`web/packages/icons/${file}.tsx`, iconTsx(file, icon)]),
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/icons/Icons.kt', iconsKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/CldrData.kt', cldrDataKt],
