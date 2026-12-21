@@ -1,4 +1,5 @@
 //! Renders parity fixtures to PNGs: `zen-parity <out-dir> [name…]`.
+//! `zen-parity --show <name>` opens one in a window and leaves it there, to look at.
 
 #[path = "../../showcase/src/display.rs"]
 mod display;
@@ -28,6 +29,18 @@ impl Render for Scene {
 
 fn main() {
     let mut args = std::env::args().skip(1);
+    if let Some(name) = std::env::args()
+        .nth(1)
+        .filter(|a| a == "--show")
+        .and(std::env::args().nth(2))
+    {
+        return show(
+            fixtures::NAMES
+                .into_iter()
+                .find(|n| *n == name)
+                .expect("a known fixture"),
+        );
+    }
     let out = PathBuf::from(args.next().expect("usage: zen-parity <out-dir> [name…]"));
     let wanted: Vec<String> = args.collect();
     let names: Vec<&'static str> = fixtures::NAMES
@@ -46,6 +59,22 @@ fn main() {
             let view = cx.new(|_| Scene { names, at: 0, out });
             capture(view.clone(), window);
             view
+        })
+        .detach();
+    });
+}
+
+fn show(name: &'static str) {
+    application().run(move |cx: &mut App| {
+        zen::init(cx);
+        let options =
+            display::on_secondary_display(size(px(fixtures::WIDTH), px(fixtures::HEIGHT)), cx);
+        cx.open_window(options, move |_, cx| {
+            cx.new(|_| Scene {
+                names: vec![name],
+                at: 0,
+                out: PathBuf::new(),
+            })
         })
         .detach();
     });
