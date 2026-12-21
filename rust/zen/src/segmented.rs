@@ -185,7 +185,7 @@ impl RenderOnce for Segmented {
                 target,
                 window,
                 cx,
-                move |at, window, _| {
+                move |at, _, window, _| {
                     window.paint_quad(quad(
                         at,
                         px(radius),

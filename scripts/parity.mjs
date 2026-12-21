@@ -50,6 +50,8 @@ const names = args.length
           'measures',
           'choices',
           'groups',
+          'tabs',
+          'tabbar',
           'header',
       ];
 if (!gpui) throw new Error('parity: --gpui <dir> is required');

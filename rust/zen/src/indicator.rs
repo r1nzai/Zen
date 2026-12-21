@@ -55,14 +55,14 @@ impl Slide {
     }
 }
 
-/// An indicator laid over its track (absolute, the track's whole box): it paints `draw` at the
-/// active item's box, sliding there when the item changes, each edge on the shape spring.
+/// An indicator laid over its track (absolute, the track's padding box): `draw` gets the active
+/// item's box, sliding there when the item changes, each edge on the shape spring, and the track's.
 pub(crate) fn indicator(
     id: ElementId,
     target: Target,
     window: &mut Window,
     cx: &mut App,
-    draw: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static,
+    draw: impl Fn(Bounds<Pixels>, Bounds<Pixels>, &mut Window, &mut App) + 'static,
 ) -> Canvas<()> {
     let slide = window.use_keyed_state((id, "indicator"), cx, |_, _| None::<Slide>);
     let reduce = cx.reduce_motion();
@@ -113,7 +113,12 @@ pub(crate) fn indicator(
                 window.request_animation_frame();
             }
             let at: Point<Pixels> = point(o.x + px(l), o.y + px(t));
-            draw(Bounds::new(at, size(px(r - l), px(b - t))), window, cx);
+            draw(
+                Bounds::new(at, size(px(r - l), px(b - t))),
+                track,
+                window,
+                cx,
+            );
         },
     )
     .absolute()

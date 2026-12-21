@@ -9,10 +9,11 @@ use zen::{
     Alert, AnimatedNumber, Avatar, Backdrop, Badge, BadgeVariant, Breadcrumb, Breadcrumbs, Button,
     ButtonGroup, ButtonSize, ButtonTone, ButtonVariant, Card, CardDescription, CardHeader,
     CardTitle, Checkbox, Chip, EmptyState, GlassExt, Good, Header, Icon, IconName, Inset, Kbd,
-    Marquee, Meter, Motion, Oklch, Orientation, PageHeader, ProgressRing, Radio, RadioGroup,
-    Segmented, SegmentedItem, Separator, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
-    StatusPillAction, TextSize, Timeline, TimelineItem, Toggle, ToggleGroup, ToggleGroupItem,
-    Tokens, Tone, Trend, ZenTextExt, css_shadow,
+    Marquee, Meter, Motion, Oklch, Orientation, PageHeader, Pill, Pills, ProgressRing, Radio,
+    RadioGroup, Segmented, SegmentedItem, Separator, Sparkline, SparklineTone, Stat, StatRow,
+    StatusPill, StatusPillAction, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant, TextSize,
+    Timeline, TimelineItem, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt,
+    css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -587,6 +588,8 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "measures" => measures(),
         "choices" => choices(),
         "groups" => groups(),
+        "tabs" => tabs(),
+        "tabbar" => tab_bar(),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -944,6 +947,87 @@ fn groups() -> AnyElement {
         .into_any_element()
 }
 
+fn tabs() -> AnyElement {
+    div()
+        .relative()
+        .h_full()
+        .flex()
+        .flex_col()
+        .items_start()
+        .gap(px(16.0))
+        .child(
+            Tabs::new(
+                "spend",
+                [
+                    Tab::new("summary").child("Summary"),
+                    Tab::new("budgets").child("Budgets"),
+                    Tab::new("notes").disabled(true).child("Notes"),
+                ],
+            )
+            .default_value("summary")
+            .panels([
+                TabPanel::new("summary").child(
+                    div()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .child("Spent this month, $210 less than last."),
+                ),
+                TabPanel::new("budgets").child("Budgets"),
+            ])
+            .w_full(),
+        )
+        .child(
+            Tabs::new(
+                "range",
+                [
+                    Tab::new("month").child("Month"),
+                    Tab::new("year").child("Year"),
+                ],
+            )
+            .variant(TabsVariant::Pills)
+            .default_value("year"),
+        )
+        .child(Pills::new(
+            "nav",
+            [
+                Pill::new("month").child("Month"),
+                Pill::new("planner").active(true).child("Planner"),
+                Pill::new("goals").child("Goals"),
+            ],
+        ))
+        .into_any_element()
+}
+
+fn tab_bar() -> AnyElement {
+    div()
+        .relative()
+        .h_full()
+        .child(
+            div()
+                .absolute()
+                .top(px(-16.0))
+                .left(px(-16.0))
+                .right(px(-16.0))
+                .bottom(px(-16.0))
+                .child(
+                    TabBar::new([
+                        TabBarItem::new("month")
+                            .icon(IconName::ChartBar)
+                            .active(true)
+                            .child("Month"),
+                        TabBarItem::new("planner")
+                            .icon(IconName::Calendar)
+                            .child("Planner"),
+                        TabBarItem::new("settings")
+                            .icon(IconName::Settings)
+                            .child("Settings"),
+                    ])
+                    .hide_from(None),
+                ),
+        )
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -991,6 +1075,8 @@ pub const NAMES: &[&str] = &[
     "measures",
     "choices",
     "groups",
+    "tabs",
+    "tabbar",
     "header",
 ];
 

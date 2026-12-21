@@ -22,6 +22,9 @@ import {
     Marquee,
     Meter,
     PageHeader,
+    Pill,
+    PillIndicator,
+    Pills,
     ProgressRing,
     Radio,
     RadioGroup,
@@ -33,6 +36,12 @@ import {
     StatRow,
     StatusPill,
     StatusPillAction,
+    Tab,
+    TabBar,
+    TabBarItem,
+    TabList,
+    TabPanel,
+    Tabs,
     Timeline,
     TimelineItem,
     Toggle,
@@ -728,6 +737,58 @@ function Groups() {
     );
 }
 
+function TabScene() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-start' }}>
+            <Tabs defaultValue="summary" className="w-full">
+                <TabList>
+                    <Tab value="summary">Summary</Tab>
+                    <Tab value="budgets">Budgets</Tab>
+                    <Tab value="notes" disabled>
+                        Notes
+                    </Tab>
+                </TabList>
+                <TabPanel value="summary" className="text-sm">
+                    Spent this month, $210 less than last.
+                </TabPanel>
+                <TabPanel value="budgets">Budgets</TabPanel>
+            </Tabs>
+            <Tabs defaultValue="year">
+                <TabList variant="pills">
+                    <Tab value="month">Month</Tab>
+                    <Tab value="year">Year</Tab>
+                </TabList>
+            </Tabs>
+            <Pills>
+                <PillIndicator />
+                <Pill href="#">Month</Pill>
+                <Pill href="#" active>
+                    Planner
+                </Pill>
+                <Pill href="#">Goals</Pill>
+            </Pills>
+        </div>
+    );
+}
+
+function BarScene() {
+    return (
+        <div>
+            <TabBar hideFrom={false}>
+                <TabBarItem href="#" icon={<ChartBar />} active>
+                    Month
+                </TabBarItem>
+                <TabBarItem href="#" icon={<Calendar />}>
+                    Planner
+                </TabBarItem>
+                <TabBarItem href="#" icon={<Settings />}>
+                    Settings
+                </TabBarItem>
+            </TabBar>
+        </div>
+    );
+}
+
 function Measures() {
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -793,5 +854,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     measures: Measures,
     choices: Choices,
     groups: Groups,
+    tabs: TabScene,
+    tabbar: BarScene,
     header: Bar,
 };

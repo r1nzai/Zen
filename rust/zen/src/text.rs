@@ -59,6 +59,28 @@ impl TextSize {
 pub(crate) fn at_least(window: &Window, width: f32) -> bool {
     f32::from(window.viewport_size().width) >= width
 }
+/// Tailwind's screen widths: from where a responsive part changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Breakpoint {
+    Sm,
+    Md,
+    Lg,
+}
+
+impl Breakpoint {
+    /// Whether the window is at least this wide.
+    pub fn reached(self, window: &Window) -> bool {
+        at_least(
+            window,
+            match self {
+                Breakpoint::Sm => SM,
+                Breakpoint::Md => MD,
+                Breakpoint::Lg => LG,
+            },
+        )
+    }
+}
+
 pub(crate) const SM: f32 = 640.0;
 pub(crate) const MD: f32 = 768.0;
 pub(crate) const LG: f32 = 1024.0;
