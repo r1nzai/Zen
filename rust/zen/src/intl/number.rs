@@ -77,6 +77,10 @@ impl Default for NumberOptions {
 static NUMBERS: Records = Records::new(NUMBER_DATA);
 static UNITS: Records = Records::new(UNIT_PATTERNS);
 
+pub(super) fn symbol(locale: &str, key: &str) -> &'static str {
+    required(locale, key)
+}
+
 fn required(locale: &str, key: &str) -> &'static str {
     NUMBERS
         .get(locale, key)

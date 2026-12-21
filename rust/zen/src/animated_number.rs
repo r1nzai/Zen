@@ -1,9 +1,14 @@
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{App, ElementId, IntoElement, RenderOnce, StyleRefinement, Window, div, prelude::*};
+use gpui::{
+    App, ElementId, IntoElement, RenderOnce, SharedString, StyleRefinement, Window, div, prelude::*,
+};
 
-use crate::{ZenTextExt, animated_value, ease};
+use crate::{
+    ActiveLocale, ZenTextExt, animated_value, ease,
+    intl::{Money, format_money},
+};
 
 /// A number that counts smoothly to each new value (and up from zero when it first appears).
 /// Rounds to whole numbers while moving, so money in minor units never shows fractions, and lands
@@ -150,5 +155,66 @@ impl RenderOnce for AnimatedNumber {
             window.request_animation_frame();
         }
         number.child((self.format)(shown))
+    }
+}
+
+/// An amount of money (minor units) that counts to each new value; an [`AnimatedNumber`]
+/// otherwise.
+#[derive(IntoElement)]
+pub struct AnimatedMoney {
+    number: AnimatedNumber,
+    currency: SharedString,
+    locale: Option<SharedString>,
+    show_decimals: bool,
+}
+
+impl AnimatedMoney {
+    pub fn new(id: impl Into<ElementId>, value: Money, currency: impl Into<SharedString>) -> Self {
+        Self {
+            number: AnimatedNumber::new(id, value as f64),
+            currency: currency.into(),
+            locale: None,
+            show_decimals: false,
+        }
+    }
+
+    pub fn locale(mut self, locale: impl Into<SharedString>) -> Self {
+        self.locale = Some(locale.into());
+        self
+    }
+
+    pub fn show_decimals(mut self, show_decimals: bool) -> Self {
+        self.show_decimals = show_decimals;
+        self
+    }
+
+    pub fn duration_ms(mut self, duration_ms: u32) -> Self {
+        self.number = self.number.duration_ms(duration_ms);
+        self
+    }
+
+    pub fn from_zero(mut self, from_zero: bool) -> Self {
+        self.number = self.number.from_zero(from_zero);
+        self
+    }
+
+    pub fn roll(mut self, roll: bool) -> Self {
+        self.number = self.number.roll(roll);
+        self
+    }
+}
+
+impl Styled for AnimatedMoney {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.number.style()
+    }
+}
+
+impl RenderOnce for AnimatedMoney {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let locale = self.locale.unwrap_or_else(|| cx.locale().locale);
+        let (currency, decimals) = (self.currency, self.show_decimals);
+        self.number
+            .format(move |v| format_money(v as Money, &currency, &locale, decimals))
     }
 }

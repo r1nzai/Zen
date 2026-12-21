@@ -107,6 +107,17 @@ pub trait ZenTextExt: Styled + Sized {
         self.font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])))
     }
 
+    /// The system's monospace face, as `ui-monospace` and its fallbacks pick one.
+    fn font_mono(self) -> Self {
+        self.font_family(if cfg!(target_os = "macos") {
+            "Menlo"
+        } else if cfg!(target_os = "windows") {
+            "Consolas"
+        } else {
+            "Liberation Mono"
+        })
+    }
+
     /// text-glow: a soft halo in the glow colour.
     fn text_glow(self, t: &Tokens) -> Self {
         self.text_shadow(

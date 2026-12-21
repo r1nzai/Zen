@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveTheme, Icon, IconName, ZenTextExt, animated_value,
+    ActiveTheme, Icon, IconName, animated_value,
     disclosure::fold,
     ease,
     interaction::{kept, step},

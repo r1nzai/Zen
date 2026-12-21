@@ -5,7 +5,9 @@ mod date;
 mod decimal;
 mod list;
 mod locale;
+mod money;
 mod number;
+mod numerals;
 mod plural;
 
 pub use date::{
@@ -13,10 +15,15 @@ pub use date::{
     format_date_range, format_month, month_names, week_start, weekday_names,
 };
 pub use list::format_unit_list;
+pub use money::{
+    ForeignAmount, Money, RateTable, convert_minor, format_amount, format_money, parse_money,
+    parse_money_input, rate_between,
+};
 pub use number::{
     Notation, NumberOptions, NumberStyle, SignDisplay, UnitDisplay, currency_digits,
     currency_symbol, format_decimal, format_number,
 };
+pub use numerals::{is_bidi_mark, number_symbols, to_ascii_digits};
 pub use plural::{PluralCategory, plural_category};
 
 use std::collections::HashMap;

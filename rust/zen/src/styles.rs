@@ -135,7 +135,7 @@ pub(crate) fn field_box(
 }
 
 /// The pointer light along a field's border, under `over`: the border drawn over it all.
-fn edge_cover(id: ElementId, radius: Pixels, over: Hsla) -> impl IntoElement {
+pub(crate) fn edge_cover(id: ElementId, radius: Pixels, over: Hsla) -> impl IntoElement {
     let corners = Corners::all(radius);
     let ring = Edges::all(px(1.0));
     let outside = |e: Div| {

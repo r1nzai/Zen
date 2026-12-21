@@ -1,0 +1,152 @@
+//! Numbers, codes, tags and times, entered as a person does.
+
+mod common;
+
+use common::*;
+use gpui::{ClipboardItem, ParentElement, Styled, TestAppContext, div, px};
+use zen::*;
+
+#[gpui::test]
+fn number_fields_step_type_and_settle_in_range(cx: &mut TestAppContext) {
+    let (changes, commits) = (log(), log());
+    let (heard, done) = (changes.clone(), commits.clone());
+    let cx = stage(cx, move || {
+        let (heard, done) = (heard.clone(), done.clone());
+        div().w(px(200.0)).child(
+            NumberField::new("n")
+                .default_value(5.0)
+                .min(0.0)
+                .max(20.0)
+                .on_value_change(move |n, how, _, _| heard.borrow_mut().push((n, how)))
+                .on_value_commit(move |n, _, _, _| done.borrow_mut().push(n)),
+        )
+    });
+    use NumberFieldChange::*;
+    click(cx, 181.0, 20.0);
+    assert_eq!(changes.borrow_mut().split_off(0), [(Some(6.0), Step(1.0))]);
+    click(cx, 19.0, 20.0);
+    assert_eq!(commits.borrow_mut().split_off(0), [Some(6.0), Some(5.0)]);
+    click(cx, 100.0, 20.0);
+    press(cx, "up pageup end home");
+    assert_eq!(
+        changes.borrow_mut().split_off(1),
+        [
+            (Some(6.0), Step(1.0)),
+            (Some(16.0), Step(10.0)),
+            (Some(20.0), Limit),
+            (Some(0.0), Limit)
+        ]
+    );
+    changes.borrow_mut().clear();
+    commits.borrow_mut().clear();
+    press(cx, "ctrl-a");
+    cx.simulate_input("99");
+    assert_eq!(changes.borrow().last(), Some(&(Some(99.0), Input)));
+    assert!(commits.borrow().is_empty());
+    cx.update(|window, cx| window.blur(cx));
+    cx.run_until_parked();
+    assert_eq!(changes.borrow().last(), Some(&(Some(20.0), Input)));
+    assert_eq!(*commits.borrow(), [Some(20.0)]);
+    // At its most, + does nothing.
+    click(cx, 181.0, 20.0);
+    assert_eq!(commits.borrow().len(), 1);
+}
+
+#[gpui::test]
+fn code_inputs_fill_from_typing_and_pasting(cx: &mut TestAppContext) {
+    let (typed, codes) = (log(), log());
+    let (heard, done) = (typed.clone(), codes.clone());
+    let cx = stage(cx, move || {
+        let (heard, done) = (heard.clone(), done.clone());
+        CodeInput::new("c")
+            .length(4)
+            .on_change(move |t, _, _| heard.borrow_mut().push(t.to_string()))
+            .on_complete(move |t, _, _| done.borrow_mut().push(t.to_string()))
+    });
+    // Whichever box is pressed, typing goes on from the end.
+    click(cx, 160.0, 20.0);
+    cx.simulate_input("1x2");
+    assert_eq!(*typed.borrow(), ["1", "12"]);
+    press(cx, "left backspace");
+    assert_eq!(typed.borrow().last().unwrap(), "1");
+    cx.write_to_clipboard(ClipboardItem::new_string("2-3 4 5".into()));
+    press(cx, "ctrl-v");
+    assert_eq!(*codes.borrow(), ["1234"]);
+}
+
+#[gpui::test]
+fn tag_inputs_add_take_back_and_remove(cx: &mut TestAppContext) {
+    let tags = log();
+    let heard = tags.clone();
+    let cx = stage(cx, move || {
+        let heard = heard.clone();
+        div().w(px(300.0)).child(
+            TagInput::new("t")
+                .validate(|e| e.len() > 1)
+                .on_change(move |t, _, _| heard.borrow_mut().push(t.join(" "))),
+        )
+    });
+    let last = || tags.borrow().last().cloned().unwrap_or_default();
+    click(cx, 100.0, 20.0);
+    cx.simulate_input("food,");
+    assert_eq!(last(), "food");
+    cx.simulate_input("rent");
+    press(cx, "enter");
+    assert_eq!(last(), "food rent");
+    // Refused, it stays to be put right.
+    cx.simulate_input("x,");
+    cx.simulate_input("y,");
+    assert_eq!(last(), "food rent xy");
+    press(cx, "backspace");
+    assert_eq!(last(), "food rent");
+    press(cx, "ctrl-a");
+    cx.write_to_clipboard(ClipboardItem::new_string("fun, gifts\nz".into()));
+    press(cx, "ctrl-v");
+    assert_eq!(last(), "food rent fun gifts");
+    cx.simulate_input("oo");
+    cx.update(|window, cx| window.blur(cx));
+    cx.run_until_parked();
+    assert_eq!(last(), "food rent fun gifts zoo");
+    // The first ×.
+    click(cx, 55.0, 18.0);
+    assert_eq!(last(), "rent fun gifts zoo");
+}
+
+#[gpui::test]
+fn time_fields_fill_a_part_at_a_time(cx: &mut TestAppContext) {
+    let times = log();
+    let heard = times.clone();
+    let cx = stage(cx, move || {
+        let heard = heard.clone();
+        TimeField::new("t")
+            .locale("en-US")
+            .on_change(move |t, _, _| heard.borrow_mut().push(t.map(|t| t.to_string())))
+    });
+    click(cx, 3.0, 20.0);
+    press(cx, "9 3 0");
+    assert!(times.borrow().is_empty());
+    press(cx, "p");
+    assert_eq!(times.borrow_mut().split_off(0), [Some("21:30".into())]);
+    press(cx, "left up");
+    assert_eq!(times.borrow_mut().split_off(0), [Some("21:31".into())]);
+    press(cx, "ctrl-up backspace");
+    assert_eq!(times.borrow_mut().split_off(0), [None]);
+    press(cx, "4 5");
+    assert_eq!(times.borrow_mut().split_off(0)[0], Some("21:04".into()));
+}
+
+#[gpui::test]
+fn keypads_type_amounts(cx: &mut TestAppContext) {
+    let amounts = log();
+    let heard = amounts.clone();
+    let cx = stage(cx, move || {
+        let heard = heard.clone();
+        Keypad::new("k")
+            .w(px(316.0))
+            .on_change(move |t, _, _| heard.borrow_mut().push(t.to_string()))
+    });
+    click(cx, 50.0, 220.0);
+    click(cx, 150.0, 90.0);
+    click(cx, 260.0, 220.0);
+    assert_eq!(*amounts.borrow(), ["0.", "0.5", "0."]);
+}

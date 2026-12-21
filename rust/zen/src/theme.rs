@@ -38,6 +38,7 @@ pub fn init(cx: &mut App) {
         .add_fonts(vec![Cow::Borrowed(GEIST)])
         .expect("Geist is a valid font");
     cx.set_global(Theme::dark());
+    cx.set_tab_moves_focus(true);
 }
 
 /// Changes the theme in every window.

@@ -1,0 +1,316 @@
+//! Scrolling: thin, quiet scrollbars where scrolling is real, as the web library's.
+
+use gpui::{
+    Along, AnyElement, App, Axis, Bounds, DispatchPhase, ElementId, HitboxBehavior, Hsla,
+    IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathBuilder, Pixels,
+    Point, RenderOnce, ScrollHandle, StyleRefinement, Window, canvas, div, fill, point, prelude::*,
+    px, size,
+};
+
+use crate::{ActiveTheme, macros::styled_parent};
+
+/// How much room a scrollbar takes.
+pub(crate) const BAR: f32 = 10.0;
+const THUMB: f32 = 6.0;
+/// An arrow at each end; a Mac has none.
+const ARROW: f32 = if cfg!(target_os = "macos") { 2.0 } else { 12.0 };
+const SHORTEST: f32 = 17.0;
+const LINE: f32 = 40.0;
+
+/// A box that scrolls when its content is larger than it, with Zen's scrollbars. Give it a height
+/// (or a width, for `horizontal`).
+#[derive(IntoElement)]
+pub struct ScrollArea {
+    id: ElementId,
+    vertical: bool,
+    horizontal: bool,
+    handle: Option<ScrollHandle>,
+    style: StyleRefinement,
+    children: Vec<AnyElement>,
+}
+
+impl ScrollArea {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            vertical: true,
+            horizontal: false,
+            handle: None,
+            style: StyleRefinement::default(),
+            children: Vec::new(),
+        }
+    }
+
+    /// Scrolls sideways instead of up and down.
+    pub fn horizontal(mut self) -> Self {
+        (self.vertical, self.horizontal) = (false, true);
+        self
+    }
+
+    /// Scrolls both ways.
+    pub fn both(mut self) -> Self {
+        (self.vertical, self.horizontal) = (true, true);
+        self
+    }
+
+    /// A handle to scroll it with, and to ask where it is.
+    pub fn track_scroll(mut self, handle: &ScrollHandle) -> Self {
+        self.handle = Some(handle.clone());
+        self
+    }
+}
+
+styled_parent!(ScrollArea);
+
+impl RenderOnce for ScrollArea {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let own =
+            window.use_keyed_state((self.id.clone(), "scroll"), cx, |_, _| ScrollHandle::new());
+        let handle = self.handle.unwrap_or_else(|| own.read(cx).clone());
+        let gutters = Gutters::of(&self.id, window, cx);
+        let shown = *gutters.0.read(cx);
+        let mut content = div()
+            .id((self.id.clone(), "view"))
+            .size_full()
+            .track_scroll(&handle)
+            .when(self.vertical, |d| d.overflow_y_scroll())
+            .when(self.horizontal, |d| d.overflow_x_scroll())
+            .when(shown.x, |d| d.pr(px(BAR)))
+            .when(shown.y, |d| d.pb(px(BAR)))
+            .children(self.children);
+        // The padding and layout given are the content's, as on one element in CSS; the rest,
+        // such as its size, is the box's.
+        let given = &self.style;
+        content.style().display = given.display;
+        content.style().flex_direction = given.flex_direction;
+        content.style().gap = given.gap.clone();
+        let mut root = div().id(self.id.clone()).relative().min_w_0().min_h_0();
+        root.style().refine(&self.style);
+        root.child(content).child(bars(
+            self.id,
+            handle,
+            self.vertical,
+            self.horizontal,
+            gutters,
+            0.0,
+            window,
+            cx,
+        ))
+    }
+}
+
+/// Which sides a scrollbar has room kept on, known from the last frame.
+#[derive(Clone)]
+pub(crate) struct Gutters(pub gpui::Entity<Point<bool>>);
+
+impl Gutters {
+    pub fn of(id: &ElementId, window: &mut Window, cx: &mut App) -> Self {
+        Self(window.use_keyed_state((id.clone(), "gutters"), cx, |_, _| Point::default()))
+    }
+}
+
+/// One scrollbar as measured: along `axis`, `track` between its arrows, `thumb` in it.
+#[derive(Clone, Copy)]
+struct Bar {
+    axis: Axis,
+    whole: Bounds<Pixels>,
+    start: Pixels,
+    room: Pixels,
+    length: Pixels,
+    most: Pixels,
+}
+
+impl Bar {
+    fn new(axis: Axis, whole: Bounds<Pixels>, handle: &ScrollHandle) -> Option<Self> {
+        let most = handle.max_offset().along(axis);
+        if most <= px(0.5) {
+            return None;
+        }
+        let view = handle.bounds().size.along(axis);
+        let track = whole.size.along(axis) - px(2.0 * ARROW);
+        let length = (track * (view / (view + most)))
+            .max(px(SHORTEST))
+            .min(track);
+        let at = (-handle.offset().along(axis) / most).clamp(0.0, 1.0);
+        let start = whole.origin.along(axis) + px(ARROW) + (track - length) * at;
+        Some(Self {
+            axis,
+            whole,
+            start,
+            room: track - length,
+            length,
+            most,
+        })
+    }
+
+    fn thumb(&self) -> Bounds<Pixels> {
+        let inset = px((BAR - THUMB) / 2.0);
+        match self.axis {
+            Axis::Vertical => Bounds::new(
+                point(self.whole.left() + inset, self.start),
+                size(px(THUMB), self.length),
+            ),
+            Axis::Horizontal => Bounds::new(
+                point(self.start, self.whole.top() + inset),
+                size(self.length, px(THUMB)),
+            ),
+        }
+    }
+}
+
+/// Scrolls `handle` so that `by` more is past, no further than its ends.
+fn scroll_by(handle: &ScrollHandle, axis: Axis, by: Pixels) {
+    let most = handle.max_offset().along(axis);
+    let to = handle
+        .offset()
+        .apply_along(axis, |at| (at - by).clamp(-most, px(0.0)));
+    handle.set_offset(to);
+}
+
+/// The scrollbars of a box scrolled by `handle`, over its right and bottom edges, `foot` short of
+/// the bottom. Put them in the box, after what scrolls.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn bars(
+    id: ElementId,
+    handle: ScrollHandle,
+    vertical: bool,
+    horizontal: bool,
+    gutters: Gutters,
+    foot: f32,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement + use<> {
+    let color = cx.theme().tokens.tint.color(0.14);
+    // Where along the thumb it's held.
+    let held = window.use_keyed_state((id, "held"), cx, |_, _| None::<(Axis, Pixels)>);
+    let measured = handle.clone();
+    canvas(
+        move |bounds, window, cx| {
+            let most = measured.max_offset();
+            let shows = Point {
+                x: vertical && most.y > px(0.5),
+                y: horizontal && most.x > px(0.5),
+            };
+            if *gutters.0.read(cx) != shows {
+                gutters.0.update(cx, |g, cx| {
+                    *g = shows;
+                    cx.notify();
+                });
+                window.request_animation_frame();
+            }
+            let bar = px(BAR);
+            let right = Bounds::from_corners(
+                point(bounds.right() - bar, bounds.top()),
+                point(
+                    bounds.right(),
+                    bounds.bottom() - px(foot).max(if shows.y { bar } else { px(0.0) }),
+                ),
+            );
+            let bottom = Bounds::from_corners(
+                point(bounds.left(), bounds.bottom() - bar),
+                point(
+                    bounds.right() - if shows.x { bar } else { px(0.0) },
+                    bounds.bottom(),
+                ),
+            );
+            [
+                shows
+                    .x
+                    .then(|| Bar::new(Axis::Vertical, right, &measured))
+                    .flatten(),
+                shows
+                    .y
+                    .then(|| Bar::new(Axis::Horizontal, bottom, &measured))
+                    .flatten(),
+            ]
+            .into_iter()
+            .flatten()
+            .map(|bar| {
+                let hitbox = window.insert_hitbox(bar.whole, HitboxBehavior::Normal);
+                (bar, hitbox)
+            })
+            .collect()
+        },
+        move |_, bars: Vec<(Bar, gpui::Hitbox)>, window, _| {
+            for (bar, hitbox) in bars {
+                window.paint_quad(fill(bar.thumb(), color).corner_radii(px(THUMB / 2.0)));
+                if ARROW > 10.0 {
+                    arrows(&bar, color, window);
+                }
+                let axis = bar.axis;
+                let (scroll, grip) = (handle.clone(), held.clone());
+                window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+                    if phase != DispatchPhase::Bubble
+                        || event.button != MouseButton::Left
+                        || !hitbox.is_hovered(window)
+                    {
+                        return;
+                    }
+                    // Neither focuses what's under it nor selects there.
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    let at = event.position.along(axis);
+                    let end = bar.whole.origin.along(axis) + bar.whole.size.along(axis);
+                    let page = scroll.bounds().size.along(axis) * 0.875;
+                    if at >= bar.start && at < bar.start + bar.length {
+                        grip.update(cx, |g, _| *g = Some((axis, at - bar.start)));
+                    } else if at < bar.whole.origin.along(axis) + px(ARROW) {
+                        scroll_by(&scroll, axis, px(-LINE));
+                    } else if at >= end - px(ARROW) {
+                        scroll_by(&scroll, axis, px(LINE));
+                    } else {
+                        scroll_by(&scroll, axis, if at < bar.start { -page } else { page });
+                    }
+                    window.refresh();
+                });
+                let (scroll, grip) = (handle.clone(), held.clone());
+                window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                    let Some((_, from)) = grip.read(cx).filter(|(a, _)| *a == axis) else {
+                        return;
+                    };
+                    if phase == DispatchPhase::Capture && bar.room > px(0.0) {
+                        let first = bar.whole.origin.along(axis) + px(ARROW);
+                        let at = (event.position.along(axis) - from - first) / bar.room;
+                        let to = bar.most * at.clamp(0.0, 1.0);
+                        scroll.set_offset(scroll.offset().apply_along(axis, |_| -to));
+                        window.refresh();
+                    }
+                });
+                let grip = held.clone();
+                window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
+                    if phase == DispatchPhase::Capture && grip.read(cx).is_some() {
+                        grip.update(cx, |g, _| *g = None);
+                    }
+                });
+            }
+        },
+    )
+    .absolute()
+    .inset_0()
+}
+
+/// The small triangles at a scrollbar's ends.
+fn arrows(bar: &Bar, color: Hsla, window: &mut Window) {
+    let along = |main: Pixels, across: f32| {
+        let across = px(across);
+        match bar.axis {
+            Axis::Vertical => point(bar.whole.left() + across, main),
+            Axis::Horizontal => point(main, bar.whole.top() + across),
+        }
+    };
+    let first = bar.whole.origin.along(bar.axis);
+    let last = first + bar.whole.size.along(bar.axis);
+    for (tip, base) in [
+        (first + px(4.0), first + px(8.75)),
+        (last - px(4.0), last - px(8.75)),
+    ] {
+        let mut path = PathBuilder::fill();
+        path.move_to(along(tip, 5.0));
+        path.line_to(along(base, 8.0));
+        path.line_to(along(base, 2.0));
+        path.close();
+        if let Ok(path) = path.build() {
+            window.paint_path(path, color);
+        }
+    }
+}

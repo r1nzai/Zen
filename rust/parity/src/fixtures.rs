@@ -5,16 +5,20 @@ use gpui::{
     IntoElement, ParentElement, RadialExtent, RadialShape, Styled, div, dot_grid, hsla,
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
+use zen::intl::{NumberOptions, NumberStyle};
 use zen::{
-    Accordion, AccordionItem, Alert, AnimatedNumber, Avatar, Backdrop, Badge, BadgeVariant,
-    Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone, ButtonVariant, Card,
-    CardDescription, CardHeader, CardTitle, Checkbox, Chip, Disclosure, EmptyState, GlassExt, Good,
-    Header, Icon, IconName, Inset, Kbd, LoadMore, Marquee, Meter, Motion, Oklch, Orientation,
-    PageHeader, Pagination, Pill, Pills, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup,
-    RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Separator, Slider, SliderSize,
-    Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab,
-    TabBar, TabBarItem, TabPanel, Tabs, TabsVariant, TextSize, ThemeToggle, Timeline, TimelineItem,
-    Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
+    Accordion, AccordionItem, Alert, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
+    BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
+    ButtonVariant, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip, CodeInput,
+    Disclosure, EmptyState, Field, FieldSize, GlassExt, Good, Header, Icon, IconName, Input,
+    InputGroup, InputGroupAddon, InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Meter,
+    Motion, NumberField, Oklch, Orientation, PageHeader, Pagination, Pill, Pills, ProgressRing,
+    Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented,
+    SegmentedItem, Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow,
+    StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs,
+    TabsVariant, TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline,
+    TimelineItem, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt,
+    css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -594,6 +598,8 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "steps" => steps(),
         "folds" => folds(),
         "sliders" => sliders(t),
+        "fields" => fields(),
+        "entries" => entries(),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -1137,6 +1143,117 @@ fn sliders(t: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
+fn fields() -> AnyElement {
+    let row = |a: AnyElement, b: AnyElement| {
+        div()
+            .flex()
+            .items_start()
+            .gap(px(16.0))
+            .child(div().flex_1().min_w_0().child(a))
+            .child(div().flex_1().min_w_0().child(b))
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(row(
+            Input::new("a")
+                .default_value("Groceries")
+                .into_any_element(),
+            Input::new("b").placeholder("Search").into_any_element(),
+        ))
+        .child(row(
+            Input::new("c")
+                .size(FieldSize::Sm)
+                .default_value("Small")
+                .into_any_element(),
+            Input::new("d")
+                .size(FieldSize::Lg)
+                .default_value("Large")
+                .disabled(true)
+                .into_any_element(),
+        ))
+        .child(row(
+            Field::new("e", "Amount")
+                .hint("Each month")
+                .child(
+                    InputGroup::new("group")
+                        .child(InputGroupAddon::new().child("USD"))
+                        .child(InputGroupInput::new("amount").default_value("1,250")),
+                )
+                .into_any_element(),
+            Field::new("f", "Email")
+                .error(Some("That isn't an address"))
+                .child(Input::new("email").default_value("ana@"))
+                .into_any_element(),
+        ))
+        .child(row(
+            Textarea::new("g")
+                .default_value("Rent goes out on the first, food every week.")
+                .h(px(96.0))
+                .into_any_element(),
+            Input::new("h")
+                .password()
+                .default_value("secret")
+                .into_any_element(),
+        ))
+        .into_any_element()
+}
+
+fn entries() -> AnyElement {
+    let column = || {
+        div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(px(16.0))
+    };
+    div()
+        .flex()
+        .items_start()
+        .gap(px(16.0))
+        .child(
+            column()
+                .child(NumberField::new("seats").default_value(12.0).min(0.0))
+                .child(
+                    NumberField::new("rate")
+                        .default_value(0.125)
+                        .max(0.125)
+                        .format(NumberOptions {
+                            style: NumberStyle::Percent,
+                            maximum_fraction_digits: Some(1),
+                            ..NumberOptions::default()
+                        }),
+                )
+                .child(CodeInput::new("code").length(4).default_value("407"))
+                .child(
+                    TagInput::new("tags")
+                        .default_value(["food", "rent", "savings", "holidays", "gifts"])
+                        .placeholder("Add a tag"),
+                )
+                .child(
+                    div()
+                        .text_size(px(24.0))
+                        .line_height(px(32.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(AnimatedMoney::new("money", 1250000, "USD").from_zero(false)),
+                ),
+        )
+        .child(
+            column()
+                .child(
+                    TimeField::new("starts")
+                        .default_value(TimeOfDay::new(15, 5).unwrap())
+                        .locale("en-US"),
+                )
+                .child(TimeField::new("ends").size(FieldSize::Sm).locale("en-GB"))
+                .child(Keypad::new("keypad").w_full()),
+        )
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -1189,6 +1306,8 @@ pub const NAMES: &[&str] = &[
     "steps",
     "folds",
     "sliders",
+    "fields",
+    "entries",
     "header",
 ];
 

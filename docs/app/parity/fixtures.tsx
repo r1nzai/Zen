@@ -5,6 +5,7 @@ import {
     AccordionItem,
     AccordionTrigger,
     Alert,
+    AnimatedMoney,
     AnimatedNumber,
     Avatar,
     Backdrop,
@@ -19,16 +20,24 @@ import {
     CardTitle,
     Checkbox,
     Chip,
+    CodeInput,
     Disclosure,
     DisclosureContent,
     DisclosureTrigger,
     EmptyState,
+    Field,
     Header,
+    Input,
+    InputGroup,
+    InputGroupAddon,
+    InputGroupInput,
     Inset,
     Kbd,
+    Keypad,
     LoadMore,
     Marquee,
     Meter,
+    NumberField,
     PageHeader,
     Pagination,
     Pill,
@@ -53,11 +62,14 @@ import {
     Step,
     Stepper,
     Tab,
+    TagInput,
+    TimeField,
     TabBar,
     TabBarItem,
     TabList,
     TabPanel,
     Tabs,
+    Textarea,
     ThemeToggle,
     Timeline,
     TimelineItem,
@@ -73,7 +85,7 @@ import ChevronLeft from '@zen/icons/chevron-left';
 import Search from '@zen/icons/search';
 import Settings from '@zen/icons/settings';
 import XMark from '@zen/icons/x-mark';
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 
 import topo from '../../../web/packages/backdrop/examples/topo.svg';
 
@@ -902,6 +914,59 @@ function Measures() {
     );
 }
 
+function Fields() {
+    return (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' }}>
+            <Input defaultValue="Groceries" />
+            <Input placeholder="Search" />
+            <Input size="sm" defaultValue="Small" />
+            <Input size="lg" defaultValue="Large" disabled />
+            <Field label="Amount" hint="Each month">
+                <InputGroup>
+                    <InputGroupAddon>USD</InputGroupAddon>
+                    <InputGroupInput defaultValue="1,250" />
+                </InputGroup>
+            </Field>
+            <Field label="Email" error="That isn't an address">
+                <Input defaultValue="ana@" />
+            </Field>
+            <Textarea defaultValue={'Rent goes out on the first, food every week.'} style={{ height: 96 }} />
+            <Input type="password" defaultValue="secret" />
+        </div>
+    );
+}
+
+function Entries() {
+    const [typed, setTyped] = useState('');
+    return (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '100%', gap: 16, justifyItems: 'start' }}>
+                <NumberField aria-label="Seats" defaultValue={12} min={0} />
+                <NumberField
+                    aria-label="Rate"
+                    defaultValue={0.125}
+                    max={0.125}
+                    formatOptions={{ style: 'percent', maximumFractionDigits: 1 }}
+                />
+                <CodeInput aria-label="Code" length={4} defaultValue="407" />
+                <TagInput
+                    aria-label="Tags"
+                    defaultValue={['food', 'rent', 'savings', 'holidays', 'gifts']}
+                    placeholder="Add a tag"
+                />
+                <span style={{ fontSize: 24, lineHeight: '32px', fontWeight: 600 }}>
+                    <AnimatedMoney value={1250000} currency="USD" fromZero={false} />
+                </span>
+            </div>
+            <div style={{ display: 'grid', gap: 16, justifyItems: 'start' }}>
+                <TimeField aria-label="Starts" defaultValue="15:05" locale="en-US" />
+                <TimeField aria-label="Ends" size="sm" locale="en-GB" />
+                <Keypad value={typed} onValueChange={setTyped} style={{ width: '100%' }} />
+            </div>
+        </div>
+    );
+}
+
 function Bar() {
     return (
         // Its own scroller: the header is sticky, and the scene's padding would hold it 16px down.
@@ -951,5 +1016,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     steps: Steps,
     folds: Folds,
     sliders: Sliders,
+    fields: Fields,
+    entries: Entries,
     header: Bar,
 };
