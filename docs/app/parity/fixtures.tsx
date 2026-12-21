@@ -137,6 +137,36 @@ function Gradients() {
     );
 }
 
+// Radial and multi-stop gradients, as Zen's glows, lights, aurora, vignette and tracks use them.
+function Radial() {
+    const cell = (i: number): CSSProperties => ({
+        position: 'absolute',
+        left: (i % 3) * 148,
+        top: Math.floor(i / 3) * 116,
+        width: 140,
+        height: 100,
+        borderRadius: 'var(--radius)',
+    });
+    const backgrounds = [
+        `radial-gradient(120px circle at 30px 20px, ${ok('glow', 0.7)}, ${ok('glow-2', 0.2)} 40%, transparent 65%)`,
+        `radial-gradient(60px circle at center, ${ok('glow', 0.9)}, ${ok('glow-2', 0.3)} 45%, transparent 70%)`,
+        `radial-gradient(ellipse at 50% 20%, transparent 40%, ${ok('background', 0.85)} 100%), ${ok('primary')}`,
+        `radial-gradient(circle at 30% 25%, ${ok('glow', 0.9)}, ${ok('primary', 0.55)})`,
+        `radial-gradient(circle 80px at calc(100% - 20px) calc(100% + 10px), ${ok('glow-2', 0.7)}, transparent)`,
+        `radial-gradient(circle closest-side at 30% 50%, ${ok('glow')}, transparent)`,
+        `radial-gradient(ellipse 60px 30px at 50% 50%, ${ok('destructive')}, transparent)`,
+        `linear-gradient(to right, ${ok('muted')} 30%, ${ok('primary')} 30% 70%, ${ok('muted')} 70%)`,
+        `linear-gradient(135deg, ${ok('primary')}, ${ok('glow-2', 0.3)})`,
+    ];
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            {backgrounds.map((background, i) => (
+                <div key={i} style={{ ...cell(i), background }} />
+            ))}
+        </div>
+    );
+}
+
 const SIZES = [12, 14, 16, 20, 24];
 const WEIGHTS = [400, 500, 600, 700];
 
@@ -243,6 +273,7 @@ function Glass() {
 
 export const FIXTURES: Record<string, () => ReactNode> = {
     glass: Glass,
+    radial: Radial,
     colors: Colors,
     borders: Borders,
     shadows: Shadows,

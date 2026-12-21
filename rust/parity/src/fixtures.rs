@@ -1,8 +1,9 @@
 //! The scenes in docs/app/parity/fixtures.tsx, drawn by Zen for GPUI.
 
 use gpui::{
-    AnyElement, Div, FontWeight, IntoElement, ParentElement, Styled, div, hsla, linear_color_stop,
-    linear_gradient, px, relative,
+    AnyElement, Background, ColorSpace, Div, FontWeight, GradientPosition, IntoElement,
+    ParentElement, RadialExtent, RadialShape, Styled, div, hsla, linear_color_stop,
+    linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
 use zen::{GlassExt, Oklch, Tokens, css_shadow};
 
@@ -122,6 +123,104 @@ fn gradients(t: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
+fn radial(t: &Tokens) -> AnyElement {
+    let cell = |i: usize| {
+        div()
+            .absolute()
+            .left(px((i % 3) as f32 * 148.0))
+            .top(px((i / 3) as f32 * 116.0))
+            .w(px(140.0))
+            .h(px(100.0))
+            .rounded(px(t.radius))
+    };
+    let stop = linear_color_stop;
+    let clear = hsla(0.0, 0.0, 0.0, 0.0);
+    let at = GradientPosition::fraction;
+    let backgrounds: [Background; 9] = [
+        radial_gradient(
+            RadialShape::Circle(px(120.0)),
+            GradientPosition::offset(px(30.0), px(20.0)),
+            &[
+                stop(t.glow.color(0.7), 0.0),
+                stop(t.glow_2.color(0.2), 0.4),
+                stop(clear, 0.65),
+            ],
+        ),
+        radial_gradient(
+            RadialShape::Circle(px(60.0)),
+            at(0.5, 0.5),
+            &[
+                stop(t.glow.color(0.9), 0.0),
+                stop(t.glow_2.color(0.3), 0.45),
+                stop(clear, 0.7),
+            ],
+        ),
+        radial_gradient(
+            RadialShape::EllipseTo(RadialExtent::FarthestCorner),
+            at(0.5, 0.2),
+            &[stop(clear, 0.4), stop(t.background.color(0.85), 1.0)],
+        ),
+        radial_gradient(
+            RadialShape::CircleTo(RadialExtent::FarthestCorner),
+            at(0.3, 0.25),
+            &[
+                stop(t.glow.color(0.9), 0.0),
+                stop(t.primary.color(0.55), 1.0),
+            ],
+        ),
+        radial_gradient(
+            RadialShape::Circle(px(80.0)),
+            at(1.0, 1.0).plus(px(-20.0), px(10.0)),
+            &[stop(t.glow_2.color(0.7), 0.0), stop(clear, 1.0)],
+        ),
+        radial_gradient(
+            RadialShape::CircleTo(RadialExtent::ClosestSide),
+            at(0.3, 0.5),
+            &[stop(t.glow.color(1.0), 0.0), stop(clear, 1.0)],
+        ),
+        radial_gradient(
+            RadialShape::Ellipse(px(60.0), px(30.0)),
+            at(0.5, 0.5),
+            &[stop(t.destructive.color(1.0), 0.0), stop(clear, 1.0)],
+        ),
+        linear_gradient_stops(
+            90.0,
+            &[
+                stop(t.muted.color(1.0), 0.3),
+                stop(t.primary.color(1.0), 0.3),
+                stop(t.primary.color(1.0), 0.7),
+                stop(t.muted.color(1.0), 0.7),
+            ],
+        ),
+        linear_gradient_stops(
+            135.0,
+            &[
+                stop(t.primary.color(1.0), 0.0),
+                stop(t.glow_2.color(0.3), 1.0),
+            ],
+        ),
+    ];
+    div()
+        .relative()
+        .size_full()
+        .children(backgrounds.into_iter().enumerate().map(|(i, background)| {
+            let background = background.color_space(ColorSpace::Oklab);
+            if i == 2 {
+                // A vignette over a fill: two layers.
+                cell(i).bg(t.primary.color(1.0)).child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .rounded(px(t.radius))
+                        .bg(background),
+                )
+            } else {
+                cell(i).bg(background)
+            }
+        }))
+        .into_any_element()
+}
+
 fn text(t: &Tokens) -> AnyElement {
     let line = |size: f32| div().text_size(px(size)).line_height(relative(1.4));
     div()
@@ -218,11 +317,20 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "gradients" => gradients(t),
         "text" => text(t),
         "glass" => glass(theme),
+        "radial" => radial(t),
         _ => return None,
     })
 }
 
-pub const NAMES: [&str; 6] = ["colors", "borders", "shadows", "gradients", "text", "glass"];
+pub const NAMES: [&str; 7] = [
+    "colors",
+    "borders",
+    "shadows",
+    "gradients",
+    "text",
+    "glass",
+    "radial",
+];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
     div()
