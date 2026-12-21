@@ -106,9 +106,18 @@ fn show(names: Vec<&'static str>) {
     });
 }
 
-// Two frames on, so layout and text have settled; then the next scene, or quit.
+// Once layout, text and entry animations have settled (as Edge's capture lets virtual time run
+// on), then the next scene, or quit.
 fn capture(view: Entity<Scene>, window: &mut Window) {
+    window.on_next_frame(move |window, _| settle(view, window, std::time::Instant::now()));
+}
+
+fn settle(view: Entity<Scene>, window: &mut Window, since: std::time::Instant) {
     window.on_next_frame(move |window, _| {
+        if since.elapsed() < std::time::Duration::from_millis(1500) {
+            window.refresh();
+            return settle(view, window, since);
+        }
         window.on_next_frame(move |window, cx| {
             let image = window.render_to_image().expect("the frame renders");
             let scale = window.scale_factor();

@@ -9,7 +9,7 @@
 // For each scene it writes rust/parity/out/<name>.png (web | GPUI | difference ×4) and prints how
 // far apart they are.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,8 +46,16 @@ const names = args.length
           'notices',
           'empty',
           'heading',
+          'people',
+          'measures',
+          'header',
       ];
 if (!gpui) throw new Error('parity: --gpui <dir> is required');
+const up = await fetch(`${url}/parity/colors`).then(
+    (r) => r.ok,
+    () => false,
+);
+if (!up) throw new Error(`parity: nothing serves ${url}/parity/ (node .claude/skills/verify-zen/zen.mjs launch)`);
 
 const out = join(root, 'rust/parity/out');
 mkdirSync(join(out, 'web'), { recursive: true });
@@ -66,6 +74,7 @@ const winPath = (p) => execFileSync('wslpath', ['-w', p]).toString().trim();
 
 async function capture(name) {
     const file = join(out, 'web', `${name}.png`);
+    rmSync(file, { force: true });
     if (existsSync(EDGE)) {
         execFileSync(
             EDGE,

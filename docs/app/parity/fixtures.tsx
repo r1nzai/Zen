@@ -1,8 +1,12 @@
 // Scenes drawn identically by the web and by rust/parity, to measure Zen for GPUI against the web.
 import {
     Alert,
+    AnimatedNumber,
+    Avatar,
     Backdrop,
     Badge,
+    Breadcrumb,
+    Breadcrumbs,
     Button,
     Card,
     CardDescription,
@@ -10,17 +14,26 @@ import {
     CardTitle,
     Chip,
     EmptyState,
+    Header,
     Inset,
     Kbd,
+    Marquee,
+    Meter,
     PageHeader,
+    ProgressRing,
     Separator,
+    Sparkline,
     Stat,
     StatRow,
     StatusPill,
     StatusPillAction,
+    Timeline,
+    TimelineItem,
+    Trend,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
+import Calendar from '@zen/icons/calendar';
 import ChevronLeft from '@zen/icons/chevron-left';
 import Search from '@zen/icons/search';
 import Settings from '@zen/icons/settings';
@@ -606,6 +619,70 @@ function Heading() {
     );
 }
 
+function People() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={line}>
+                <Avatar name="Ada" />
+                <Avatar name="zoë" className="size-12 text-lg" />
+                <Breadcrumbs>
+                    <Breadcrumb href="#">Home</Breadcrumb>
+                    <Breadcrumb href="#">Reports</Breadcrumb>
+                    <Breadcrumb current>December</Breadcrumb>
+                </Breadcrumbs>
+            </div>
+            <div style={line}>
+                <Trend value={0.124}>vs last month</Trend>
+                <Trend value={0.05} good="down" />
+                <Trend value={0} />
+            </div>
+            <Timeline>
+                <TimelineItem title="Budget set" time="Dec 1" />
+                <TimelineItem title="Rent paid" time="Dec 3" icon={<Calendar className="size-3.5" />}>
+                    On time, as every month.
+                </TimelineItem>
+                <TimelineItem title="Saving now" time="Today" active />
+            </Timeline>
+        </div>
+    );
+}
+
+function Measures() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Meter value={40} label="Food" detail="400 / 1,000" hint="600 left" />
+            <Meter value={90} label="Fun" detail="90 / 100" marks={[25, 50, 75]} />
+            <Meter value={120} label="Travel" detail="120 / 100" hint="20 over" />
+            <div style={{ ...line, gap: 16 }}>
+                <ProgressRing value={0.62} label="Goal">
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>62%</span>
+                </ProgressRing>
+                <Sparkline values={[3, 5, 4, 8, 6, NaN, 7, 9, 12]} />
+                <Sparkline values={[9, 7, 8, 4, 3]} tone="negative" area={false} />
+                <AnimatedNumber value={1234} fromZero={false} className="text-xl font-semibold" />
+            </div>
+            <div style={{ width: 160, fontSize: 14 }}>
+                <Marquee>A song with a title far too long to fit</Marquee>
+            </div>
+        </div>
+    );
+}
+
+function Bar() {
+    return (
+        // Its own scroller: the header is sticky, and the scene's padding would hold it 16px down.
+        <div style={{ position: 'relative', height: 'calc(100% + 32px)', margin: -16, overflow: 'auto' }}>
+            <Header skipLabel={null}>
+                <span style={{ fontWeight: 600 }}>Zen</span>
+                <Button variant="ghost" size="sm">
+                    Sign in
+                </Button>
+            </Header>
+            <p style={{ padding: 16, fontSize: 14, lineHeight: '20px' }}>Content under the bar.</p>
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -631,4 +708,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     notices: Notices,
     empty: Empty,
     heading: Heading,
+    people: People,
+    measures: Measures,
+    header: Bar,
 };

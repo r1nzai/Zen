@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useParams } from 'react-router';
 
 import { FIXTURES, SIZE } from '../parity/fixtures';
@@ -7,6 +8,15 @@ import { FIXTURES, SIZE } from '../parity/fixtures';
 export default function Parity() {
     const { name = '' } = useParams();
     const Fixture = FIXTURES[name];
+    // Headless Edge's virtual time doesn't move compositor animations (a clip-path reveal): ended ones are drawn ended.
+    useEffect(() => {
+        const timer = setInterval(() => {
+            for (const a of document.getAnimations()) {
+                if (a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+            }
+        }, 100);
+        return () => clearInterval(timer);
+    }, []);
     return (
         <div
             data-parity={name}

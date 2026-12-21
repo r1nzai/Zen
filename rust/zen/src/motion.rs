@@ -1,10 +1,13 @@
 //! Zen's motion: theme.css's timing functions, springs and animations, as Motion.kt has them.
 
-use std::{rc::Rc, time::Duration};
+use std::{
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use gpui::{
-    Animation, AnimationElement, AnimationExt, ElementId, IntoElement, Pixels, Point, Styled,
-    point, px,
+    Animation, AnimationElement, AnimationExt, App, Canvas, ElementId, IntoElement, Pixels, Point,
+    Styled, Window, canvas, point, px,
 };
 
 /// The timing functions Zen's CSS uses.
@@ -286,6 +289,84 @@ pub trait MotionExt: Styled + IntoElement + 'static {
 }
 
 impl<E: Styled + IntoElement + 'static> MotionExt for E {}
+
+/// A number moving to `target` over `duration_ms` on `easing` whenever `target` changes, from
+/// wherever it was, as a CSS transition on it moves; `initial` is where it starts the first time
+/// (the target, for no motion until it first changes). Instant with reduced motion.
+pub fn animated_value(
+    id: impl Into<ElementId>,
+    initial: f32,
+    target: f32,
+    duration_ms: u32,
+    easing: impl Fn(f32) -> f32,
+    window: &mut Window,
+    cx: &mut App,
+) -> f32 {
+    struct Moving {
+        from: f32,
+        to: f32,
+        start: Instant,
+    }
+    let state = window.use_keyed_state(id, cx, |_, _| Moving {
+        from: initial,
+        to: target,
+        start: Instant::now(),
+    });
+    let now = Instant::now();
+    let at = |m: &Moving| {
+        let t = (now.duration_since(m.start).as_secs_f32() * 1000.0 / duration_ms.max(1) as f32)
+            .min(1.0);
+        (m.from + (m.to - m.from) * easing(t), t)
+    };
+    if cx.reduce_motion() || duration_ms == 0 {
+        state.update(cx, |m, _| {
+            *m = Moving {
+                from: target,
+                to: target,
+                start: now,
+            }
+        });
+        return target;
+    }
+    let (value, t) = state.update(cx, |m, _| {
+        if m.to != target {
+            let (current, _) = at(m);
+            *m = Moving {
+                from: current,
+                to: target,
+                start: now,
+            };
+        }
+        at(m)
+    });
+    if t < 1.0 {
+        window.request_animation_frame();
+    }
+    value
+}
+
+/// When an element was first on screen, for animations held at their start until they're seen
+/// (a chart drawing itself in): `None` until then. Put the returned probe inside the element.
+pub fn seen_since(
+    id: impl Into<ElementId>,
+    window: &mut Window,
+    cx: &mut App,
+) -> (Option<Instant>, Canvas<()>) {
+    let state = window.use_keyed_state(id, cx, |_, _| None::<Instant>);
+    let since = *state.read(cx);
+    let probe = canvas(
+        move |bounds, window, cx| {
+            if state.read(cx).is_none() && bounds.intersects(&window.content_mask().bounds) {
+                state.update(cx, |since, _| *since = Some(Instant::now()));
+                window.refresh();
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .size_full();
+    (since, probe)
+}
 
 #[cfg(test)]
 mod tests {

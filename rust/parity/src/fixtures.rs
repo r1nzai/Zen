@@ -6,10 +6,12 @@ use gpui::{
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
 use zen::{
-    Alert, Backdrop, Badge, BadgeVariant, Button, ButtonSize, ButtonTone, ButtonVariant, Card,
-    CardDescription, CardHeader, CardTitle, Chip, EmptyState, GlassExt, Icon, IconName, Inset, Kbd,
-    Motion, Oklch, PageHeader, Separator, Stat, StatRow, StatusPill, StatusPillAction, TextSize,
-    Tokens, Tone, ZenTextExt, css_shadow,
+    Alert, AnimatedNumber, Avatar, Backdrop, Badge, BadgeVariant, Breadcrumb, Breadcrumbs, Button,
+    ButtonSize, ButtonTone, ButtonVariant, Card, CardDescription, CardHeader, CardTitle, Chip,
+    EmptyState, GlassExt, Good, Header, Icon, IconName, Inset, Kbd, Marquee, Meter, Motion, Oklch,
+    PageHeader, ProgressRing, Separator, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    StatusPillAction, TextSize, Timeline, TimelineItem, Tokens, Tone, Trend, ZenTextExt,
+    css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -580,6 +582,9 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "notices" => notices(),
         "empty" => empty(),
         "heading" => heading(),
+        "people" => people(),
+        "measures" => measures(),
+        "header" => header(),
         "contours" => div()
             .relative()
             .size_full()
@@ -726,6 +731,120 @@ fn heading() -> AnyElement {
         .into_any_element()
 }
 
+fn people() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            line()
+                .child(Avatar::new("Ada"))
+                .child(Avatar::new("zoë").size(px(48.0)).text(TextSize::Lg))
+                .child(Breadcrumbs::new([
+                    Breadcrumb::new("home", "Home"),
+                    Breadcrumb::new("reports", "Reports"),
+                    Breadcrumb::new("december", "December").current(true),
+                ])),
+        )
+        .child(
+            line()
+                .child(Trend::new(0.124).child("vs last month"))
+                .child(Trend::new(0.05).good(Good::Down))
+                .child(Trend::new(0.0)),
+        )
+        .child(Timeline::new([
+            TimelineItem::new("Budget set").time("Dec 1"),
+            TimelineItem::new("Rent paid")
+                .time("Dec 3")
+                .icon(Icon::new(IconName::Calendar).size(px(14.0)))
+                .child("On time, as every month."),
+            TimelineItem::new("Saving now").time("Today").active(true),
+        ]))
+        .into_any_element()
+}
+
+fn measures() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            Meter::new("food", 40.0)
+                .label("Food")
+                .detail("400 / 1,000")
+                .hint("600 left"),
+        )
+        .child(
+            Meter::new("fun", 90.0)
+                .label("Fun")
+                .detail("90 / 100")
+                .marks([25.0, 50.0, 75.0]),
+        )
+        .child(
+            Meter::new("travel", 120.0)
+                .label("Travel")
+                .detail("120 / 100")
+                .hint("20 over"),
+        )
+        .child(
+            line()
+                .gap(px(16.0))
+                .child(
+                    ProgressRing::new("goal", 0.62, "Goal").child(
+                        div()
+                            .text_size(px(14.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("62%"),
+                    ),
+                )
+                .child(Sparkline::new(
+                    "up",
+                    [3.0, 5.0, 4.0, 8.0, 6.0, f64::NAN, 7.0, 9.0, 12.0],
+                ))
+                .child(
+                    Sparkline::new("down", [9.0, 7.0, 8.0, 4.0, 3.0])
+                        .tone(SparklineTone::Negative)
+                        .area(false),
+                )
+                .child(
+                    AnimatedNumber::new("total", 1234.0)
+                        .from_zero(false)
+                        .text(TextSize::Xl)
+                        .font_weight(FontWeight::SEMIBOLD),
+                ),
+        )
+        .child(div().w(px(160.0)).text_size(px(14.0)).child(Marquee::new(
+            "song",
+            "A song with a title far too long to fit",
+        )))
+        .into_any_element()
+}
+
+fn header() -> AnyElement {
+    div()
+        .relative()
+        .h_full()
+        .m(px(-16.0))
+        .child(
+            Header::new()
+                .child(div().font_weight(FontWeight::SEMIBOLD).child("Zen"))
+                .child(
+                    Button::new("sign-in")
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .child("Sign in"),
+                ),
+        )
+        .child(
+            div()
+                .p(px(16.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
+                .child("Content under the bar."),
+        )
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -744,6 +863,9 @@ pub const NAMES: &[&str] = &[
     "notices",
     "empty",
     "heading",
+    "people",
+    "measures",
+    "header",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
