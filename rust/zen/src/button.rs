@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, App, ClickEvent, CursorStyle, ElementId, FontWeight, Hsla, IntoElement,
-    ParentElement, RenderOnce, SharedString, StyleRefinement, Styled, Window, div, hsla,
+    ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Window, div, hsla,
     linear_color_stop, linear_gradient, prelude::*, px,
 };
 
@@ -88,10 +88,10 @@ pub struct Button {
     tone: ButtonTone,
     disabled: bool,
     loading: bool,
-    popup_open: bool,
+    popup_open: Option<bool>,
     color: Option<Hsla>,
     label: Option<SharedString>,
-    on_click: Option<OnClick>,
+    on_click: Vec<OnClick>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -105,10 +105,10 @@ impl Button {
             tone: ButtonTone::Default,
             disabled: false,
             loading: false,
-            popup_open: false,
+            popup_open: None,
             color: None,
             label: None,
-            on_click: None,
+            on_click: Vec::new(),
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
@@ -142,7 +142,7 @@ impl Button {
 
     /// Holds the hover look while the popup it opens is open.
     pub fn popup_open(mut self, open: bool) -> Self {
-        self.popup_open = open;
+        self.popup_open = Some(open);
         self
     }
 
@@ -159,11 +159,12 @@ impl Button {
         self
     }
 
+    /// Called when it's pressed, after any handler set before.
     pub fn on_click(
         mut self,
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
-        self.on_click = Some(Box::new(handler));
+        self.on_click.push(Box::new(handler));
         self
     }
 }
@@ -239,6 +240,9 @@ impl RenderOnce for Button {
 
         let mut button = div()
             .id(self.id.clone())
+            .role(Role::Button)
+            .when_some(self.label.clone(), |b, label| b.aria_label(label))
+            .when_some(self.popup_open, |b, open| b.aria_expanded(open))
             .relative()
             .flex()
             .flex_none()
@@ -264,7 +268,7 @@ impl RenderOnce for Button {
             };
         }
 
-        let hovered = self.popup_open;
+        let hovered = self.popup_open == Some(true);
         let white = |a: f32| hsla(0.0, 0.0, 1.0, a);
         match self.variant {
             ButtonVariant::Default if negative => {
@@ -372,9 +376,8 @@ impl RenderOnce for Button {
             .track_focus(&focus)
             .cursor(CursorStyle::PointingHand)
             .when(!link, |b| b.active(|s| s.layer_scale(0.97)));
-        match self.on_click {
-            Some(handler) => button.on_click(handler),
-            None => button,
-        }
+        self.on_click
+            .into_iter()
+            .fold(button, |button, handler| button.on_click(handler))
     }
 }

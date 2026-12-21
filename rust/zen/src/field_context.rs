@@ -21,13 +21,21 @@ pub struct FieldControl {
 }
 
 thread_local! {
-    static AROUND: RefCell<Vec<FieldControl>> = const { RefCell::new(Vec::new()) };
+    static AROUND: RefCell<Vec<Option<FieldControl>>> = const { RefCell::new(Vec::new()) };
 }
 
 impl FieldControl {
     /// The field around what's being rendered, for a control of your own.
     pub fn around() -> Option<FieldControl> {
-        AROUND.with_borrow(|fields| fields.last().cloned())
+        AROUND.with_borrow(|fields| fields.last().cloned().flatten())
+    }
+
+    /// Runs `f` with no field around: a popup's own controls aren't the field's.
+    pub(crate) fn outside<R>(f: impl FnOnce() -> R) -> R {
+        AROUND.with_borrow_mut(|fields| fields.push(None));
+        let result = f();
+        AROUND.with_borrow_mut(|fields| fields.pop());
+        result
     }
 
     /// `child`, whose controls see this field.
@@ -46,7 +54,7 @@ pub(crate) struct FieldScope {
 
 impl FieldScope {
     fn within<R>(&mut self, f: impl FnOnce(&mut AnyElement) -> R) -> R {
-        AROUND.with_borrow_mut(|fields| fields.push(self.field.clone()));
+        AROUND.with_borrow_mut(|fields| fields.push(Some(self.field.clone())));
         let result = f(&mut self.child);
         AROUND.with_borrow_mut(|fields| fields.pop());
         result

@@ -7,15 +7,15 @@ use gpui::{
 };
 use zen::intl::{NumberOptions, NumberStyle};
 use zen::{
-    Accordion, AccordionItem, Alert, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
+    Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
     ButtonVariant, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip, CodeInput,
     Disclosure, EmptyState, Field, FieldSize, GlassExt, Good, Header, Icon, IconName, Input,
     InputGroup, InputGroupAddon, InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Meter,
-    Motion, NumberField, Oklch, Orientation, PageHeader, Pagination, Pill, Pills, ProgressRing,
-    Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented,
-    SegmentedItem, Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow,
-    StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs,
+    Motion, NumberField, Oklch, Orientation, PageHeader, Pagination, Pill, Pills, Popover,
+    ProgressRing, Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes,
+    Segmented, SegmentedItem, Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat,
+    StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs,
     TabsVariant, TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline,
     TimelineItem, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt,
     css_shadow,
@@ -600,6 +600,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "sliders" => sliders(t),
         "fields" => fields(),
         "entries" => entries(),
+        "popups" => popups(),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -1254,6 +1255,57 @@ fn entries() -> AnyElement {
         .into_any_element()
 }
 
+fn popups() -> AnyElement {
+    let text = |s: &'static str| div().text_size(px(14.0)).line_height(px(20.0)).child(s);
+    div()
+        .relative()
+        .h_full()
+        .child(
+            div().absolute().left(px(0.0)).top(px(0.0)).child(
+                Popover::new("filters")
+                    .default_open(true)
+                    .align(Align::Start)
+                    .trigger(
+                        Button::new("open")
+                            .variant(ButtonVariant::Outline)
+                            .child("Filters"),
+                    )
+                    .w(px(220.0))
+                    .p(px(16.0))
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .line_height(px(20.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child("Show"),
+                    )
+                    .child(
+                        div()
+                            .mt(px(8.0))
+                            .child(Checkbox::new("paid").child("Paid").default_checked(true)),
+                    )
+                    .child(div().mt(px(8.0)).child(Checkbox::new("due").child("Due"))),
+            ),
+        )
+        // Glass blurs what's behind it.
+        .child(
+            div()
+                .absolute()
+                .left(px(120.0))
+                .top(px(56.0))
+                .size(px(40.0))
+                .bg(gpui::rgb(0x22c55e)),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(260.0))
+                .top(px(8.0))
+                .child(text("Beside the popover")),
+        )
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -1308,6 +1360,7 @@ pub const NAMES: &[&str] = &[
     "sliders",
     "fields",
     "entries",
+    "popups",
     "header",
 ];
 

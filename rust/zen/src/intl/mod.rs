@@ -1,5 +1,6 @@
 //! Formatting as Intl formats in Chrome, from CLDR's own data (generated into data.rs): no ICU.
 
+#[allow(clippy::invisible_characters)]
 mod data;
 mod date;
 mod decimal;

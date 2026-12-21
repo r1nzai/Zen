@@ -43,6 +43,9 @@ import {
     Pill,
     PillIndicator,
     Pills,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
     ProgressRing,
     Radio,
     RadioCard,
@@ -967,6 +970,34 @@ function Entries() {
     );
 }
 
+function Popups() {
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            <div style={{ position: 'absolute', left: 0, top: 0 }}>
+                <Popover defaultOpen>
+                    <PopoverTrigger asChild>
+                        <Button variant="outline">Filters</Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" style={{ width: 220, padding: 16 }}>
+                        <div style={{ fontSize: 14, lineHeight: '20px', fontWeight: 500 }}>Show</div>
+                        <div style={{ marginTop: 8, display: 'flex' }}>
+                            <Checkbox defaultChecked>Paid</Checkbox>
+                        </div>
+                        <div style={{ marginTop: 8, display: 'flex' }}>
+                            <Checkbox>Due</Checkbox>
+                        </div>
+                    </PopoverContent>
+                </Popover>
+            </div>
+            {/* Glass blurs what's behind it. */}
+            <div style={{ position: 'absolute', left: 120, top: 56, width: 40, height: 40, background: '#22c55e' }} />
+            <div style={{ position: 'absolute', left: 260, top: 8, fontSize: 14, lineHeight: '20px' }}>
+                Beside the popover
+            </div>
+        </div>
+    );
+}
+
 function Bar() {
     return (
         // Its own scroller: the header is sticky, and the scene's padding would hold it 16px down.
@@ -1018,5 +1049,6 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     sliders: Sliders,
     fields: Fields,
     entries: Entries,
+    popups: Popups,
     header: Bar,
 };

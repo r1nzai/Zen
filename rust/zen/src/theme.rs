@@ -38,7 +38,7 @@ pub fn init(cx: &mut App) {
         .add_fonts(vec![Cow::Borrowed(GEIST)])
         .expect("Geist is a valid font");
     cx.set_global(Theme::dark());
-    cx.set_tab_moves_focus(true);
+    cx.on_unhandled_key(crate::popup::unhandled_key);
 }
 
 /// Changes the theme in every window.

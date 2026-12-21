@@ -57,6 +57,7 @@ const names = args.length
           'sliders',
           'fields',
           'entries',
+          'popups',
           'header',
       ];
 if (!gpui) throw new Error('parity: --gpui <dir> is required');
