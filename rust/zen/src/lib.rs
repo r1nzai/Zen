@@ -7,7 +7,7 @@ mod theme;
 mod tokens;
 
 pub use button::{Button, ButtonSize, ButtonVariant};
-pub use color::{Oklch, Shadow};
+pub use color::{Oklch, Shadow, css_shadow};
 pub use glass::GlassExt;
 pub use theme::{ActiveTheme, Theme, init};
 pub use tokens::Tokens;

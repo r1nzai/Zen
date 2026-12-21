@@ -1,9 +1,9 @@
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div,
-    hsla, linear_color_stop, linear_gradient, prelude::*, px,
+    App, ClickEvent, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString,
+    Styled, Window, div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
 };
 
-use crate::{ActiveTheme, color::Shadow};
+use crate::{ActiveTheme, color::Shadow, css_shadow};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonVariant {
@@ -65,7 +65,10 @@ impl Button {
         self
     }
 
-    pub fn on_click(mut self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+    pub fn on_click(
+        mut self,
+        handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
         self.on_click = Some(Box::new(handler));
         self
     }
@@ -79,14 +82,17 @@ impl RenderOnce for Button {
             ButtonSize::Sm => (32.0, 12.0, 12.0),
             ButtonSize::Lg => (44.0, 24.0, 14.0),
         };
-        let glow = |y: f32, blur: f32, spread: f32, a: f32| Shadow { x: 0.0, y, blur, spread, color: t.glow.color(a) }.to_gpui();
-        let top_light = |a: f32| gpui::BoxShadow {
-            color: hsla(0.0, 0.0, 1.0, a),
-            offset: gpui::point(px(0.0), px(1.0)),
-            blur_radius: px(0.0),
-            spread_radius: px(0.0),
-            inset: true,
+        let glow = |y: f32, blur: f32, spread: f32, a: f32| {
+            Shadow {
+                x: 0.0,
+                y,
+                blur,
+                spread,
+                color: t.glow.color(a),
+            }
+            .to_gpui()
         };
+        let top_light = |a: f32| css_shadow(hsla(0.0, 0.0, 1.0, a), 0.0, 1.0, 0.0, 0.0, true);
         let k = t.glow_k();
 
         let base = div()
@@ -103,35 +109,47 @@ impl RenderOnce for Button {
             .whitespace_nowrap()
             .child(self.label);
 
-        let styled = match self.variant {
-            ButtonVariant::Default => base
-                .bg(t.primary.color(1.0))
-                .text_color(t.primary_foreground.color(1.0))
-                .child(
-                    div().absolute().inset_0().rounded(px(t.radius)).bg(linear_gradient(
-                        180.0,
-                        linear_color_stop(hsla(0.0, 0.0, 1.0, 0.16), 0.0),
-                        linear_color_stop(hsla(0.0, 0.0, 1.0, 0.0), 1.0),
-                    )),
-                )
-                .shadow(vec![glow(0.0, 0.0, 1.0, 0.55), glow(0.0, 22.0, -6.0, 0.7 * k), top_light(0.3)])
-                .hover(move |s| s.shadow(vec![glow(0.0, 0.0, 1.0, 0.8), glow(0.0, 28.0, -4.0, 0.85 * k), top_light(0.35)])),
-            ButtonVariant::Secondary => base
-                .bg(t.primary.color(0.15))
-                .text_color(t.foreground.color(1.0))
-                .border_1()
-                .border_color(t.primary.color(0.25))
-                .hover(move |s| s.bg(t.primary.color(0.25))),
-            ButtonVariant::Outline => base
-                .bg(t.tint.color(0.03))
-                .text_color(t.foreground.color(1.0))
-                .border_1()
-                .border_color(t.tint.color(0.1))
-                .hover(move |s| s.bg(t.tint.color(0.07)).border_color(t.tint.color(0.2))),
-            ButtonVariant::Ghost => base
-                .text_color(t.muted_foreground.color(1.0))
-                .hover(move |s| s.bg(t.tint.color(0.06)).text_color(t.foreground.color(1.0))),
-        };
+        let styled =
+            match self.variant {
+                ButtonVariant::Default => {
+                    base.bg(t.primary.color(1.0))
+                        .text_color(t.primary_foreground.color(1.0))
+                        .child(div().absolute().inset_0().rounded(px(t.radius)).bg(
+                            linear_gradient(
+                                180.0,
+                                linear_color_stop(hsla(0.0, 0.0, 1.0, 0.16), 0.0),
+                                linear_color_stop(hsla(0.0, 0.0, 1.0, 0.0), 1.0),
+                            ),
+                        ))
+                        .shadow(vec![
+                            glow(0.0, 0.0, 1.0, 0.55),
+                            glow(0.0, 22.0, -6.0, 0.7 * k),
+                            top_light(0.3),
+                        ])
+                        .hover(move |s| {
+                            s.shadow(vec![
+                                glow(0.0, 0.0, 1.0, 0.8),
+                                glow(0.0, 28.0, -4.0, 0.85 * k),
+                                top_light(0.35),
+                            ])
+                        })
+                }
+                ButtonVariant::Secondary => base
+                    .bg(t.primary.color(0.15))
+                    .text_color(t.foreground.color(1.0))
+                    .border_1()
+                    .border_color(t.primary.color(0.25))
+                    .hover(move |s| s.bg(t.primary.color(0.25))),
+                ButtonVariant::Outline => base
+                    .bg(t.tint.color(0.03))
+                    .text_color(t.foreground.color(1.0))
+                    .border_1()
+                    .border_color(t.tint.color(0.1))
+                    .hover(move |s| s.bg(t.tint.color(0.07)).border_color(t.tint.color(0.2))),
+                ButtonVariant::Ghost => base
+                    .text_color(t.muted_foreground.color(1.0))
+                    .hover(move |s| s.bg(t.tint.color(0.06)).text_color(t.foreground.color(1.0))),
+            };
 
         if self.disabled {
             return styled.opacity(0.5);

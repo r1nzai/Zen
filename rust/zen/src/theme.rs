@@ -4,7 +4,8 @@ use gpui::{App, Global};
 
 use crate::Tokens;
 
-static GEIST: &[u8] = include_bytes!("../../../kotlin/zen/src/commonMain/composeResources/font/geist.ttf");
+static GEIST: &[u8] =
+    include_bytes!("../../../kotlin/zen/src/commonMain/composeResources/font/geist.ttf");
 
 /// Zen's theme: the tokens of the scheme in use.
 #[derive(Clone, Copy, Debug)]
@@ -17,11 +18,17 @@ impl Global for Theme {}
 
 impl Theme {
     pub fn dark() -> Self {
-        Self { tokens: Tokens::dark(), dark: true }
+        Self {
+            tokens: Tokens::dark(),
+            dark: true,
+        }
     }
 
     pub fn light() -> Self {
-        Self { tokens: Tokens::light(), dark: false }
+        Self {
+            tokens: Tokens::light(),
+            dark: false,
+        }
     }
 }
 

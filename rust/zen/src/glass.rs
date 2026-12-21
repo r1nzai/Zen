@@ -1,19 +1,13 @@
 use gpui::{Styled, hsla, linear_color_stop, linear_gradient, px};
 
-use crate::Theme;
+use crate::{Theme, css_shadow};
 
 /// Zen's glass surfaces, as the web's `glass` and `glass-blur` utilities.
 pub trait GlassExt: Styled + Sized {
     /// Tinted glass without a live blur, for cards that sit on the page.
     fn glass(self, theme: &Theme) -> Self {
         let t = &theme.tokens;
-        let inner = gpui::BoxShadow {
-            color: hsla(0.0, 0.0, 1.0, 0.06),
-            offset: gpui::point(px(0.0), px(1.0)),
-            blur_radius: px(0.0),
-            spread_radius: px(0.0),
-            inset: true,
-        };
+        let inner = css_shadow(hsla(0.0, 0.0, 1.0, 0.06), 0.0, 1.0, 0.0, 0.0, true);
         self.bg(linear_gradient(
             180.0,
             linear_color_stop(t.card.color(0.82), 0.0),

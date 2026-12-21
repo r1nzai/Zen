@@ -19,7 +19,13 @@ impl Oklch {
     /// As `oklch(L c h / alpha)` in CSS, clipped to sRGB.
     pub fn color(self, alpha: f32) -> Hsla {
         let [r, g, b] = self.linear().map(linear_to_srgb);
-        Rgba { r, g, b, a: alpha.clamp(0.0, 1.0) }.into()
+        Rgba {
+            r,
+            g,
+            b,
+            a: alpha.clamp(0.0, 1.0),
+        }
+        .into()
     }
 
     /// The same hue and chroma at another lightness.
@@ -63,7 +69,11 @@ impl Oklch {
 
 fn linear_to_srgb(x: f32) -> f32 {
     let v = x.clamp(0.0, 1.0);
-    if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+    if v <= 0.003_130_8 {
+        12.92 * v
+    } else {
+        1.055 * v.powf(1.0 / 2.4) - 0.055
+    }
 }
 
 /// A CSS box-shadow, in px.
@@ -78,13 +88,26 @@ pub struct Shadow {
 
 impl Shadow {
     pub fn to_gpui(self) -> gpui::BoxShadow {
-        gpui::BoxShadow {
-            color: self.color,
-            offset: gpui::point(gpui::px(self.x), gpui::px(self.y)),
-            blur_radius: gpui::px(self.blur),
-            spread_radius: gpui::px(self.spread),
-            inset: false,
-        }
+        css_shadow(self.color, self.x, self.y, self.blur, self.spread, false)
+    }
+}
+
+/// A shadow as CSS's `box-shadow` writes it. CSS blurs by a Gaussian of half the blur radius;
+/// GPUI's `blur_radius` is the Gaussian's own deviation.
+pub fn css_shadow(
+    color: Hsla,
+    x: f32,
+    y: f32,
+    blur: f32,
+    spread: f32,
+    inset: bool,
+) -> gpui::BoxShadow {
+    gpui::BoxShadow {
+        color,
+        offset: gpui::point(gpui::px(x), gpui::px(y)),
+        blur_radius: gpui::px(blur / 2.0),
+        spread_radius: gpui::px(spread),
+        inset,
     }
 }
 

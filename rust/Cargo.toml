@@ -1,5 +1,5 @@
 [workspace]
-members = ["zen", "showcase"]
+members = ["zen", "showcase", "parity"]
 # GPUI is vendored with its own workspace.
 exclude = ["gpui"]
 resolver = "3"
