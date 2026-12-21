@@ -5,7 +5,7 @@ use gpui::{
     IntoElement, ParentElement, RadialExtent, RadialShape, Styled, div, dot_grid, hsla,
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
-use zen::{GlassExt, Oklch, Tokens, css_shadow};
+use zen::{Backdrop, GlassExt, Motion, Oklch, Tokens, css_shadow};
 
 pub const WIDTH: f32 = 480.0;
 pub const HEIGHT: f32 = 360.0;
@@ -353,6 +353,38 @@ fn effects(t: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
+fn motion(t: &Tokens) -> AnyElement {
+    let motions = [
+        (60.0, Motion::rise(0)),
+        (150.0, Motion::rise(0)),
+        (200.0, Motion::rise(2)),
+        (100.0, Motion::reveal()),
+        (80.0, Motion::bar_in()),
+        (60.0, Motion::dialog_open()),
+        (120.0, Motion::pop()),
+        (260.0, Motion::pop()),
+        (900.0, Motion::ring_burst()),
+    ];
+    div()
+        .relative()
+        .size_full()
+        .children(motions.into_iter().enumerate().map(|(i, (at, motion))| {
+            motion.at(at).apply(
+                div()
+                    .absolute()
+                    .left(px((i % 3) as f32 * 148.0 + 20.0))
+                    .top(px((i / 3) as f32 * 116.0 + 20.0))
+                    .w(px(100.0))
+                    .h(px(60.0))
+                    .rounded(px(t.radius))
+                    .bg(t.primary.color(0.6))
+                    .border_1()
+                    .border_color(t.tint.color(0.3)),
+            )
+        }))
+        .into_any_element()
+}
+
 fn text(t: &Tokens) -> AnyElement {
     let line = |size: f32| div().text_size(px(size)).line_height(relative(1.4));
     div()
@@ -451,11 +483,22 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "glass" => glass(theme),
         "radial" => radial(t),
         "effects" => effects(t),
+        "motion" => motion(t),
+        "dots" => div()
+            .relative()
+            .size_full()
+            .child(Backdrop::dots())
+            .into_any_element(),
+        "contours" => div()
+            .relative()
+            .size_full()
+            .child(Backdrop::contours("topo.svg"))
+            .into_any_element(),
         _ => return None,
     })
 }
 
-pub const NAMES: [&str; 8] = [
+pub const NAMES: [&str; 11] = [
     "colors",
     "borders",
     "shadows",
@@ -464,6 +507,9 @@ pub const NAMES: [&str; 8] = [
     "glass",
     "radial",
     "effects",
+    "motion",
+    "dots",
+    "contours",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

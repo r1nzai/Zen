@@ -26,7 +26,9 @@ const flag = (name, fallback) => {
 const gpui = flag('gpui');
 const url = flag('url', 'http://127.0.0.1:5192');
 const scale = Number(flag('scale', '1'));
-const names = args.length ? args : ['colors', 'borders', 'shadows', 'gradients', 'text', 'glass', 'radial', 'effects'];
+const names = args.length
+    ? args
+    : ['colors', 'borders', 'shadows', 'gradients', 'text', 'glass', 'radial', 'effects', 'motion', 'dots', 'contours'];
 if (!gpui) throw new Error('parity: --gpui <dir> is required');
 
 const out = join(root, 'rust/parity/out');

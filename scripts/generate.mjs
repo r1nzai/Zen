@@ -71,7 +71,8 @@ function cssValue(t) {
     }
     if (t.type === 'dimension' || t.type === 'duration') return dim(v);
     if (t.type === 'number') return trim(v);
-    if (t.type === 'shadow') return `${dim(v.offsetX)} ${dim(v.offsetY)} ${dim(v.blur)} ${dim(v.spread)} ${cssColor(v.color)}`;
+    if (t.type === 'shadow')
+        return `${dim(v.offsetX)} ${dim(v.offsetY)} ${dim(v.blur)} ${dim(v.spread)} ${cssColor(v.color)}`;
     throw new Error(`generate: no CSS for ${t.name} (${t.type})`);
 }
 
@@ -158,7 +159,10 @@ const all = base.flatMap((g) => g.tokens);
 const field = (t) => (t.name === 'glow-k' ? 'glowTunedAt' : camel(t.name));
 const kdoc = (t) => {
     const unit = t.type === 'dimension' ? ' (px)' : t.type === 'duration' ? ' (ms)' : '';
-    const what = t.name === 'glow-k' ? 'The glow strength the component halos were tuned at: --glow-k is glow-strength over this.' : t.description;
+    const what =
+        t.name === 'glow-k'
+            ? 'The glow strength the component halos were tuned at: --glow-k is glow-strength over this.'
+            : t.description;
     return `    /** --${t.name}${unit}${what ? `: ${what}` : ''} */`;
 };
 const palette = (pick) =>
@@ -214,16 +218,29 @@ function rsValue(t) {
     if (t.type === 'duration') return rf(v.unit === 's' ? v.value * 1000 : v.value);
     if (t.type === 'number') return rf(v);
     if (t.type === 'shadow')
-        return `Shadow { x: ${rsPx(v.offsetX)}, y: ${rsPx(v.offsetY)}, blur: ${rsPx(v.blur)}, spread: ${rsPx(v.spread)}, color: ${rsColor(v.color)} }`;
+        // Laid out as rustfmt lays it out, in a palette's fields.
+        return `Shadow {\n${[
+            ['x', rsPx(v.offsetX)],
+            ['y', rsPx(v.offsetY)],
+            ['blur', rsPx(v.blur)],
+            ['spread', rsPx(v.spread)],
+            ['color', rsColor(v.color)],
+        ]
+            .map(([k, x]) => `                ${k}: ${x},\n`)
+            .join('')}            }`;
 }
 
 const rsField = (t) => (t.name === 'glow-k' ? 'glow_tuned_at' : snake(t.name));
 const rsDoc = (t) => {
     const unit = t.type === 'dimension' ? ' (px)' : t.type === 'duration' ? ' (ms)' : '';
-    const what = t.name === 'glow-k' ? 'The glow strength the component halos were tuned at: --glow-k is glow-strength over this.' : t.description;
+    const what =
+        t.name === 'glow-k'
+            ? 'The glow strength the component halos were tuned at: --glow-k is glow-strength over this.'
+            : t.description;
     return `    /// --${t.name}${unit}${what ? `: ${what}` : ''}`;
 };
-const rsPalette = (pick) => all.map((t) => `            ${rsField(t)}: ${rsValue({ ...t, ...pick(t), type: t.type })},`).join('\n');
+const rsPalette = (pick) =>
+    all.map((t) => `            ${rsField(t)}: ${rsValue({ ...t, ...pick(t), type: t.type })},`).join('\n');
 
 const tokensRs = `// ${NOTE}
 use gpui::{Hsla, hsla, rgb};
@@ -268,14 +285,17 @@ function springAt(stiffness, damping, t) {
 }
 // 41 points over the time it takes to settle, landing on 1 (popupMotion samples the same).
 const springCurve = ({ value, zen }) =>
-    Array.from({ length: 41 }, (_, i) => (i === 40 ? 1 : +springAt(zen.stiffness, zen.damping, (i / 40) * (value.value / 1000)).toFixed(4)));
+    Array.from({ length: 41 }, (_, i) =>
+        i === 40 ? 1 : +springAt(zen.stiffness, zen.damping, (i / 40) * (value.value / 1000)).toFixed(4),
+    );
 
 /** `file` with what's between the lines holding `start` and `end` replaced by `body`. */
 function between(file, start, end, body) {
     const text = read(file);
     const from = text.indexOf('\n', text.indexOf(start)) + 1;
     const to = text.lastIndexOf('\n', text.indexOf(end, from)) + 1;
-    if (!text.includes(start) || !text.includes(end)) throw new Error(`generate: ${file} has lost its markers ${start}…${end}`);
+    if (!text.includes(start) || !text.includes(end))
+        throw new Error(`generate: ${file} has lost its markers ${start}…${end}`);
     return text.slice(0, from) + body + text.slice(to);
 }
 
@@ -313,7 +333,23 @@ const motionKt = between(
     SPRINGS,
     SPRINGS_END,
     springs
-        .map((t) => `        /** ${t.description} */\n        val ${t.zen.kotlin} = Spring(${t.zen.stiffness}f, ${t.zen.damping}f, ${t.value.value})\n`)
+        .map(
+            (t) =>
+                `        /** ${t.description} */\n        val ${t.zen.kotlin} = Spring(${t.zen.stiffness}f, ${t.zen.damping}f, ${t.value.value})\n`,
+        )
+        .join('\n'),
+);
+
+const motionRsFile = 'rust/zen/src/motion.rs';
+const motionRs = between(
+    motionRsFile,
+    SPRINGS,
+    SPRINGS_END,
+    springs
+        .map(
+            (t) =>
+                `    /// ${t.description}\n    pub const ${t.zen.kotlin.toUpperCase()}: Spring = Spring {\n        stiffness: ${rf(t.zen.stiffness)},\n        damping: ${rf(t.zen.damping)},\n        ms: ${t.value.value},\n    };\n`,
+        )
         .join('\n'),
 );
 
@@ -323,10 +359,17 @@ const iconSet = json('tokens/icons.json');
 const require = createRequire(join(root, 'package.json'));
 const heroicons = dirname(require.resolve('heroicons/package.json'));
 const { version } = JSON.parse(readFileSync(join(heroicons, 'package.json'), 'utf8'));
-if (version !== iconSet.heroicons) throw new Error(`generate: tokens/icons.json wants Heroicons ${iconSet.heroicons}, ${version} is installed`);
+if (version !== iconSet.heroicons)
+    throw new Error(`generate: tokens/icons.json wants Heroicons ${iconSet.heroicons}, ${version} is installed`);
 const svgOf = (source) => readFileSync(join(heroicons, `${source}.svg`), 'utf8').trim();
 const attrsOf = (tag) => [...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]);
-const JSX = { 'stroke-width': 'strokeWidth', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin', 'fill-rule': 'fillRule', 'clip-rule': 'clipRule' };
+const JSX = {
+    'stroke-width': 'strokeWidth',
+    'stroke-linecap': 'strokeLinecap',
+    'stroke-linejoin': 'strokeLinejoin',
+    'fill-rule': 'fillRule',
+    'clip-rule': 'clipRule',
+};
 const jsxAttr = ([k, v]) => `${JSX[k] ?? k}="${v}"`;
 
 /** A Heroicon as packages/icons writes it, laid out as the formatter would (printWidth 120). */
@@ -337,7 +380,9 @@ function iconTsx(file, { name, source }) {
     const paths = [...svg.matchAll(/<path ([^>]*?)\/?>/g)].map(([, a]) => {
         const attrs = attrsOf(a).map(jsxAttr);
         const one = `            <path ${attrs.join(' ')} />`;
-        return one.length <= 120 || attrs.length === 1 ? one : `            <path\n${attrs.map((x) => `                ${x}`).join('\n')}\n            />`;
+        return one.length <= 120 || attrs.length === 1
+            ? one
+            : `            <path\n${attrs.map((x) => `                ${x}`).join('\n')}\n            />`;
     });
     const depth = file.includes('/') ? '../' : './';
     return `// Heroicons ${version}, ${source}.svg (MIT, Tailwind Labs: https://heroicons.com).
@@ -375,7 +420,10 @@ object Icons {
 ${Object.entries(iconSet.icons)
     .map(([file, { name, source }]) => {
         const svg = svgOf(source);
-        const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+        const [, , w, h] = svg
+            .match(/viewBox="([^"]+)"/)[1]
+            .split(' ')
+            .map(Number);
         const stroked = /<svg[^>]* stroke="currentColor"/.test(svg);
         const width = svg.match(/stroke-width="([^"]+)"/)?.[1] ?? '1.5';
         const paths = [...svg.matchAll(/<path ([^>]*?)\/?>/g)].map(([, a]) => {
@@ -406,21 +454,36 @@ const pluralRules = requireCldr('cldr-core/supplemental/plurals.json').supplemen
 // Which locales Intl has data for is read from Node's, held to the CLDR pinned here.
 const [cldrMajor, cldrMinor] = requireCldr('cldr-core/package.json').version.split('.');
 if (process.versions.cldr.split('.').slice(0, 2).join('.') !== `${cldrMajor}.${cldrMinor}`)
-    throw new Error(`generate: Intl's locales need Node's CLDR ${cldrMajor}.${cldrMinor} (as cldr-core), not ${process.versions.cldr}`);
-const numberLocales = availableLocales.filter((locale) => new Intl.NumberFormat(locale).resolvedOptions().locale === locale);
-const dateLocaleSet = availableLocales.filter((locale) => new Intl.DateTimeFormat(locale).resolvedOptions().locale === locale);
+    throw new Error(
+        `generate: Intl's locales need Node's CLDR ${cldrMajor}.${cldrMinor} (as cldr-core), not ${process.versions.cldr}`,
+    );
+const numberLocales = availableLocales.filter(
+    (locale) => new Intl.NumberFormat(locale).resolvedOptions().locale === locale,
+);
+const dateLocaleSet = availableLocales.filter(
+    (locale) => new Intl.DateTimeFormat(locale).resolvedOptions().locale === locale,
+);
 // Language codes Intl replaces (iw is he), and tags it formats as one with the likely script
 // (zh-TW as zh-Hant-TW); intlLocale in Locales.kt takes these, then cuts the tag short to a locale
 // Intl has, or else und, its default.
-const languageAliases = Object.entries(requireCldr('cldr-core/supplemental/aliases.json').supplemental.metadata.alias.languageAlias)
+const languageAliases = Object.entries(
+    requireCldr('cldr-core/supplemental/aliases.json').supplemental.metadata.alias.languageAlias,
+)
     .map(([from, { _replacement: to }]) => [from, to])
-    .filter(([from, to]) => /^[a-z]{2,3}$/.test(from) && /^[a-z]{2,3}$/.test(to) && Intl.getCanonicalLocales(from)[0] === to)
+    .filter(
+        ([from, to]) =>
+            /^[a-z]{2,3}$/.test(from) && /^[a-z]{2,3}$/.test(to) && Intl.getCanonicalLocales(from)[0] === to,
+    )
     .sort(([a], [b]) => (a < b ? -1 : 1));
 const scriptAliases = availableLocales
     .map((locale) => [locale, /^([a-z]{2,3})-[A-Z][a-z]{3}-([A-Z]{2}|\d{3})$/.exec(locale)])
     .filter(([, m]) => m && !availableLocales.includes(`${m[1]}-${m[2]}`))
     .map(([locale, m]) => [`${m[1]}-${m[2]}`, locale])
-    .filter(([short, locale]) => new Intl.Locale(short).maximize().toString() === locale && new Intl.DateTimeFormat(short).resolvedOptions().locale === short)
+    .filter(
+        ([short, locale]) =>
+            new Intl.Locale(short).maximize().toString() === locale &&
+            new Intl.DateTimeFormat(short).resolvedOptions().locale === short,
+    )
     .sort(([a], [b]) => (a < b ? -1 : 1));
 /** As intlLocale: the locale Intl formats `tag` as, of `supported`. */
 function intlLocale(tag, supported) {
@@ -431,17 +494,31 @@ function intlLocale(tag, supported) {
     return 'und';
 }
 // Checked against Intl for every locale CLDR has, and tags it only has as aliases.
-for (const [supported, service] of [[numberLocales, Intl.NumberFormat], [dateLocaleSet, Intl.DateTimeFormat]])
-    for (const tag of [...availableLocales, ...scriptAliases.map(([short]) => short), 'en-TH', 'pa-PK', 'iw', 'in-ID', 'zh-TW', 'xx-YY']) {
+for (const [supported, service] of [
+    [numberLocales, Intl.NumberFormat],
+    [dateLocaleSet, Intl.DateTimeFormat],
+])
+    for (const tag of [
+        ...availableLocales,
+        ...scriptAliases.map(([short]) => short),
+        'en-TH',
+        'pa-PK',
+        'iw',
+        'in-ID',
+        'zh-TW',
+        'xx-YY',
+    ]) {
         // Intl's own locales include some CLDR leaves empty (ca-ES is ca's), so the two are compared
         // cut short to a locale CLDR has; und stands for Intl's default.
         const intl = new service(tag).resolvedOptions().locale;
         const isDefault = intl === new service().resolvedOptions().locale && intl.split('-')[0] !== tag.split('-')[0];
         const expected = isDefault ? 'und' : intlLocale(Object.fromEntries(scriptAliases)[intl] ?? intl, supported);
         const ours = intlLocale(tag, supported);
-        if (ours !== expected) throw new Error(`generate: Intl.${service.name} formats ${tag} as ${intl}, intlLocale gives ${ours}`);
+        if (ours !== expected)
+            throw new Error(`generate: Intl.${service.name} formats ${tag} as ${intl}, intlLocale gives ${ours}`);
     }
-const parentOf = (locale) => cldrParents[locale] ?? (locale.includes('-') ? locale.slice(0, locale.lastIndexOf('-')) : 'root');
+const parentOf = (locale) =>
+    cldrParents[locale] ?? (locale.includes('-') ? locale.slice(0, locale.lastIndexOf('-')) : 'root');
 const kstr = (text) =>
     '"' +
     [...text]
@@ -472,9 +549,13 @@ const parents = Object.entries(cldrParents)
     .map(([locale, parent]) => `        ${kstr(locale)} to ${kstr(parent)},`);
 // Lists ("Mon, Thu"), short and of units as describeRepeat writes them: "start middle end two"
 // patterns where a locale's differ from its parent's (und has them all), checked against Intl.ListFormat.
-const listLocales = availableLocales.filter((locale) => new Intl.ListFormat(locale).resolvedOptions().locale === locale);
+const listLocales = availableLocales.filter(
+    (locale) => new Intl.ListFormat(locale).resolvedOptions().locale === locale,
+);
 const listOf = (locale) => {
-    const p = requireCldr(`cldr-misc-full/main/${locale}/listPatterns.json`).main[locale].listPatterns['listPattern-type-unit-short'];
+    const p = requireCldr(`cldr-misc-full/main/${locale}/listPatterns.json`).main[locale].listPatterns[
+        'listPattern-type-unit-short'
+    ];
     return [p.start, p.middle, p.end, p['2']].join('\u001F');
 };
 const listParent = (locale) => (locale === 'und' ? null : parentOf(locale) === 'root' ? 'und' : parentOf(locale));
@@ -497,7 +578,10 @@ const formatListLike = (items, locale) => {
 for (const locale of [...listLocales, 'en-IN', 'fr-CA', 'xx-YY'])
     for (const items of [['A'], ['A', 'B'], ['A', 'B', 'C'], ['A', 'B', 'C', 'D', 'E']]) {
         const intl = new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(items);
-        if (formatListLike(items, locale) !== intl) throw new Error(`generate: Intl.ListFormat gives ${locale} ${intl}, CLDR's patterns ${formatListLike(items, locale)}`);
+        if (formatListLike(items, locale) !== intl)
+            throw new Error(
+                `generate: Intl.ListFormat gives ${locale} ${intl}, CLDR's patterns ${formatListLike(items, locale)}`,
+            );
     }
 
 const cldrDataKt = `// ${NOTE}
@@ -542,7 +626,10 @@ ${scriptAliases.map(([from, to]) => `    ${kstr(from)} to ${kstr(to)},`).join('\
 `;
 
 // ECMA-402's sanctioned simple units, the ones Intl.NumberFormat takes.
-const UNITS = 'acre bit byte celsius centimeter day degree fahrenheit fluid-ounce foot gallon gigabit gigabyte gram hectare hour inch kilobit kilobyte kilogram kilometer liter megabit megabyte meter microsecond mile mile-scandinavian milliliter millimeter millisecond minute month nanosecond ounce percent petabyte pound second stone terabit terabyte week yard year'.split(' ');
+const UNITS =
+    'acre bit byte celsius centimeter day degree fahrenheit fluid-ounce foot gallon gigabit gigabyte gram hectare hour inch kilobit kilobyte kilogram kilometer liter megabit megabyte meter microsecond mile mile-scandinavian milliliter millimeter millisecond minute month nanosecond ounce percent petabyte pound second stone terabit terabyte week yard year'.split(
+        ' ',
+    );
 const DISPLAYS = { long: 'l', short: 's', narrow: 'n' };
 const unitsOf = (locale) => requireCldr(`cldr-units-full/main/${locale}/units.json`).main[locale].units;
 /** "other pattern" then "\u001Fcount=pattern" for each count whose pattern differs from other's. */
@@ -550,13 +637,18 @@ function unitEntries(locale) {
     const units = unitsOf(locale);
     const out = {};
     for (const [display, d] of Object.entries(DISPLAYS)) {
-        const byKey = Object.fromEntries(Object.entries(units[display]).map(([key, v]) => [key.slice(key.indexOf('-') + 1), v]));
+        const byKey = Object.fromEntries(
+            Object.entries(units[display]).map(([key, v]) => [key.slice(key.indexOf('-') + 1), v]),
+        );
         for (const unit of UNITS) {
             const v = byKey[unit];
             if (!v) throw new Error(`CLDR has no ${display} ${unit} for ${locale}`);
             const other = v['unitPattern-count-other'];
             const counts = Object.entries(v)
-                .filter(([key, p]) => key.startsWith('unitPattern-count-') && key !== 'unitPattern-count-other' && p !== other)
+                .filter(
+                    ([key, p]) =>
+                        key.startsWith('unitPattern-count-') && key !== 'unitPattern-count-other' && p !== other,
+                )
                 .map(([key, p]) => `\u001F${key.slice('unitPattern-count-'.length)}=${p}`);
             out[`${unit}/${d}`] = other + counts.join('');
         }
@@ -606,7 +698,8 @@ ${unitChunks.map((c) => `    ${kstr(c)},`).join('\n')}
 // Numbers, for desktop: each locale's default numbering system, its symbols and patterns, and
 // its currency symbols, where they differ from the parent's; numbering systems' digits; currency digits.
 const numbersOf = (locale) => requireCldr(`cldr-numbers-full/main/${locale}/numbers.json`).main[locale].numbers;
-const currenciesOf = (locale) => requireCldr(`cldr-numbers-full/main/${locale}/currencies.json`).main[locale].numbers.currencies;
+const currenciesOf = (locale) =>
+    requireCldr(`cldr-numbers-full/main/${locale}/currencies.json`).main[locale].numbers.currencies;
 function numberEntries(locale) {
     const n = numbersOf(locale);
     const ns = n.defaultNumberingSystem;
@@ -666,7 +759,9 @@ package dev.rinzai.zen
  * minimumGrouping, and ¤ and a currency code for its symbol. The chunks join into one string.
  */
 internal val NumberDataChunks: Array<String> = arrayOf(
-${chunked(numberRecords).map((c) => `    ${kstr(c)},`).join('\n')}
+${chunked(numberRecords)
+    .map((c) => `    ${kstr(c)},`)
+    .join('\n')}
 )
 
 /** The digits, zero to nine, of each numbering system a locale defaults to. */
@@ -726,7 +821,8 @@ const compactInherited = (locale, key) => {
 const compactRecords = [];
 for (const locale of unitLocales)
     for (const [key, value] of Object.entries(compactTable[locale]))
-        if (locale === 'und' || compactInherited(unitParent(locale), key) !== value) compactRecords.push([`${locale}\u001F${key}`, value]);
+        if (locale === 'und' || compactInherited(unitParent(locale), key) !== value)
+            compactRecords.push([`${locale}\u001F${key}`, value]);
 const compactDataKt = `// ${NOTE}
 package dev.rinzai.zen
 
@@ -824,29 +920,51 @@ function dateEntries(locale) {
     };
     const partsOf = (f, day) => f.formatToParts(day * DAY);
     const monthForms = [
-        ...['short', 'long', 'narrow'].flatMap((month) => [dtf(locale, { day: 'numeric', month }), dtf(locale, { month })]),
+        ...['short', 'long', 'narrow'].flatMap((month) => [
+            dtf(locale, { day: 'numeric', month }),
+            dtf(locale, { month }),
+        ]),
         ...['medium', 'long'].map((dateStyle) => dtf(locale, { dateStyle })),
     ];
     const monthsOf = (f) => cal.months.map((day) => partsOf(f, day).find((p) => p.type === 'month').value);
-    const weekdaysOf = (f) => Array.from({ length: 7 }, (_, i) => partsOf(f, 20454 + ((7 - 4 + i) % 7)).find((p) => p.type === 'weekday').value);
+    const weekdaysOf = (f) =>
+        Array.from(
+            { length: 7 },
+            (_, i) => partsOf(f, 20454 + ((7 - 4 + i) % 7)).find((p) => p.type === 'weekday').value,
+        );
     // A field's token if it's the sample's: its width (days and months are single-digit), or the
     // names it's from; undefined if it isn't the sample's, null for an era (the same for any date).
     const token = (f, part, sample, time) => {
         const c = cal.at(sample);
         const v = ascii(part.value);
         const digits = (n) => [...n].map((d) => native[d]).join('');
-        const width = (n, one, two) => (part.value === digits(String(n)) ? one : part.value === digits(String(n).padStart(2, '0')) ? two : undefined);
+        const width = (n, one, two) =>
+            part.value === digits(String(n))
+                ? one
+                : part.value === digits(String(n).padStart(2, '0'))
+                  ? two
+                  : undefined;
         switch (part.type) {
             case 'year':
             case 'relatedYear':
-                return part.value === digits(String(c.y)) ? 'y' : part.value === digits(String(c.y % 100).padStart(2, '0')) ? 'yy' : undefined;
+                return part.value === digits(String(c.y))
+                    ? 'y'
+                    : part.value === digits(String(c.y % 100).padStart(2, '0'))
+                      ? 'yy'
+                      : undefined;
             case 'month': {
                 // Every reading the month fits: a number, or names (as its dates', or of another width:
                 // ksh's medium range is "1. – 5. Jannewa"). `sampled` keeps the one each sample fits.
-                const number = (pad) => (text) => text.split('\u001F').every((name, i) => name === digits(String(i + 1).padStart(pad, '0')));
-                const names = [...new Set([f, ...monthForms].map((g) => monthsOf(g).join('\u001F')))]
-                    .filter((text) => text.split('\u001F')[c.m - 1] === part.value && !number(1)(text) && !number(2)(text));
-                const readings = [part.value === digits(String(c.m)) && 'M', part.value === digits(String(c.m).padStart(2, '0')) && 'MM', ...names].filter(Boolean);
+                const number = (pad) => (text) =>
+                    text.split('\u001F').every((name, i) => name === digits(String(i + 1).padStart(pad, '0')));
+                const names = [...new Set([f, ...monthForms].map((g) => monthsOf(g).join('\u001F')))].filter(
+                    (text) => text.split('\u001F')[c.m - 1] === part.value && !number(1)(text) && !number(2)(text),
+                );
+                const readings = [
+                    part.value === digits(String(c.m)) && 'M',
+                    part.value === digits(String(c.m).padStart(2, '0')) && 'MM',
+                    ...names,
+                ].filter(Boolean);
                 return readings.length ? { readings, own: monthsOf(f).join('\u001F') } : undefined;
             }
             case 'day':
@@ -858,7 +976,12 @@ function dateEntries(locale) {
             case 'minute':
                 return v.length === 2 ? 'mm' : 'm';
             case 'dayPeriod':
-                return list('p', [...Array.from({ length: 24 }, (_, h) => h * 60 + 5), 0, 720].map((min) => f.formatToParts(min * 60000).find((p) => p.type === 'dayPeriod')?.value ?? ''));
+                return list(
+                    'p',
+                    [...Array.from({ length: 24 }, (_, h) => h * 60 + 5), 0, 720].map(
+                        (min) => f.formatToParts(min * 60000).find((p) => p.type === 'dayPeriod')?.value ?? '',
+                    ),
+                );
             case 'era':
                 return null;
             default:
@@ -872,14 +995,16 @@ function dateEntries(locale) {
             if (part.type === 'literal') return part.value;
             let [t, mark] = [token(f, part, start, time), '\u0001'];
             if (t === undefined && end !== undefined) [t, mark] = [token(f, part, end, time), '\u0002'];
-            if (t === undefined) throw new Error(`generate: ${part.type} "${part.value}" in ${locale} is neither date's`);
+            if (t === undefined)
+                throw new Error(`generate: ${part.type} "${part.value}" in ${locale} is neither date's`);
             return t === null ? part.value : typeof t === 'object' ? { ...t, mark } : mark + t + mark;
         });
     const pattern = (f, parts, start, end, time) => tokens(f, parts, start, end, time).join('');
     // Read at the year's start and again at its end, where a month that's a number there may be a name.
     const sampled = (f, read, early, late) => {
         const [a, b] = [tokens(f, read(...early), ...early), tokens(f, read(...late), ...late)];
-        const shape = () => new Error(`generate: ${locale}'s ${JSON.stringify(f.resolvedOptions())} reads differently in December`);
+        const shape = () =>
+            new Error(`generate: ${locale}'s ${JSON.stringify(f.resolvedOptions())} reads differently in December`);
         if (a.length !== b.length) throw shape();
         const fits = a.map((t, i) => {
             if (typeof t !== 'object') return t;
@@ -893,10 +1018,15 @@ function dateEntries(locale) {
                 // Still more than one: as a range's other month reads (dz's November to December is
                 // names, though November alone could be a number), else as the dates' own names.
                 if (fit.length > 1) {
-                    const other = fits.find((o) => typeof o === 'object' && o !== t && o.fits.length === 1 && fit.includes(o.fits[0]));
+                    const other = fits.find(
+                        (o) => typeof o === 'object' && o !== t && o.fits.length === 1 && fit.includes(o.fits[0]),
+                    );
                     fit = other ? other.fits : fit.includes(t.own) ? [t.own] : fit;
                 }
-                if (fit.length !== 1) throw new Error(`generate: ${locale}'s month reads as ${fit.length ? fit.join(' or ') : 'nothing'}`);
+                if (fit.length !== 1)
+                    throw new Error(
+                        `generate: ${locale}'s month reads as ${fit.length ? fit.join(' or ') : 'nothing'}`,
+                    );
                 const code = fit[0].length <= 2 ? fit[0] : list('m', fit[0].split('\u001F'));
                 return t.mark + code + t.mark;
             })
@@ -920,20 +1050,28 @@ function dateEntries(locale) {
         if (calendar !== 'gregory') throw new Error(`generate: a week year in ${locale}'s ${calendar} calendar`);
         const minDays = weekMinDays[new Intl.Locale(locale).maximize().region] ?? weekMinDays['001'];
         const year = `Y${new Intl.Locale(locale).getWeekInfo().firstDay % 7}/${minDays}`;
-        const month = (day) => dtf(locale, { month: options.month }).formatToParts(day * DAY).find((p) => p.type === 'month').value;
+        const month = (day) =>
+            dtf(locale, { month: options.month })
+                .formatToParts(day * DAY)
+                .find((p) => p.type === 'month').value;
         const at = (day, weekYear) => {
             const [text, name] = [ascii(f.format(day * DAY)), month(day)];
-            if (text.split(name).length !== 2 || text.split(weekYear).length !== 2) throw new Error(`generate: can't read ${locale}'s "${text}"`);
-            return text.replace(name, '\u0001' + list('m', cal.months.map(month)) + '\u0001').replace(weekYear, `\u0001${year}\u0001`);
+            if (text.split(name).length !== 2 || text.split(weekYear).length !== 2)
+                throw new Error(`generate: can't read ${locale}'s "${text}"`);
+            return text
+                .replace(name, '\u0001' + list('m', cal.months.map(month)) + '\u0001')
+                .replace(weekYear, `\u0001${year}\u0001`);
         };
         const read = at(cal.base, String(cal.at(cal.base).y));
-        if (at(20819, '2026') !== read) throw new Error(`generate: ${locale}'s ${JSON.stringify(options)} isn't a week year`);
+        if (at(20819, '2026') !== read)
+            throw new Error(`generate: ${locale}'s ${JSON.stringify(options)} isn't a week year`);
         return read;
     }
     for (const key of RANGES) {
         const f = dtf(locale, DATE_PATTERNS[key]);
         const read = (start, end) => f.formatRangeToParts(start * DAY, end * DAY);
-        for (const [diff, end] of Object.entries(cal.diffs)) out[`${key}~${diff}`] = sampled(f, read, [cal.base, end], cal.december.diffs[diff]);
+        for (const [diff, end] of Object.entries(cal.diffs))
+            out[`${key}~${diff}`] = sampled(f, read, [cal.base, end], cal.december.diffs[diff]);
     }
     return out;
 }
@@ -962,7 +1100,9 @@ const regionFirstDays = weekRegions
 const likely = requireCldr('cldr-core/supplemental/likelySubtags.json').supplemental.likelySubtags;
 const languageFirstDays = {};
 // A language in a script is listed where its week differs from the language's (Monday's, if unlisted).
-for (const tag of Object.keys(likely).filter((tag) => !/-([A-Z]{2}|\d{3})$/.test(tag)).sort()) {
+for (const tag of Object.keys(likely)
+    .filter((tag) => !/-([A-Z]{2}|\d{3})$/.test(tag))
+    .sort()) {
     const day = firstDay(tag);
     if (day !== (tag.includes('-') ? firstDay(tag.split('-')[0]) : 1)) (languageFirstDays[day] ??= []).push(tag);
 }
@@ -983,7 +1123,9 @@ package dev.rinzai.zen
  * 12:00). The chunks join into one string.
  */
 internal val DateDataChunks: Array<String> = arrayOf(
-${chunked(dateRecords).map((c) => `    ${kstr(c)},`).join('\n')}
+${chunked(dateRecords)
+    .map((c) => `    ${kstr(c)},`)
+    .join('\n')}
 )
 
 /** The locales Intl.DateTimeFormat has data for (not CLDR's every one). */
@@ -1025,6 +1167,7 @@ const outputs = [
     ['web/packages/theme.css', themeCss],
     ['web/packages/utils/motion.ts', motionTs],
     [motionKtFile, motionKt],
+    [motionRsFile, motionRs],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/Tokens.kt', tokensKt],
     ['rust/zen/src/tokens.rs', tokensRs],
     ...Object.entries(iconSet.icons).map(([file, icon]) => [`web/packages/icons/${file}.tsx`, iconTsx(file, icon)]),

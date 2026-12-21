@@ -1,5 +1,8 @@
 // Scenes drawn identically by the web and by rust/parity, to measure Zen for GPUI against the web.
+import { Backdrop } from '@rinzai/zen';
 import type { CSSProperties, ReactNode } from 'react';
+
+import topo from '../../../web/packages/backdrop/examples/topo.svg';
 
 export const SIZE = { width: 480, height: 360 };
 
@@ -381,10 +384,62 @@ function Effects() {
     );
 }
 
+// Zen's animations stopped partway: each cell is one at `at` ms in, as Motion.at gives it.
+const MOTIONS: { at: number; animation: string; delay: number }[] = [
+    { at: 60, animation: 'zen-rise 0.5s var(--ease-out-soft)', delay: 0 },
+    { at: 150, animation: 'zen-rise 0.5s var(--ease-out-soft)', delay: 0 },
+    { at: 200, animation: 'zen-rise 0.5s var(--ease-out-soft)', delay: 100 },
+    { at: 100, animation: 'zen-reveal 0.45s var(--ease-out-soft)', delay: 0 },
+    { at: 80, animation: 'zen-bar-in 0.3s var(--ease-out-soft)', delay: 0 },
+    { at: 60, animation: 'parity-dialog 0.2s var(--ease-out-soft)', delay: 0 },
+    { at: 120, animation: 'parity-pop var(--duration-spring-pop) var(--ease-spring-pop)', delay: 0 },
+    { at: 260, animation: 'parity-pop var(--duration-spring-pop) var(--ease-spring-pop)', delay: 0 },
+    { at: 900, animation: 'zen-ring-burst 0.9s var(--ease-out-soft)', delay: 500 },
+];
+
+function Motion() {
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            <style>{`
+                @keyframes parity-dialog { from { opacity: 0; scale: 0.95; } }
+                @keyframes parity-pop { from { scale: 0; } }
+            `}</style>
+            {MOTIONS.map(({ at, animation, delay }, i) => (
+                <div
+                    key={i}
+                    style={{
+                        position: 'absolute',
+                        left: (i % 3) * 148 + 20,
+                        top: Math.floor(i / 3) * 116 + 20,
+                        width: 100,
+                        height: 60,
+                        borderRadius: 'var(--radius)',
+                        background: ok('primary', 0.6),
+                        border: `1px solid ${ok('tint', 0.3)}`,
+                        animation: `${animation} both`,
+                        animationDelay: `${delay - at}ms`,
+                        animationPlayState: 'paused',
+                    }}
+                />
+            ))}
+        </div>
+    );
+}
+
+// The page background, filling the scene.
+const backdrop = (topoSrc?: string) => () => (
+    <div style={{ position: 'relative', height: '100%' }}>
+        <Backdrop topoSrc={topoSrc} style={{ position: 'absolute' }} />
+    </div>
+);
+
 export const FIXTURES: Record<string, () => ReactNode> = {
     glass: Glass,
     radial: Radial,
     effects: Effects,
+    motion: Motion,
+    dots: backdrop(),
+    contours: backdrop(topo),
     colors: Colors,
     borders: Borders,
     shadows: Shadows,

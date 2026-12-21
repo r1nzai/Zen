@@ -1,5 +1,5 @@
 //! Renders parity fixtures to PNGs: `zen-parity <out-dir> [name…]`.
-//! `zen-parity --show <name>` opens one in a window and leaves it there, to look at.
+//! `zen-parity --show <name>…` opens each in a window and leaves them there, to look at.
 
 #[path = "../../showcase/src/display.rs"]
 mod display;
@@ -7,9 +7,26 @@ mod fixtures;
 
 use std::path::PathBuf;
 
-use gpui::{App, Context, Entity, Window, WindowOptions, prelude::*, px, size};
+use gpui::{App, Context, Entity, Window, WindowBounds, WindowOptions, prelude::*, px, size};
 use gpui_platform::application;
 use zen::ActiveTheme;
+
+/// The scenes' images: the contour lines the web's parity scenes use too.
+struct Assets;
+
+impl gpui::AssetSource for Assets {
+    fn load(&self, path: &str) -> gpui::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        Ok((path == "topo.svg").then_some(
+            include_bytes!("../../../tokens/assets/topo.svg")
+                .as_slice()
+                .into(),
+        ))
+    }
+
+    fn list(&self, _: &str) -> gpui::Result<Vec<gpui::SharedString>> {
+        Ok(vec!["topo.svg".into()])
+    }
+}
 
 struct Scene {
     names: Vec<&'static str>,
@@ -29,16 +46,17 @@ impl Render for Scene {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    if let Some(name) = std::env::args()
-        .nth(1)
-        .filter(|a| a == "--show")
-        .and(std::env::args().nth(2))
-    {
+    if std::env::args().nth(1).is_some_and(|a| a == "--show") {
         return show(
-            fixtures::NAMES
-                .into_iter()
-                .find(|n| *n == name)
-                .expect("a known fixture"),
+            std::env::args()
+                .skip(2)
+                .map(|name| {
+                    fixtures::NAMES
+                        .into_iter()
+                        .find(|n| *n == name)
+                        .expect("a known fixture")
+                })
+                .collect(),
         );
     }
     let out = PathBuf::from(args.next().expect("usage: zen-parity <out-dir> [name…]"));
@@ -49,7 +67,7 @@ fn main() {
         .collect();
     std::fs::create_dir_all(&out).expect("the output directory");
 
-    application().run(move |cx: &mut App| {
+    application().with_assets(Assets).run(move |cx: &mut App| {
         zen::init(cx);
         let options = WindowOptions {
             titlebar: None,
@@ -64,19 +82,25 @@ fn main() {
     });
 }
 
-fn show(name: &'static str) {
-    application().run(move |cx: &mut App| {
+/// One window per scene, down the secondary display.
+fn show(names: Vec<&'static str>) {
+    application().with_assets(Assets).run(move |cx: &mut App| {
         zen::init(cx);
-        let options =
-            display::on_secondary_display(size(px(fixtures::WIDTH), px(fixtures::HEIGHT)), cx);
-        cx.open_window(options, move |_, cx| {
-            cx.new(|_| Scene {
-                names: vec![name],
-                at: 0,
-                out: PathBuf::new(),
+        for (row, name) in names.into_iter().enumerate() {
+            let mut options =
+                display::on_secondary_display(size(px(fixtures::WIDTH), px(fixtures::HEIGHT)), cx);
+            if let Some(WindowBounds::Windowed(bounds)) = &mut options.window_bounds {
+                bounds.origin.y += px(row as f32 * (fixtures::HEIGHT + 48.0));
+            }
+            cx.open_window(options, move |_, cx| {
+                cx.new(|_| Scene {
+                    names: vec![name],
+                    at: 0,
+                    out: PathBuf::new(),
+                })
             })
-        })
-        .detach();
+            .detach();
+        }
     });
 }
 
