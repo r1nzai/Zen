@@ -5,14 +5,15 @@ use gpui::{
     IntoElement, LayerEffects, LayerShadowStyle, LayoutId, Pixels, Window, point, px,
 };
 
-/// `child`, laid out as itself, drawn with a `blur` shadow of its own shape in `color` (CSS's
-/// blur radius), moved by `x` and `y`.
+/// `child`, laid out as itself, drawn with a shadow of its own shape in `color`, moved by `x`
+/// and `y`: CSS's `drop-shadow()` filter, whose `blur` is the deviation itself, not twice it as a
+/// box shadow's.
 pub fn drop_shadow(child: impl IntoElement, color: Hsla, x: f32, y: f32, blur: f32) -> DropShadow {
     DropShadow {
         child: child.into_any_element(),
         shadow: LayerShadowStyle {
             color,
-            blur: px(blur),
+            blur: px(blur * 2.0),
             offset: point(px(x), px(y)),
         },
     }

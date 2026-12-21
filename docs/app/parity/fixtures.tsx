@@ -1,5 +1,9 @@
 // Scenes drawn identically by the web and by rust/parity, to measure Zen for GPUI against the web.
 import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
     Alert,
     AnimatedNumber,
     Avatar,
@@ -15,33 +19,46 @@ import {
     CardTitle,
     Checkbox,
     Chip,
+    Disclosure,
+    DisclosureContent,
+    DisclosureTrigger,
     EmptyState,
     Header,
     Inset,
     Kbd,
+    LoadMore,
     Marquee,
     Meter,
     PageHeader,
+    Pagination,
     Pill,
     PillIndicator,
     Pills,
     ProgressRing,
     Radio,
+    RadioCard,
+    RadioCards,
     RadioGroup,
+    RangeSlider,
+    SeekBar,
     Segmented,
     SegmentedItem,
     Separator,
+    Slider,
     Sparkline,
     Stat,
     StatRow,
     StatusPill,
     StatusPillAction,
+    Step,
+    Stepper,
     Tab,
     TabBar,
     TabBarItem,
     TabList,
     TabPanel,
     Tabs,
+    ThemeToggle,
     Timeline,
     TimelineItem,
     Toggle,
@@ -789,6 +806,81 @@ function BarScene() {
     );
 }
 
+function Steps() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <RadioCards label="Plan" defaultValue="pro" className="grid grid-cols-3 gap-2">
+                <RadioCard value="free">Free</RadioCard>
+                <RadioCard value="pro">Pro</RadioCard>
+                <RadioCard value="team" disabled>
+                    Team
+                </RadioCard>
+            </RadioCards>
+            <Pagination page={5} count={12} onPageChange={() => {}} />
+            <Pagination page={1} count={4} onPageChange={() => {}} />
+            <Stepper value={1}>
+                <Step>Account</Step>
+                <Step>Plan</Step>
+                <Step>Payment</Step>
+            </Stepper>
+        </div>
+    );
+}
+
+function Folds() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ ...line, alignItems: 'flex-start', gap: 32 }}>
+                <div>
+                    <Disclosure defaultOpen>
+                        <DisclosureTrigger>Advanced</DisclosureTrigger>
+                        <DisclosureContent className="text-sm">Hidden until asked for.</DisclosureContent>
+                    </Disclosure>
+                </div>
+                <div>
+                    <Disclosure>
+                        <DisclosureTrigger>Closed</DisclosureTrigger>
+                        <DisclosureContent>Nothing yet.</DisclosureContent>
+                    </Disclosure>
+                </div>
+                <ThemeToggle />
+            </div>
+            <Accordion defaultValue="fees">
+                <AccordionItem value="fees">
+                    <AccordionTrigger>Are there fees?</AccordionTrigger>
+                    <AccordionContent>None, on any plan.</AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="cancel">
+                    <AccordionTrigger>Can I cancel?</AccordionTrigger>
+                    <AccordionContent>Any time.</AccordionContent>
+                </AccordionItem>
+            </Accordion>
+            <LoadMore hasMore auto={false} onLoadMore={() => {}} />
+            <LoadMore hasMore auto={false} failed onLoadMore={() => {}} />
+        </div>
+    );
+}
+
+function Sliders() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Slider aria-label="Volume" defaultValue={40} />
+            <Slider aria-label="Small" defaultValue={70} size="sm" />
+            <Slider aria-label="Off" defaultValue={25} disabled />
+            <Slider
+                aria-label="Hue"
+                defaultValue={50}
+                trackBackground="linear-gradient(to right, oklch(var(--primary)), oklch(var(--destructive)))"
+                thumbColor="oklch(var(--destructive))"
+            />
+            <RangeSlider label="Price" defaultValue={[20, 60]} />
+            <RangeSlider label="Small price" defaultValue={[10, 90]} size="sm" />
+            <SeekBar currentTime={65} duration={187} buffered={120} onSeek={() => {}} />
+            <SeekBar currentTime={30} duration={187} times="below" onSeek={() => {}} />
+        </div>
+    );
+}
+
 function Measures() {
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -856,5 +948,8 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     groups: Groups,
     tabs: TabScene,
     tabbar: BarScene,
+    steps: Steps,
+    folds: Folds,
+    sliders: Sliders,
     header: Bar,
 };

@@ -158,3 +158,17 @@ fn edge_cover(id: ElementId, radius: Pixels, over: Hsla) -> impl IntoElement {
             200,
         ))
 }
+
+/// A focus outline 4px off its (relative) box: `outline-2 outline-offset-4 outline-ring/50`.
+pub(crate) fn offset_outline(t: &Tokens, radius: f32) -> Div {
+    let out = px(-6.0);
+    div()
+        .absolute()
+        .top(out)
+        .left(out)
+        .right(out)
+        .bottom(out)
+        .border_2()
+        .border_color(t.ring.color(0.5))
+        .when(radius > 0.0, |o| o.rounded(px(radius + 6.0)))
+}

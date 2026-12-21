@@ -40,6 +40,12 @@ pub fn init(cx: &mut App) {
     cx.set_global(Theme::dark());
 }
 
+/// Changes the theme in every window.
+pub fn set_theme(cx: &mut App, theme: Theme) {
+    cx.set_global(theme);
+    cx.refresh_windows();
+}
+
 pub trait ActiveTheme {
     fn theme(&self) -> &Theme;
 }

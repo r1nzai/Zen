@@ -127,7 +127,8 @@ impl RenderOnce for ProgressRing {
                         let effects = LayerEffects {
                             shadow: Some(LayerShadowStyle {
                                 color: glow,
-                                blur: px(6.0),
+                                // `drop-shadow(0 0 6px)`: a filter's length is the deviation itself.
+                                blur: px(12.0),
                                 offset: point(px(0.0), px(0.0)),
                             }),
                             ..LayerEffects::default()

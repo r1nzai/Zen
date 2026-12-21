@@ -6,14 +6,15 @@ use gpui::{
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
 use zen::{
-    Alert, AnimatedNumber, Avatar, Backdrop, Badge, BadgeVariant, Breadcrumb, Breadcrumbs, Button,
-    ButtonGroup, ButtonSize, ButtonTone, ButtonVariant, Card, CardDescription, CardHeader,
-    CardTitle, Checkbox, Chip, EmptyState, GlassExt, Good, Header, Icon, IconName, Inset, Kbd,
-    Marquee, Meter, Motion, Oklch, Orientation, PageHeader, Pill, Pills, ProgressRing, Radio,
-    RadioGroup, Segmented, SegmentedItem, Separator, Sparkline, SparklineTone, Stat, StatRow,
-    StatusPill, StatusPillAction, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant, TextSize,
-    Timeline, TimelineItem, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt,
-    css_shadow,
+    Accordion, AccordionItem, Alert, AnimatedNumber, Avatar, Backdrop, Badge, BadgeVariant,
+    Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone, ButtonVariant, Card,
+    CardDescription, CardHeader, CardTitle, Checkbox, Chip, Disclosure, EmptyState, GlassExt, Good,
+    Header, Icon, IconName, Inset, Kbd, LoadMore, Marquee, Meter, Motion, Oklch, Orientation,
+    PageHeader, Pagination, Pill, Pills, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup,
+    RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Separator, Slider, SliderSize,
+    Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab,
+    TabBar, TabBarItem, TabPanel, Tabs, TabsVariant, TextSize, ThemeToggle, Timeline, TimelineItem,
+    Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -590,6 +591,9 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "groups" => groups(),
         "tabs" => tabs(),
         "tabbar" => tab_bar(),
+        "steps" => steps(),
+        "folds" => folds(),
+        "sliders" => sliders(t),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -1028,6 +1032,111 @@ fn tab_bar() -> AnyElement {
         .into_any_element()
 }
 
+fn steps() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            RadioCards::new(
+                "plan",
+                [
+                    RadioCard::new("free").child("Free"),
+                    RadioCard::new("pro").child("Pro"),
+                    RadioCard::new("team").disabled(true).child("Team"),
+                ],
+            )
+            .label("Plan")
+            .default_value("pro")
+            .grid()
+            .grid_cols(3)
+            .gap(px(8.0)),
+        )
+        .child(Pagination::new("pages", 5, 12))
+        .child(Pagination::new("few", 1, 4))
+        .child(Stepper::new(
+            "steps",
+            1,
+            [
+                Step::new().child("Account"),
+                Step::new().child("Plan"),
+                Step::new().child("Payment"),
+            ],
+        ))
+        .into_any_element()
+}
+
+fn folds() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        .child(
+            line()
+                .items_start()
+                .gap(px(32.0))
+                .child(
+                    Disclosure::new("advanced", "Advanced")
+                        .default_open(true)
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .child("Hidden until asked for."),
+                )
+                .child(Disclosure::new("closed", "Closed").child("Nothing yet."))
+                .child(ThemeToggle::new("theme")),
+        )
+        .child(
+            Accordion::new(
+                "questions",
+                [
+                    AccordionItem::new("fees", "Are there fees?").child("None, on any plan."),
+                    AccordionItem::new("cancel", "Can I cancel?").child("Any time."),
+                ],
+            )
+            .default_value(["fees"]),
+        )
+        .child(LoadMore::new("more", true, |_, _| {}).auto(false))
+        .child(
+            LoadMore::new("again", true, |_, _| {})
+                .auto(false)
+                .failed(true),
+        )
+        .into_any_element()
+}
+
+fn sliders(t: &Tokens) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(Slider::new("volume").default_value(40.0))
+        .child(
+            Slider::new("small")
+                .default_value(70.0)
+                .size(SliderSize::Sm),
+        )
+        .child(Slider::new("off").default_value(25.0).disabled(true))
+        .child(
+            Slider::new("hue")
+                .default_value(50.0)
+                .track_background(linear_gradient(
+                    90.0,
+                    linear_color_stop(t.primary.color(1.0), 0.0),
+                    linear_color_stop(t.destructive.color(1.0), 1.0),
+                ))
+                .thumb_color(t.destructive.color(1.0)),
+        )
+        .child(RangeSlider::new("price", "Price").default_value(20.0, 60.0))
+        .child(
+            RangeSlider::new("small-price", "Small price")
+                .default_value(10.0, 90.0)
+                .size(SliderSize::Sm),
+        )
+        .child(SeekBar::new("beside", 65.0, 187.0, |_, _, _| {}).buffered(120.0))
+        .child(SeekBar::new("below", 30.0, 187.0, |_, _, _| {}).times(SeekTimes::Below))
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -1077,6 +1186,9 @@ pub const NAMES: &[&str] = &[
     "groups",
     "tabs",
     "tabbar",
+    "steps",
+    "folds",
+    "sliders",
     "header",
 ];
 

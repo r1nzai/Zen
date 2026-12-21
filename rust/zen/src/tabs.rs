@@ -14,7 +14,7 @@ use crate::{
     indicator::{Target, indicator},
     interaction::{kept, step},
     pills::{pill_indicator, pill_item, pill_track},
-    styles::ring,
+    styles::{offset_outline, ring},
 };
 
 type OnChange = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
@@ -298,25 +298,14 @@ impl RenderOnce for Tabs {
             .read(cx)
             .clone();
         let panel_ring = panel_focus.is_focused(window) && keyboard;
-        let ring_color = t.ring.color(0.5);
         let panel = |panel: TabPanel, focus: bool| {
             div()
                 .id((self.id.clone(), panel.value.clone()))
                 .relative()
                 .role(Role::TabPanel)
                 .when(focus, |p| {
-                    p.track_focus(&panel_focus).when(panel_ring, |p| {
-                        p.child(
-                            div()
-                                .absolute()
-                                .top(px(-6.0))
-                                .left(px(-6.0))
-                                .right(px(-6.0))
-                                .bottom(px(-6.0))
-                                .border_2()
-                                .border_color(ring_color),
-                        )
-                    })
+                    p.track_focus(&panel_focus)
+                        .when(panel_ring, |p| p.child(offset_outline(&t, 0.0)))
                 })
                 .children(panel.children)
         };
