@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, Div, FontWeight, IntoElement, ParentElement, Styled, div, hsla, linear_color_stop,
     linear_gradient, px, relative,
 };
-use zen::{Oklch, Tokens, css_shadow};
+use zen::{GlassExt, Oklch, Tokens, css_shadow};
 
 pub const WIDTH: f32 = 480.0;
 pub const HEIGHT: f32 = 360.0;
@@ -153,18 +153,76 @@ fn text(t: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
-pub fn fixture(name: &str, t: &Tokens) -> Option<AnyElement> {
+fn behind(t: &Tokens) -> [AnyElement; 5] {
+    let blob = |left: f32, top: f32, size: f32, color: gpui::Hsla| {
+        div()
+            .absolute()
+            .left(px(left))
+            .top(px(top))
+            .size(px(size))
+            .rounded(px(9999.0))
+            .bg(color)
+            .into_any_element()
+    };
+    [
+        blob(20.0, 30.0, 120.0, t.primary.color(1.0)),
+        blob(170.0, 120.0, 90.0, t.glow_2.color(1.0)),
+        blob(300.0, 20.0, 110.0, t.destructive.color(1.0)),
+        div()
+            .absolute()
+            .left(px(40.0))
+            .top(px(190.0))
+            .w(px(400.0))
+            .h(px(24.0))
+            .bg(t.foreground.color(0.8))
+            .into_any_element(),
+        div()
+            .absolute()
+            .left(px(60.0))
+            .top(px(250.0))
+            .text_size(px(28.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(t.foreground.color(1.0))
+            .child("Behind the glass")
+            .into_any_element(),
+    ]
+}
+
+fn glass(theme: &zen::Theme) -> AnyElement {
+    let t = &theme.tokens;
+    let card = |left: f32| {
+        div()
+            .absolute()
+            .left(px(left))
+            .top(px(60.0))
+            .w(px(200.0))
+            .h(px(240.0))
+            .rounded(px(t.radius + 2.0))
+            .glass(theme)
+    };
+    div()
+        .absolute()
+        .inset_0()
+        .children(behind(t))
+        .child(card(16.0))
+        .child(card(248.0).glass_blur())
+        .into_any_element()
+}
+
+pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
+    let t = &theme.tokens;
     Some(match name {
         "colors" => colors(t),
         "borders" => borders(t),
         "shadows" => shadows(t),
         "gradients" => gradients(t),
         "text" => text(t),
+        "glass" => glass(theme),
         _ => return None,
     })
 }
 
-pub const NAMES: [&str; 5] = ["colors", "borders", "shadows", "gradients", "text"];
+pub const NAMES: [&str; 6] = ["colors", "borders", "shadows", "gradients", "text", "glass"];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
     div()

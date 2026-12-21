@@ -18,10 +18,10 @@ struct Scene {
 
 impl Render for Scene {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let t = cx.theme().tokens;
+        let theme = *cx.theme();
         fixtures::stage(
-            &t,
-            fixtures::fixture(self.names[self.at], &t).expect("a known fixture"),
+            &theme.tokens,
+            fixtures::fixture(self.names[self.at], &theme).expect("a known fixture"),
         )
     }
 }
