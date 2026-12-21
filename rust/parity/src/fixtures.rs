@@ -141,6 +141,7 @@ fn text(t: &Tokens) -> AnyElement {
             div()
                 .text_size(px(32.0))
                 .font_weight(FontWeight::SEMIBOLD)
+                .letter_spacing(-0.025)
                 .line_height(relative(1.2))
                 .child("Tight heading"),
         )
