@@ -1,6 +1,26 @@
 // Scenes drawn identically by the web and by rust/parity, to measure Zen for GPUI against the web.
-import { Backdrop, Button } from '@rinzai/zen';
+import {
+    Alert,
+    Backdrop,
+    Badge,
+    Button,
+    Card,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+    Chip,
+    EmptyState,
+    Inset,
+    Kbd,
+    PageHeader,
+    Separator,
+    Stat,
+    StatRow,
+    StatusPill,
+    StatusPillAction,
+} from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
+import ChartBar from '@zen/icons/chart-bar';
 import ChevronLeft from '@zen/icons/chevron-left';
 import Search from '@zen/icons/search';
 import Settings from '@zen/icons/settings';
@@ -479,6 +499,113 @@ function Buttons() {
     );
 }
 
+function Labels() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={line}>
+                <Badge>New</Badge>
+                <Badge variant="secondary">Draft</Badge>
+                <Badge variant="outline">Beta</Badge>
+                <Badge tone="positive">Paid</Badge>
+                <Badge tone="negative">Overdue</Badge>
+            </div>
+            <div style={{ ...line, gap: 4 }}>
+                <Kbd>Ctrl</Kbd>
+                <Kbd>Shift</Kbd>
+                <Kbd>K</Kbd>
+            </div>
+            <Separator />
+            <div style={{ ...line, gap: 8 }}>
+                <Chip pressed>All</Chip>
+                <Chip>Income</Chip>
+                <Chip>Spending</Chip>
+                <Chip disabled>Archived</Chip>
+            </div>
+            <div style={{ ...line, gap: 8 }}>
+                <StatusPill>Syncing</StatusPill>
+                <StatusPill tone="positive">Saved</StatusPill>
+                <StatusPill tone="negative">
+                    Failed
+                    <StatusPillAction>Retry</StatusPillAction>
+                </StatusPill>
+                <StatusPill tone="positive" quiet>
+                    Saved 2h ago
+                </StatusPill>
+            </div>
+            <div style={{ ...line, height: 24, fontSize: 14 }}>
+                <span>Left</span>
+                <Separator orientation="vertical" />
+                <span>Right</span>
+            </div>
+        </div>
+    );
+}
+
+function Cards() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Monthly budget</CardTitle>
+                    <CardDescription>December</CardDescription>
+                </CardHeader>
+                <p style={{ fontSize: 14, lineHeight: '20px' }}>Spending is on track.</p>
+            </Card>
+            <StatRow>
+                <Stat label="Income" value="4,200" hint="+12% on November" />
+                <Stat label="Saved" value="1,150" tone="positive" />
+                <Stat label="Over" value="-320" tone="negative" />
+            </StatRow>
+        </div>
+    );
+}
+
+function Notices() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <Alert>Changes sync when you're back online.</Alert>
+            <Alert tone="positive" title="Payment sent">
+                Arrives in one or two days.
+            </Alert>
+            <Alert tone="negative">Card declined.</Alert>
+            <Alert tone="negative" plain>
+                Amount is required.
+            </Alert>
+            <div style={{ display: 'flex', gap: 12 }}>
+                <Inset style={{ fontSize: 14 }}>Tile</Inset>
+                <Inset tone="positive" style={{ fontSize: 14 }}>
+                    Positive
+                </Inset>
+                <Inset bordered tone="negative" style={{ fontSize: 14 }}>
+                    Panel
+                </Inset>
+            </div>
+        </div>
+    );
+}
+
+function Empty() {
+    return (
+        <EmptyState
+            icon={<ChartBar />}
+            title="No reports yet"
+            description="Reports appear here once a month has closed."
+        >
+            <Button>Create one</Button>
+        </EmptyState>
+    );
+}
+
+function Heading() {
+    return (
+        <PageHeader
+            eyebrow="Overview"
+            title="Good evening"
+            lead="Everything you planned this month, and how it went."
+        />
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -499,4 +626,9 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     gradients: Gradients,
     text: Text,
     buttons: Buttons,
+    labels: Labels,
+    cards: Cards,
+    notices: Notices,
+    empty: Empty,
+    heading: Heading,
 };

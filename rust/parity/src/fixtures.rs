@@ -6,8 +6,10 @@ use gpui::{
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
 use zen::{
-    Backdrop, Button, ButtonSize, ButtonTone, ButtonVariant, GlassExt, Icon, IconName, Motion,
-    Oklch, Tokens, css_shadow,
+    Alert, Backdrop, Badge, BadgeVariant, Button, ButtonSize, ButtonTone, ButtonVariant, Card,
+    CardDescription, CardHeader, CardTitle, Chip, EmptyState, GlassExt, Icon, IconName, Inset, Kbd,
+    Motion, Oklch, PageHeader, Separator, Stat, StatRow, StatusPill, StatusPillAction, TextSize,
+    Tokens, Tone, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -573,6 +575,11 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
             .child(Backdrop::dots())
             .into_any_element(),
         "buttons" => buttons(),
+        "labels" => labels(),
+        "cards" => cards(),
+        "notices" => notices(),
+        "empty" => empty(),
+        "heading" => heading(),
         "contours" => div()
             .relative()
             .size_full()
@@ -580,6 +587,143 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
             .into_any_element(),
         _ => return None,
     })
+}
+
+fn labels() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            line()
+                .child(Badge::new().child("New"))
+                .child(Badge::new().variant(BadgeVariant::Secondary).child("Draft"))
+                .child(Badge::new().variant(BadgeVariant::Outline).child("Beta"))
+                .child(Badge::new().tone(Tone::Positive).child("Paid"))
+                .child(Badge::new().tone(Tone::Negative).child("Overdue")),
+        )
+        .child(
+            line()
+                .gap(px(4.0))
+                .child(Kbd::new("Ctrl"))
+                .child(Kbd::new("Shift"))
+                .child(Kbd::new("K")),
+        )
+        .child(Separator::new())
+        .child(
+            line()
+                .gap(px(8.0))
+                .child(Chip::new("all").pressed(true).child("All"))
+                .child(Chip::new("income").child("Income"))
+                .child(Chip::new("spending").child("Spending"))
+                .child(Chip::new("archived").disabled(true).child("Archived")),
+        )
+        .child(
+            line()
+                .gap(px(8.0))
+                .child(StatusPill::new("syncing").child("Syncing"))
+                .child(StatusPill::new("saved").tone(Tone::Positive).child("Saved"))
+                .child(
+                    StatusPill::new("failed")
+                        .tone(Tone::Negative)
+                        .child("Failed")
+                        .child(StatusPillAction::new("retry").child("Retry")),
+                )
+                .child(
+                    StatusPill::new("old")
+                        .tone(Tone::Positive)
+                        .quiet(true)
+                        .child("Saved 2h ago"),
+                ),
+        )
+        .child(
+            line()
+                .h(px(24.0))
+                .text_size(px(14.0))
+                .child("Left")
+                .child(Separator::vertical())
+                .child("Right"),
+        )
+        .into_any_element()
+}
+
+fn cards() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            Card::new()
+                .child(
+                    CardHeader::new()
+                        .child(CardTitle::new().child("Monthly budget"))
+                        .child(CardDescription::new().child("December")),
+                )
+                .child(div().text(TextSize::Sm).child("Spending is on track.")),
+        )
+        .child(
+            StatRow::new()
+                .child(Stat::new("Income", "4,200").hint("+12% on November"))
+                .child(Stat::new("Saved", "1,150").tone(Tone::Positive))
+                .child(Stat::new("Over", "-320").tone(Tone::Negative)),
+        )
+        .into_any_element()
+}
+
+fn notices() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(12.0))
+        .child(Alert::new().child("Changes sync when you're back online."))
+        .child(
+            Alert::new()
+                .tone(Tone::Positive)
+                .title("Payment sent")
+                .child("Arrives in one or two days."),
+        )
+        .child(Alert::new().tone(Tone::Negative).child("Card declined."))
+        .child(
+            Alert::new()
+                .tone(Tone::Negative)
+                .plain(true)
+                .child("Amount is required."),
+        )
+        .child(
+            div()
+                .flex()
+                .gap(px(12.0))
+                .child(Inset::new().text_size(px(14.0)).child("Tile"))
+                .child(
+                    Inset::new()
+                        .tone(Tone::Positive)
+                        .text_size(px(14.0))
+                        .child("Positive"),
+                )
+                .child(
+                    Inset::new()
+                        .bordered(true)
+                        .tone(Tone::Negative)
+                        .text_size(px(14.0))
+                        .child("Panel"),
+                ),
+        )
+        .into_any_element()
+}
+
+fn empty() -> AnyElement {
+    EmptyState::new("No reports yet")
+        .icon(Icon::new(IconName::ChartBar))
+        .description("Reports appear here once a month has closed.")
+        .child(Button::new("create").child("Create one"))
+        .into_any_element()
+}
+
+fn heading() -> AnyElement {
+    PageHeader::new("Good evening")
+        .eyebrow("Overview")
+        .lead("Everything you planned this month, and how it went.")
+        .into_any_element()
 }
 
 pub const NAMES: &[&str] = &[
@@ -595,6 +739,11 @@ pub const NAMES: &[&str] = &[
     "dots",
     "contours",
     "buttons",
+    "labels",
+    "cards",
+    "notices",
+    "empty",
+    "heading",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
@@ -605,5 +754,7 @@ pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
         .overflow_hidden()
         .bg(t.background.color(1.0))
         .font_family("Geist")
+        .text_color(t.foreground.color(1.0))
+        .line_height(relative(1.5))
         .child(content)
 }
