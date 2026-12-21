@@ -8,10 +8,12 @@ import {
     Breadcrumb,
     Breadcrumbs,
     Button,
+    ButtonGroup,
     Card,
     CardDescription,
     CardHeader,
     CardTitle,
+    Checkbox,
     Chip,
     EmptyState,
     Header,
@@ -21,6 +23,10 @@ import {
     Meter,
     PageHeader,
     ProgressRing,
+    Radio,
+    RadioGroup,
+    Segmented,
+    SegmentedItem,
     Separator,
     Sparkline,
     Stat,
@@ -29,6 +35,9 @@ import {
     StatusPillAction,
     Timeline,
     TimelineItem,
+    Toggle,
+    ToggleGroup,
+    ToggleGroupItem,
     Trend,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
@@ -647,6 +656,78 @@ function People() {
     );
 }
 
+function Choices() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ ...line, gap: 16 }}>
+                <Toggle aria-label="Off" />
+                <Toggle aria-label="On" defaultChecked />
+                <Toggle aria-label="Disabled" disabled />
+                <Checkbox aria-label="Unchecked" />
+                <Checkbox aria-label="Checked" defaultChecked />
+                <Checkbox aria-label="Some" indeterminate />
+                <Checkbox aria-label="Invalid" aria-invalid />
+                <Checkbox aria-label="Disabled" disabled defaultChecked />
+            </div>
+            <Checkbox defaultChecked description="Weekly, on Mondays.">
+                Email me a summary
+            </Checkbox>
+            <div style={{ ...line, alignItems: 'flex-start', gap: 32 }}>
+                <RadioGroup label="Plan" defaultValue="pro">
+                    <Radio value="free">Free</Radio>
+                    <Radio value="pro" description="Everything, monthly.">
+                        Pro
+                    </Radio>
+                    <Radio value="team" disabled>
+                        Team
+                    </Radio>
+                </RadioGroup>
+                <RadioGroup label="Size" orientation="horizontal" aria-label="Size">
+                    <Radio value="s">S</Radio>
+                    <Radio value="m">M</Radio>
+                    <Radio value="l">L</Radio>
+                </RadioGroup>
+            </div>
+        </div>
+    );
+}
+
+function Groups() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-start' }}>
+            <ButtonGroup aria-label="Month">
+                <Button variant="outline">Previous</Button>
+                <Button variant="outline">Today</Button>
+                <Button variant="outline">Next</Button>
+            </ButtonGroup>
+            <ToggleGroup aria-label="Style" multiple defaultValue={['bold', 'underline']}>
+                <ToggleGroupItem value="bold">Bold</ToggleGroupItem>
+                <ToggleGroupItem value="italic">Italic</ToggleGroupItem>
+                <ToggleGroupItem value="underline">Underline</ToggleGroupItem>
+                <ToggleGroupItem value="strike" disabled>
+                    Strike
+                </ToggleGroupItem>
+            </ToggleGroup>
+            <Segmented label="View" defaultValue="week">
+                <SegmentedItem value="day">Day</SegmentedItem>
+                <SegmentedItem value="week">Week</SegmentedItem>
+                <SegmentedItem value="month">Month</SegmentedItem>
+                <SegmentedItem value="year" disabled>
+                    Year
+                </SegmentedItem>
+            </Segmented>
+            <ButtonGroup orientation="vertical" aria-label="Sort">
+                <Button variant="outline" size="sm">
+                    Newest
+                </Button>
+                <Button variant="outline" size="sm">
+                    Oldest
+                </Button>
+            </ButtonGroup>
+        </div>
+    );
+}
+
 function Measures() {
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -710,5 +791,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     heading: Heading,
     people: People,
     measures: Measures,
+    choices: Choices,
+    groups: Groups,
     header: Bar,
 };

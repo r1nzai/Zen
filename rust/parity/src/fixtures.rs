@@ -7,11 +7,12 @@ use gpui::{
 };
 use zen::{
     Alert, AnimatedNumber, Avatar, Backdrop, Badge, BadgeVariant, Breadcrumb, Breadcrumbs, Button,
-    ButtonSize, ButtonTone, ButtonVariant, Card, CardDescription, CardHeader, CardTitle, Chip,
-    EmptyState, GlassExt, Good, Header, Icon, IconName, Inset, Kbd, Marquee, Meter, Motion, Oklch,
-    PageHeader, ProgressRing, Separator, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
-    StatusPillAction, TextSize, Timeline, TimelineItem, Tokens, Tone, Trend, ZenTextExt,
-    css_shadow,
+    ButtonGroup, ButtonSize, ButtonTone, ButtonVariant, Card, CardDescription, CardHeader,
+    CardTitle, Checkbox, Chip, EmptyState, GlassExt, Good, Header, Icon, IconName, Inset, Kbd,
+    Marquee, Meter, Motion, Oklch, Orientation, PageHeader, ProgressRing, Radio, RadioGroup,
+    Segmented, SegmentedItem, Separator, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    StatusPillAction, TextSize, Timeline, TimelineItem, Toggle, ToggleGroup, ToggleGroupItem,
+    Tokens, Tone, Trend, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -584,6 +585,8 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "heading" => heading(),
         "people" => people(),
         "measures" => measures(),
+        "choices" => choices(),
+        "groups" => groups(),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -820,6 +823,127 @@ fn measures() -> AnyElement {
         .into_any_element()
 }
 
+fn choices() -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            line()
+                .gap(px(16.0))
+                .child(Toggle::new("off").label("Off"))
+                .child(Toggle::new("on").label("On").default_checked(true))
+                .child(Toggle::new("disabled").label("Disabled").disabled(true))
+                .child(Checkbox::new("unchecked").label("Unchecked"))
+                .child(
+                    Checkbox::new("checked")
+                        .label("Checked")
+                        .default_checked(true),
+                )
+                .child(Checkbox::new("some").label("Some").indeterminate(true))
+                .child(Checkbox::new("invalid").label("Invalid").invalid(true))
+                .child(
+                    Checkbox::new("off-box")
+                        .label("Disabled")
+                        .disabled(true)
+                        .default_checked(true),
+                ),
+        )
+        .child(
+            Checkbox::new("summary")
+                .default_checked(true)
+                .description("Weekly, on Mondays.")
+                .child("Email me a summary"),
+        )
+        .child(
+            line()
+                .items_start()
+                .gap(px(32.0))
+                .child(
+                    RadioGroup::new(
+                        "plan",
+                        [
+                            Radio::new("free").child("Free"),
+                            Radio::new("pro")
+                                .description("Everything, monthly.")
+                                .child("Pro"),
+                            Radio::new("team").disabled(true).child("Team"),
+                        ],
+                    )
+                    .label("Plan")
+                    .default_value("pro"),
+                )
+                .child(
+                    RadioGroup::new(
+                        "size",
+                        [
+                            Radio::new("s").child("S"),
+                            Radio::new("m").child("M"),
+                            Radio::new("l").child("L"),
+                        ],
+                    )
+                    .label("Size")
+                    .orientation(Orientation::Horizontal),
+                ),
+        )
+        .into_any_element()
+}
+
+fn groups() -> AnyElement {
+    let outline = |id: &'static str, size: ButtonSize| {
+        Button::new(id)
+            .variant(ButtonVariant::Outline)
+            .size(size)
+            .child(id)
+    };
+    div()
+        .flex()
+        .flex_col()
+        .items_start()
+        .gap(px(16.0))
+        .child(ButtonGroup::new([
+            outline("Previous", ButtonSize::Default),
+            outline("Today", ButtonSize::Default),
+            outline("Next", ButtonSize::Default),
+        ]))
+        .child(
+            ToggleGroup::new(
+                "style",
+                [
+                    ToggleGroupItem::new("bold").child("Bold"),
+                    ToggleGroupItem::new("italic").child("Italic"),
+                    ToggleGroupItem::new("underline").child("Underline"),
+                    ToggleGroupItem::new("strike")
+                        .disabled(true)
+                        .child("Strike"),
+                ],
+            )
+            .multiple(true)
+            .default_value(["bold", "underline"]),
+        )
+        .child(
+            Segmented::new(
+                "view",
+                [
+                    SegmentedItem::new("day").child("Day"),
+                    SegmentedItem::new("week").child("Week"),
+                    SegmentedItem::new("month").child("Month"),
+                    SegmentedItem::new("year").disabled(true).child("Year"),
+                ],
+            )
+            .label("View")
+            .default_value("week"),
+        )
+        .child(
+            ButtonGroup::new([
+                outline("Newest", ButtonSize::Sm),
+                outline("Oldest", ButtonSize::Sm),
+            ])
+            .orientation(Orientation::Vertical),
+        )
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -865,6 +989,8 @@ pub const NAMES: &[&str] = &[
     "heading",
     "people",
     "measures",
+    "choices",
+    "groups",
     "header",
 ];
 

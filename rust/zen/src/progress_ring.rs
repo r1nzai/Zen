@@ -2,8 +2,8 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use gpui::{
     AnyElement, App, Bounds, ContentMask, ElementId, IntoElement, LayerEffects, LayerShadowStyle,
-    LineCap, LineJoin, PathBuilder, PathStyle, Pixels, RenderOnce, SharedString, StrokeOptions,
-    Window, canvas, div, point, prelude::*, px,
+    LineCap, LineJoin, PathBuilder, PathStyle, Pixels, RenderOnce, Role, SharedString,
+    StrokeOptions, Window, canvas, div, point, prelude::*, px,
 };
 
 use crate::{ActiveTheme, Motion, MotionExt, animated_value, css_shadow, ease};
@@ -106,6 +106,11 @@ impl RenderOnce for ProgressRing {
         let glow = t.glow.color(0.45 * t.glow_k());
         div()
             .id(self.id.clone())
+            .role(Role::ProgressIndicator)
+            .aria_label(self.label)
+            .aria_min_numeric_value(0.0)
+            .aria_max_numeric_value(100.0)
+            .aria_numeric_value((v * 100.0).round() as f64)
             .relative()
             .flex_none()
             .size(px(size))
