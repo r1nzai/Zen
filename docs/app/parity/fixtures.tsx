@@ -271,9 +271,120 @@ function Glass() {
     );
 }
 
+// Zen's effects: the pointer light on an edge, the dot grid and its lit dots, a mask fade,
+// glowing and aurora text, and a group faded and moved as one, as motion does.
+function Effects() {
+    const cell = (i: number): CSSProperties => ({
+        position: 'absolute',
+        left: (i % 3) * 148,
+        top: Math.floor(i / 3) * 116,
+        width: 140,
+        height: 100,
+        borderRadius: 'var(--radius)',
+    });
+    const strength = 'var(--glow-strength)';
+    const light = (x: number, y: number) =>
+        `radial-gradient(360px circle at ${x}px ${y}px, oklch(var(--glow) / calc(0.7 * ${strength})), oklch(var(--glow-2) / calc(0.2 * ${strength})) 40%, transparent 65%)`;
+    const edge = (i: number, x: number, y: number) => (
+        <div key={i} style={{ ...cell(i), background: ok('card'), border: `1px solid ${ok('tint', 0.07)}` }}>
+            <div
+                style={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 'inherit',
+                    border: '1px solid transparent',
+                    background: light(x, y),
+                    backgroundOrigin: 'border-box',
+                    mask: 'linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0)',
+                }}
+            />
+        </div>
+    );
+    const dots = (size: number) => `radial-gradient(circle, #000 1px, transparent 1px) 0 0 / ${size}px ${size}px`;
+    const text: CSSProperties = {
+        position: 'absolute',
+        width: 140,
+        height: 40,
+        fontSize: 28,
+        fontWeight: 600,
+        lineHeight: '40px',
+    };
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            {edge(0, 30, 20)}
+            {edge(1, 70, 50)}
+            {edge(2, 140, 100)}
+            <div
+                style={{
+                    ...cell(3),
+                    backgroundImage: `radial-gradient(circle, ${ok('foreground', 0.5)} 1px, transparent 1px)`,
+                    backgroundSize: '12px 12px',
+                }}
+            />
+            <div
+                style={{
+                    ...cell(4),
+                    background: `radial-gradient(120px circle at 70px 50px, ${ok('glow', 0.9)}, ${ok('glow-2', 0.3)} 45%, transparent 70%)`,
+                    mask: dots(12),
+                }}
+            />
+            <div
+                style={{
+                    ...cell(5),
+                    background: ok('primary'),
+                    maskImage: 'linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 1rem), transparent)',
+                }}
+            />
+            <div
+                style={{
+                    ...text,
+                    left: 0,
+                    top: 262,
+                    color: ok('foreground'),
+                    textShadow: `0 0 18px oklch(var(--glow) / calc(0.55 * ${strength}))`,
+                }}
+            >
+                Glow
+            </div>
+            <div
+                style={{
+                    ...text,
+                    left: 148,
+                    top: 262,
+                    background: `linear-gradient(100deg, oklch(0.98 0 0), ${ok('primary')} 85%)`,
+                    backgroundClip: 'text',
+                    color: 'transparent',
+                }}
+            >
+                Aurora
+            </div>
+            <div style={{ ...cell(8), opacity: 0.5, transform: 'translate(10px, 4px) scale(0.9)' }}>
+                {[
+                    [20, 20, 'primary'],
+                    [55, 30, 'glow-2'],
+                ].map(([left, top, token]) => (
+                    <div
+                        key={token}
+                        style={{
+                            position: 'absolute',
+                            left,
+                            top,
+                            width: 60,
+                            height: 60,
+                            borderRadius: 9999,
+                            background: ok(token as string),
+                        }}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export const FIXTURES: Record<string, () => ReactNode> = {
     glass: Glass,
     radial: Radial,
+    effects: Effects,
     colors: Colors,
     borders: Borders,
     shadows: Shadows,

@@ -1,9 +1,9 @@
 //! The scenes in docs/app/parity/fixtures.tsx, drawn by Zen for GPUI.
 
 use gpui::{
-    AnyElement, Background, ColorSpace, Div, FontWeight, GradientPosition, IntoElement,
-    ParentElement, RadialExtent, RadialShape, Styled, div, hsla, linear_color_stop,
-    linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
+    AnyElement, Background, BackgroundClip, ColorSpace, Div, FontWeight, GradientPosition,
+    IntoElement, ParentElement, RadialExtent, RadialShape, Styled, div, dot_grid, hsla,
+    linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
 use zen::{GlassExt, Oklch, Tokens, css_shadow};
 
@@ -221,6 +221,138 @@ fn radial(t: &Tokens) -> AnyElement {
         .into_any_element()
 }
 
+fn effects(t: &Tokens) -> AnyElement {
+    let cell = |i: usize| {
+        div()
+            .absolute()
+            .left(px((i % 3) as f32 * 148.0))
+            .top(px((i / 3) as f32 * 116.0))
+            .w(px(140.0))
+            .h(px(100.0))
+            .rounded(px(t.radius))
+    };
+    let stop = linear_color_stop;
+    let clear = hsla(0.0, 0.0, 0.0, 0.0);
+    let strength = t.glow_strength;
+    let edge = |i: usize, x: f32, y: f32| {
+        cell(i)
+            .bg(t.card.color(1.0))
+            .border_1()
+            .border_color(t.tint.color(0.07))
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(px(t.radius))
+                    .border_1()
+                    .border_color(clear)
+                    .background_clip(BackgroundClip::BorderArea)
+                    .bg(radial_gradient(
+                        RadialShape::Circle(px(360.0)),
+                        GradientPosition::offset(px(x), px(y)),
+                        &[
+                            stop(t.glow.color(0.7 * strength), 0.0),
+                            stop(t.glow_2.color(0.2 * strength), 0.4),
+                            stop(clear, 0.65),
+                        ],
+                    )
+                    .color_space(ColorSpace::Oklab)),
+            )
+    };
+    let text = |left: f32| {
+        div()
+            .absolute()
+            .left(px(left))
+            .top(px(262.0))
+            .w(px(140.0))
+            .h(px(40.0))
+            .text_size(px(28.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .line_height(px(40.0))
+    };
+    let circle = |left: f32, top: f32, color: Oklch| {
+        div()
+            .absolute()
+            .left(px(left))
+            .top(px(top))
+            .size(px(60.0))
+            .rounded(px(9999.0))
+            .bg(color.color(1.0))
+    };
+    div()
+        .relative()
+        .size_full()
+        .child(edge(0, 30.0, 20.0))
+        .child(edge(1, 70.0, 50.0))
+        .child(edge(2, 140.0, 100.0))
+        .child(cell(3).bg(dot_grid(
+            t.foreground.color(0.5),
+            px(12.0),
+            px(1.0),
+            px(1.0),
+        )))
+        .child(
+            cell(4)
+                .bg(radial_gradient(
+                    RadialShape::Circle(px(120.0)),
+                    GradientPosition::offset(px(70.0), px(50.0)),
+                    &[
+                        stop(t.glow.color(0.9), 0.0),
+                        stop(t.glow_2.color(0.3), 0.45),
+                        stop(clear, 0.7),
+                    ],
+                )
+                .color_space(ColorSpace::Oklab))
+                .mask_image(dot_grid(gpui::black(), px(12.0), px(1.0), px(1.0))),
+        )
+        .child(
+            cell(5)
+                .bg(t.primary.color(1.0))
+                .mask_image(linear_gradient_stops(
+                    90.0,
+                    &[
+                        stop(clear, 0.0),
+                        stop(gpui::black(), 32.0 / 140.0),
+                        stop(gpui::black(), 1.0 - 16.0 / 140.0),
+                        stop(clear, 1.0),
+                    ],
+                )),
+        )
+        .child(
+            text(0.0)
+                .text_color(t.foreground.color(1.0))
+                .text_shadow(
+                    t.glow.color(0.55 * strength),
+                    px(18.0),
+                    gpui::point(px(0.0), px(0.0)),
+                )
+                .child("Glow"),
+        )
+        .child(
+            text(148.0)
+                .background_clip(BackgroundClip::Text)
+                .bg(linear_gradient_stops(
+                    100.0,
+                    &[
+                        stop(Oklch::new(0.98, 0.0, 0.0).color(1.0), 0.0),
+                        stop(t.primary.color(1.0), 0.85),
+                    ],
+                )
+                .color_space(ColorSpace::Oklab))
+                .text_color(gpui::white())
+                .child("Aurora"),
+        )
+        .child(
+            cell(8)
+                .layer_opacity(0.5)
+                .layer_translate(px(10.0), px(4.0))
+                .layer_scale(0.9)
+                .child(circle(20.0, 20.0, t.primary))
+                .child(circle(55.0, 30.0, t.glow_2)),
+        )
+        .into_any_element()
+}
+
 fn text(t: &Tokens) -> AnyElement {
     let line = |size: f32| div().text_size(px(size)).line_height(relative(1.4));
     div()
@@ -318,11 +450,12 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "text" => text(t),
         "glass" => glass(theme),
         "radial" => radial(t),
+        "effects" => effects(t),
         _ => return None,
     })
 }
 
-pub const NAMES: [&str; 7] = [
+pub const NAMES: [&str; 8] = [
     "colors",
     "borders",
     "shadows",
@@ -330,6 +463,7 @@ pub const NAMES: [&str; 7] = [
     "text",
     "glass",
     "radial",
+    "effects",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
