@@ -1,13 +1,14 @@
 [workspace]
 members = ["zen", "showcase"]
+# GPUI is vendored with its own workspace.
+exclude = ["gpui"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
 license = "MIT"
 
-# Sonora's GPUI fork: backdrop blur on every renderer, letter-spacing, variable weights, layer transforms.
 [workspace.dependencies]
-gpui = { git = "https://github.com/sonorahq/gpui", rev = "d11165757bfae4d7df3094c937e233fa926d195f" }
-gpui_platform = { git = "https://github.com/sonorahq/gpui", rev = "d11165757bfae4d7df3094c937e233fa926d195f", features = ["font-kit", "wayland", "x11"] }
+gpui = { path = "gpui/crates/gpui" }
+gpui_platform = { path = "gpui/crates/gpui_platform", features = ["font-kit", "wayland", "x11"] }
 zen = { path = "zen", package = "rinzai-zen" }
