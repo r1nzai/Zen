@@ -1,5 +1,10 @@
 // Scenes drawn identically by the web and by rust/parity, to measure Zen for GPUI against the web.
-import { Backdrop } from '@rinzai/zen';
+import { Backdrop, Button } from '@rinzai/zen';
+import ArrowLeft from '@zen/icons/arrow-left';
+import ChevronLeft from '@zen/icons/chevron-left';
+import Search from '@zen/icons/search';
+import Settings from '@zen/icons/settings';
+import XMark from '@zen/icons/x-mark';
 import type { CSSProperties, ReactNode } from 'react';
 
 import topo from '../../../web/packages/backdrop/examples/topo.svg';
@@ -426,6 +431,54 @@ function Motion() {
     );
 }
 
+const line: CSSProperties = { display: 'flex', gap: 12, alignItems: 'center' };
+
+function Buttons() {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div style={line}>
+                <Button>Save</Button>
+                <Button variant="secondary">Secondary</Button>
+                <Button variant="outline">Outline</Button>
+                <Button variant="ghost">Ghost</Button>
+            </div>
+            <div style={line}>
+                <Button size="sm">Small</Button>
+                <Button size="lg">Large</Button>
+                <Button variant="link">Link</Button>
+                <Button variant="link" tone="muted">
+                    Muted
+                </Button>
+            </div>
+            <div style={line}>
+                <Button tone="negative">Delete</Button>
+                <Button variant="ghost" tone="negative">
+                    Remove
+                </Button>
+                <Button disabled>Disabled</Button>
+            </div>
+            <div style={line}>
+                <Button size="icon" aria-label="Search">
+                    <Search />
+                </Button>
+                <Button size="icon-sm" variant="outline" aria-label="Back">
+                    <ChevronLeft />
+                </Button>
+                <Button size="icon-lg" variant="secondary" aria-label="Settings">
+                    <Settings />
+                </Button>
+                <Button size="icon-xs" variant="ghost" aria-label="Close">
+                    <XMark />
+                </Button>
+                <Button variant="outline">
+                    <ArrowLeft />
+                    Back
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -445,4 +498,5 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     shadows: Shadows,
     gradients: Gradients,
     text: Text,
+    buttons: Buttons,
 };

@@ -49,17 +49,20 @@ impl Render for Showcase {
                             div()
                                 .flex()
                                 .gap_2()
-                                .child(Button::new("save", "Save"))
+                                .child(Button::new("save").child("Save"))
                                 .child(
-                                    Button::new("tonal", "Secondary")
+                                    Button::new("tonal")
+                                        .child("Secondary")
                                         .variant(ButtonVariant::Secondary),
                                 )
                                 .child(
-                                    Button::new("outline", "Outline")
+                                    Button::new("outline")
+                                        .child("Outline")
                                         .variant(ButtonVariant::Outline),
                                 )
                                 .child(
-                                    Button::new("ghost", "Ghost")
+                                    Button::new("ghost")
+                                        .child("Ghost")
                                         .variant(ButtonVariant::Ghost)
                                         .size(ButtonSize::Sm),
                                 ),

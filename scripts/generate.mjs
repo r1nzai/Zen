@@ -403,6 +403,31 @@ ${paths.join('\n')}
 `;
 }
 
+const iconsRs = `// ${NOTE}
+
+//! The icons Zen draws (tokens/icons.json): Heroicons ${version} (MIT, Tailwind Labs:
+//! https://heroicons.com), tinted with the text colour where drawn.
+
+/// An icon by name, as the web library names its component.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum IconName {
+${Object.values(iconSet.icons)
+    .map(({ name }) => `    ${name.replace(/Icon$/, '')},`)
+    .join('\n')}
+}
+
+impl IconName {
+    /// The icon's SVG, Heroicons' file as it is.
+    pub fn svg(self) -> &'static str {
+        match self {
+${Object.values(iconSet.icons)
+    .map(({ name, source }) => `            Self::${name.replace(/Icon$/, '')} => {\n                r#"${svgOf(source).replace(/\s*\n\s*/g, ' ')}"#\n            }`)
+    .join('\n')}
+        }
+    }
+}
+`;
+
 const iconsKt = `// ${NOTE}
 package dev.rinzai.zen.icons
 
@@ -1170,6 +1195,7 @@ const outputs = [
     [motionRsFile, motionRs],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/Tokens.kt', tokensKt],
     ['rust/zen/src/tokens.rs', tokensRs],
+    ['rust/zen/src/icons.rs', iconsRs],
     ...Object.entries(iconSet.icons).map(([file, icon]) => [`web/packages/icons/${file}.tsx`, iconTsx(file, icon)]),
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/icons/Icons.kt', iconsKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/CldrData.kt', cldrDataKt],

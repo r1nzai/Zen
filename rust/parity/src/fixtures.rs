@@ -5,7 +5,10 @@ use gpui::{
     IntoElement, ParentElement, RadialExtent, RadialShape, Styled, div, dot_grid, hsla,
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
-use zen::{Backdrop, GlassExt, Motion, Oklch, Tokens, css_shadow};
+use zen::{
+    Backdrop, Button, ButtonSize, ButtonTone, ButtonVariant, GlassExt, Icon, IconName, Motion,
+    Oklch, Tokens, css_shadow,
+};
 
 pub const WIDTH: f32 = 480.0;
 pub const HEIGHT: f32 = 360.0;
@@ -35,6 +38,86 @@ fn color_tokens(t: &Tokens) -> [Oklch; 18] {
 
 fn row() -> Div {
     div().flex().gap(px(16.0)).items_start()
+}
+
+fn line() -> Div {
+    div().flex().gap(px(12.0)).items_center()
+}
+
+fn buttons() -> AnyElement {
+    use ButtonVariant::*;
+    let icon = |id: &'static str, size: ButtonSize, variant: ButtonVariant, name: IconName| {
+        Button::new(id)
+            .size(size)
+            .variant(variant)
+            .child(Icon::new(name))
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(20.0))
+        .child(
+            line()
+                .child(Button::new("save").child("Save"))
+                .child(
+                    Button::new("secondary")
+                        .variant(Secondary)
+                        .child("Secondary"),
+                )
+                .child(Button::new("outline").variant(Outline).child("Outline"))
+                .child(Button::new("ghost").variant(Ghost).child("Ghost")),
+        )
+        .child(
+            line()
+                .child(Button::new("sm").size(ButtonSize::Sm).child("Small"))
+                .child(Button::new("lg").size(ButtonSize::Lg).child("Large"))
+                .child(Button::new("link").variant(Link).child("Link"))
+                .child(
+                    Button::new("muted")
+                        .variant(Link)
+                        .tone(ButtonTone::Muted)
+                        .child("Muted"),
+                ),
+        )
+        .child(
+            line()
+                .child(
+                    Button::new("delete")
+                        .tone(ButtonTone::Negative)
+                        .child("Delete"),
+                )
+                .child(
+                    Button::new("remove")
+                        .variant(Ghost)
+                        .tone(ButtonTone::Negative)
+                        .child("Remove"),
+                )
+                .child(Button::new("disabled").disabled(true).child("Disabled")),
+        )
+        .child(
+            line()
+                .child(icon("search", ButtonSize::Icon, Default, IconName::Search))
+                .child(icon(
+                    "back-icon",
+                    ButtonSize::IconSm,
+                    Outline,
+                    IconName::ChevronLeft,
+                ))
+                .child(icon(
+                    "settings",
+                    ButtonSize::IconLg,
+                    Secondary,
+                    IconName::Settings,
+                ))
+                .child(icon("close", ButtonSize::IconXs, Ghost, IconName::XMark))
+                .child(
+                    Button::new("back")
+                        .variant(Outline)
+                        .child(Icon::new(IconName::ArrowLeft))
+                        .child("Back"),
+                ),
+        )
+        .into_any_element()
 }
 
 fn colors(t: &Tokens) -> AnyElement {
@@ -489,6 +572,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
             .size_full()
             .child(Backdrop::dots())
             .into_any_element(),
+        "buttons" => buttons(),
         "contours" => div()
             .relative()
             .size_full()
@@ -498,7 +582,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
     })
 }
 
-pub const NAMES: [&str; 11] = [
+pub const NAMES: &[&str] = &[
     "colors",
     "borders",
     "shadows",
@@ -510,6 +594,7 @@ pub const NAMES: [&str; 11] = [
     "motion",
     "dots",
     "contours",
+    "buttons",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

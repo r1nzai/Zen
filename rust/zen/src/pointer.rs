@@ -159,42 +159,51 @@ impl RenderOnce for GlowEdge {
             border_widths,
         } = self;
         element.child(
-            canvas(
-                |_, _, _| {},
-                move |bounds: Bounds<Pixels>, _, window, cx| {
-                    let (at, lit) = pointer_light(window, cx);
-                    let reach = px(EDGE_LIGHT * 0.65);
-                    let near = at.x > bounds.left() - reach
-                        && at.x < bounds.right() + reach
-                        && at.y > bounds.top() - reach
-                        && at.y < bounds.bottom() + reach;
-                    if lit <= 0.0 || !near {
-                        return;
-                    }
-                    let t = &cx.theme().tokens;
-                    let strength = t.glow_strength * lit;
-                    let local = at - bounds.origin;
-                    window.paint_quad(
-                        quad(
-                            bounds,
-                            corner_radii,
-                            edge_light(
-                                t.glow.color(0.7 * strength),
-                                t.glow_2.color(0.2 * strength),
-                                local,
-                            ),
-                            border_widths,
-                            transparent_black(),
-                            BorderStyle::Solid,
-                        )
-                        .background_clip(BackgroundClip::BorderArea),
-                    );
-                },
-            )
-            .absolute()
-            .inset_0(),
+            edge_light_layer(corner_radii, border_widths)
+                .absolute()
+                .inset_0(),
         )
     }
+}
+
+/// The pointer light in a ring of `border_widths` round its bounds, as glow-edge's and
+/// glow-border's: place it over the border it lights.
+pub(crate) fn edge_light_layer(
+    corner_radii: Corners<Pixels>,
+    border_widths: Edges<Pixels>,
+) -> gpui::Canvas<()> {
+    canvas(
+        |_, _, _| {},
+        move |bounds: Bounds<Pixels>, _, window, cx| {
+            let (at, lit) = pointer_light(window, cx);
+            let reach = px(EDGE_LIGHT * 0.65);
+            let near = at.x > bounds.left() - reach
+                && at.x < bounds.right() + reach
+                && at.y > bounds.top() - reach
+                && at.y < bounds.bottom() + reach;
+            if lit <= 0.0 || !near {
+                return;
+            }
+            let t = &cx.theme().tokens;
+            let strength = t.glow_strength * lit;
+            let local = at - bounds.origin;
+            window.paint_quad(
+                quad(
+                    bounds,
+                    corner_radii,
+                    edge_light(
+                        t.glow.color(0.7 * strength),
+                        t.glow_2.color(0.2 * strength),
+                        local,
+                    ),
+                    border_widths,
+                    transparent_black(),
+                    BorderStyle::Solid,
+                )
+                .background_clip(BackgroundClip::BorderArea),
+            );
+        },
+    )
 }
 
 fn edge_light(glow: Hsla, glow_2: Hsla, at: Point<Pixels>) -> gpui::Background {

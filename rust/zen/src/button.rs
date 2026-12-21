@@ -1,9 +1,16 @@
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString,
-    Styled, Window, div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
+    AnyElement, App, ClickEvent, CursorStyle, ElementId, FontWeight, Hsla, IntoElement,
+    ParentElement, RenderOnce, SharedString, StyleRefinement, Styled, Window, div, hsla,
+    linear_color_stop, linear_gradient, prelude::*, px,
 };
 
-use crate::{ActiveTheme, color::Shadow, css_shadow};
+use crate::{
+    ActiveTheme, Spinner, css_shadow,
+    interaction::control_focus,
+    motion::ease,
+    pointer::edge_light_layer,
+    styles::{ring, spread, top_light},
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonVariant {
@@ -11,42 +18,99 @@ pub enum ButtonVariant {
     Default,
     /// Tonal: a soft fill in the accent colour, for the second action beside a primary one.
     Secondary,
-    /// Clear with a hairline border.
+    /// Clear with a hairline border that catches the pointer light, like cards.
     Outline,
     Ghost,
+    /// Inline in running text: no padding, the text's own size, underlined when pointed at.
+    Link,
 }
 
-/// Heights match the fields', size for size, so they line up in a row.
+/// Negative for a destructive action: a Default button filled red, a Ghost one red when pointed
+/// at, a Link red. Muted and Inherit are for links: muted (and always underlined, to read as a
+/// link), or in the surrounding text's colour.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ButtonTone {
+    #[default]
+    Default,
+    Muted,
+    Inherit,
+    Negative,
+}
+
+/// Heights match the fields', size for size, so they line up in a row; the Icon sizes are
+/// squares for a lone icon.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonSize {
     #[default]
     Default,
     Sm,
     Lg,
+    Icon,
+    IconSm,
+    IconLg,
+    /// A small square inside a row (e.g. "add item"), rounded-md.
+    IconXs,
+}
+
+impl ButtonSize {
+    fn height(self) -> f32 {
+        match self {
+            ButtonSize::Default | ButtonSize::Icon => 40.0,
+            ButtonSize::Sm | ButtonSize::IconSm => 32.0,
+            ButtonSize::Lg | ButtonSize::IconLg => 44.0,
+            ButtonSize::IconXs => 24.0,
+        }
+    }
+
+    fn padding(self) -> f32 {
+        match self {
+            ButtonSize::Default => 16.0,
+            ButtonSize::Sm => 12.0,
+            ButtonSize::Lg => 24.0,
+            _ => 0.0,
+        }
+    }
+
+    fn square(self) -> bool {
+        self.padding() == 0.0
+    }
 }
 
 type OnClick = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
-/// A button in one of Zen's styles.
+/// A button in one of Zen's styles. Its children are its content (text, an Icon); style it
+/// further as any element (rounded_full(), a width), which goes over its own look.
 #[derive(IntoElement)]
 pub struct Button {
     id: ElementId,
-    label: SharedString,
     variant: ButtonVariant,
     size: ButtonSize,
+    tone: ButtonTone,
     disabled: bool,
+    loading: bool,
+    popup_open: bool,
+    color: Option<Hsla>,
+    label: Option<SharedString>,
     on_click: Option<OnClick>,
+    style: StyleRefinement,
+    children: Vec<AnyElement>,
 }
 
 impl Button {
-    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
+    pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
-            label: label.into(),
             variant: ButtonVariant::Default,
             size: ButtonSize::Default,
+            tone: ButtonTone::Default,
             disabled: false,
+            loading: false,
+            popup_open: false,
+            color: None,
+            label: None,
             on_click: None,
+            style: StyleRefinement::default(),
+            children: Vec::new(),
         }
     }
 
@@ -60,8 +124,38 @@ impl Button {
         self
     }
 
+    pub fn tone(mut self, tone: ButtonTone) -> Self {
+        self.tone = tone;
+        self
+    }
+
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// Shows a spinner and disables the button while an action runs.
+    pub fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+
+    /// Holds the hover look while the popup it opens is open.
+    pub fn popup_open(mut self, open: bool) -> Self {
+        self.popup_open = open;
+        self
+    }
+
+    /// Its text colour where the variant's would be (a primary ghost button: hover still turns
+    /// it to the foreground).
+    pub fn color(mut self, color: Hsla) -> Self {
+        self.color = Some(color);
+        self
+    }
+
+    /// Names a button that shows only an icon.
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 
@@ -74,90 +168,213 @@ impl Button {
     }
 }
 
-impl RenderOnce for Button {
-    fn render(self, _window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let t = cx.theme().tokens;
-        let (height, pad, text) = match self.size {
-            ButtonSize::Default => (40.0, 16.0, 14.0),
-            ButtonSize::Sm => (32.0, 12.0, 12.0),
-            ButtonSize::Lg => (44.0, 24.0, 14.0),
-        };
-        let glow = |y: f32, blur: f32, spread: f32, a: f32| {
-            Shadow {
-                x: 0.0,
-                y,
-                blur,
-                spread,
-                color: t.glow.color(a),
-            }
-            .to_gpui()
-        };
-        let top_light = |a: f32| css_shadow(hsla(0.0, 0.0, 1.0, a), 0.0, 1.0, 0.0, 0.0, true);
-        let k = t.glow_k();
+impl Styled for Button {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
 
-        let base = div()
-            .id(self.id)
+impl ParentElement for Button {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements)
+    }
+}
+
+impl RenderOnce for Button {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let t = cx.theme().tokens;
+        let enabled = !self.disabled && !self.loading;
+        let (focus, focus_visible) = control_focus(&self.id, window, cx);
+        let link = self.variant == ButtonVariant::Link;
+        let negative = self.tone == ButtonTone::Negative;
+        let radius = px(match () {
+            _ if link => t.radius - 4.0,
+            _ if self.size == ButtonSize::IconXs => t.radius - 2.0,
+            _ => t.radius,
+        });
+        let k = t.glow_k();
+        let glow =
+            |blur: f32, spread: f32, color: Hsla| css_shadow(color, 0.0, 0.0, blur, spread, false);
+        let ring = focus_visible.then(|| ring(&t));
+        let with_ring = |mut shadows: Vec<_>| {
+            shadows.splice(0..0, ring.clone());
+            shadows
+        };
+
+        let foreground = t.foreground.color(1.0);
+        let (fg, hover_fg) = match self.variant {
+            ButtonVariant::Default => {
+                let fg = self.color.unwrap_or(if negative {
+                    t.destructive_foreground.color(1.0)
+                } else {
+                    t.primary_foreground.color(1.0)
+                });
+                (fg, fg)
+            }
+            ButtonVariant::Secondary | ButtonVariant::Outline => {
+                let fg = self.color.unwrap_or(foreground);
+                (fg, fg)
+            }
+            ButtonVariant::Ghost => (
+                self.color.unwrap_or(t.muted_foreground.color(1.0)),
+                if negative {
+                    t.destructive.color(1.0)
+                } else {
+                    foreground
+                },
+            ),
+            ButtonVariant::Link => match (self.color, self.tone) {
+                (Some(color), _) => (color, color),
+                (None, ButtonTone::Muted) => (t.muted_foreground.color(1.0), foreground),
+                (None, ButtonTone::Inherit) => {
+                    let inherited = window.text_style().color;
+                    (inherited, inherited)
+                }
+                (None, ButtonTone::Negative) => {
+                    (t.destructive.color(1.0), t.destructive.color(1.0))
+                }
+                (None, ButtonTone::Default) => (t.primary.color(1.0), t.primary.color(1.0)),
+            },
+        };
+
+        let mut button = div()
+            .id(self.id.clone())
+            .relative()
             .flex()
+            .flex_none()
             .items_center()
             .justify_center()
             .gap_2()
-            .h(px(height))
-            .px(px(pad))
-            .rounded(px(t.radius))
-            .text_size(px(text))
+            .rounded(radius)
             .font_weight(FontWeight::MEDIUM)
             .whitespace_nowrap()
-            .child(self.label);
-
-        let styled =
-            match self.variant {
-                ButtonVariant::Default => {
-                    base.bg(t.primary.color(1.0))
-                        .text_color(t.primary_foreground.color(1.0))
-                        .child(div().absolute().inset_0().rounded(px(t.radius)).bg(
-                            linear_gradient(
-                                180.0,
-                                linear_color_stop(hsla(0.0, 0.0, 1.0, 0.16), 0.0),
-                                linear_color_stop(hsla(0.0, 0.0, 1.0, 0.0), 1.0),
-                            ),
-                        ))
-                        .shadow(vec![
-                            glow(0.0, 0.0, 1.0, 0.55),
-                            glow(0.0, 22.0, -6.0, 0.7 * k),
-                            top_light(0.3),
-                        ])
-                        .hover(move |s| {
-                            s.shadow(vec![
-                                glow(0.0, 0.0, 1.0, 0.8),
-                                glow(0.0, 28.0, -4.0, 0.85 * k),
-                                top_light(0.35),
-                            ])
-                        })
-                }
-                ButtonVariant::Secondary => base
-                    .bg(t.primary.color(0.15))
-                    .text_color(t.foreground.color(1.0))
-                    .border_1()
-                    .border_color(t.primary.color(0.25))
-                    .hover(move |s| s.bg(t.primary.color(0.25))),
-                ButtonVariant::Outline => base
-                    .bg(t.tint.color(0.03))
-                    .text_color(t.foreground.color(1.0))
-                    .border_1()
-                    .border_color(t.tint.color(0.1))
-                    .hover(move |s| s.bg(t.tint.color(0.07)).border_color(t.tint.color(0.2))),
-                ButtonVariant::Ghost => base
-                    .text_color(t.muted_foreground.color(1.0))
-                    .hover(move |s| s.bg(t.tint.color(0.06)).text_color(t.foreground.color(1.0))),
+            .text_color(fg)
+            .transition(std::time::Duration::from_millis(200), ease::out());
+        button = match (link, self.size) {
+            (true, _) => button.max_w_full().overflow_hidden().text_ellipsis(),
+            (false, ButtonSize::Sm) => button.text_size(px(12.0)).line_height(px(16.0)),
+            (false, _) => button.text_size(px(14.0)).line_height(px(20.0)),
+        };
+        if !link {
+            let height = px(self.size.height());
+            button = if self.size.square() {
+                button.size(height)
+            } else {
+                button.h(height).px(px(self.size.padding()))
             };
-
-        if self.disabled {
-            return styled.opacity(0.5);
         }
-        let styled = styled.cursor_pointer();
+
+        let hovered = self.popup_open;
+        let white = |a: f32| hsla(0.0, 0.0, 1.0, a);
+        match self.variant {
+            ButtonVariant::Default if negative => {
+                let shadows = with_ring(vec![
+                    spread(t.destructive.color(0.6), 1.0),
+                    glow(22.0, -8.0, t.destructive.color(0.7 * k)),
+                ]);
+                let hover_bg = t.destructive.color(1.0);
+                button = button
+                    .bg(t.destructive.color(if hovered { 1.0 } else { 0.9 }))
+                    .shadow(shadows)
+                    .when(enabled, |b| b.hover(move |s| s.bg(hover_bg)));
+            }
+            ButtonVariant::Default => {
+                let shadows = |h: f32| {
+                    with_ring(vec![
+                        spread(t.glow.color(0.55 + 0.25 * h), 1.0),
+                        glow(
+                            22.0 + 6.0 * h,
+                            -6.0 + 2.0 * h,
+                            t.glow.color((0.7 + 0.15 * h) * k),
+                        ),
+                        top_light(0.3 + 0.05 * h),
+                    ])
+                };
+                let hover = shadows(1.0);
+                button = button
+                    .bg(t.primary.color(1.0))
+                    .shadow(shadows(if hovered { 1.0 } else { 0.0 }))
+                    .when(enabled, |b| b.hover(move |s| s.shadow(hover)))
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .rounded(radius)
+                            .bg(linear_gradient(
+                                180.0,
+                                linear_color_stop(white(0.16), 0.0),
+                                linear_color_stop(white(0.0), 1.0),
+                            )),
+                    );
+            }
+            ButtonVariant::Secondary => {
+                let hover_bg = t.primary.color(0.25);
+                button = button
+                    .bg(t.primary.color(if hovered { 0.25 } else { 0.15 }))
+                    .shadow(with_ring(vec![css_shadow(
+                        t.primary.color(0.25),
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0,
+                        true,
+                    )]))
+                    .when(enabled, |b| b.hover(move |s| s.bg(hover_bg)));
+            }
+            ButtonVariant::Outline => {
+                let (hover_bg, hover_border) = (t.tint.color(0.07), t.tint.color(0.2));
+                button = button
+                    .bg(t.tint.color(if hovered { 0.07 } else { 0.03 }))
+                    .border_1()
+                    .border_color(t.tint.color(if hovered { 0.2 } else { 0.1 }))
+                    .shadow(with_ring(vec![]))
+                    .when(enabled, |b| {
+                        b.hover(move |s| s.bg(hover_bg).border_color(hover_border))
+                    })
+                    .child(
+                        edge_light_layer(gpui::Corners::all(radius), gpui::Edges::all(px(1.0)))
+                            .absolute()
+                            .inset_0(),
+                    );
+            }
+            ButtonVariant::Ghost => {
+                let hover_bg = if negative {
+                    t.destructive.color(0.1)
+                } else {
+                    t.tint.color(0.06)
+                };
+                button = button
+                    .when(hovered, |b| b.bg(hover_bg).text_color(hover_fg))
+                    .shadow(with_ring(vec![]))
+                    .when(enabled, |b| {
+                        b.hover(move |s| s.bg(hover_bg).text_color(hover_fg))
+                    });
+            }
+            ButtonVariant::Link => {
+                let muted = self.tone == ButtonTone::Muted;
+                button = button
+                    .shadow(with_ring(vec![]))
+                    .when(muted || hovered, |b| b.underline_offset(px(4.0)))
+                    .when(enabled, |b| {
+                        b.hover(move |s| s.underline_offset(px(4.0)).text_color(hover_fg))
+                    });
+            }
+        }
+
+        button.style().refine(&self.style);
+        let button = button
+            .when(self.loading, |b| b.child(Spinner::new()))
+            .children(self.children);
+        if !enabled {
+            return button.layer_opacity(0.5);
+        }
+        let button = button
+            .track_focus(&focus)
+            .cursor(CursorStyle::PointingHand)
+            .when(!link, |b| b.active(|s| s.layer_scale(0.97)));
         match self.on_click {
-            Some(handler) => styled.on_click(handler),
-            None => styled,
+            Some(handler) => button.on_click(handler),
+            None => button,
         }
     }
 }

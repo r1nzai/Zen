@@ -52,7 +52,8 @@ fn main() {
                 .skip(2)
                 .map(|name| {
                     fixtures::NAMES
-                        .into_iter()
+                        .iter()
+                        .copied()
                         .find(|n| *n == name)
                         .expect("a known fixture")
                 })
@@ -62,7 +63,8 @@ fn main() {
     let out = PathBuf::from(args.next().expect("usage: zen-parity <out-dir> [name…]"));
     let wanted: Vec<String> = args.collect();
     let names: Vec<&'static str> = fixtures::NAMES
-        .into_iter()
+        .iter()
+        .copied()
         .filter(|n| wanted.is_empty() || wanted.iter().any(|w| w == n))
         .collect();
     std::fs::create_dir_all(&out).expect("the output directory");
