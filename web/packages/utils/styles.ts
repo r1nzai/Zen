@@ -69,4 +69,4 @@ export const FIELD_WITHIN =
     'focus-within:border-glow/60 focus-within:[--glow-border-color:transparent] focus-within:bg-tint/[0.05] focus-within:shadow-glow-focus focus-within:outline-hidden ' +
     'data-invalid:border-destructive data-invalid:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
     'has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
-    'has-disabled:cursor-not-allowed has-disabled:opacity-50';
+    'has-[:is(input,textarea):disabled]:cursor-not-allowed has-[:is(input,textarea):disabled]:opacity-50';

@@ -64,8 +64,10 @@ describe('InputGroup', () => {
             </InputGroup>,
         );
         const group = container.firstChild as HTMLElement;
-        expect(group).toHaveClass('has-disabled:opacity-50', 'has-disabled:cursor-not-allowed');
-        expect(group).not.toHaveClass('has-disabled:bg-muted');
+        // By its input: a disabled button beside it (NumberField's, at its limit) doesn't fade the field.
+        const off = 'has-[:is(input,textarea):disabled]:';
+        expect(group).toHaveClass(`${off}opacity-50`, `${off}cursor-not-allowed`);
+        expect(group).not.toHaveClass(`${off}bg-muted`);
     });
 
     it('keeps FIELD_WITHIN in step with FIELD (written out for Tailwind, so check they match)', async () => {
@@ -73,7 +75,7 @@ describe('InputGroup', () => {
         // Invalid when it says so, or its input does.
         const within = FIELD.replace(/focus-visible:/g, 'focus-within:')
             .replace(/aria-invalid:(\S+)/g, 'data-invalid:$1 has-[[aria-invalid=true]]:$1')
-            .replace(/(^|\s)disabled:/g, '$1has-disabled:');
+            .replace(/(^|\s)disabled:/g, '$1has-[:is(input,textarea):disabled]:');
         const derived = new Set(`flex w-full items-center gap-1.5 ${within}`.split(/\s+/));
         expect(new Set(FIELD_WITHIN.split(/\s+/))).toEqual(derived);
     });

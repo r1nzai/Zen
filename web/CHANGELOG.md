@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Web
+
+- **NumberField** at its `min` or `max` no longer looks disabled: only the button that can't go further fades. An InputGroup fades when its input is disabled, not any button in it.
+
 ## 0.26.3
 
 ### Web and Kotlin
