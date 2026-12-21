@@ -421,7 +421,10 @@ impl IconName {
     pub fn svg(self) -> &'static str {
         match self {
 ${Object.values(iconSet.icons)
-    .map(({ name, source }) => `            Self::${name.replace(/Icon$/, '')} => {\n                r#"${svgOf(source).replace(/\s*\n\s*/g, ' ')}"#\n            }`)
+    .map(
+        ({ name, source }) =>
+            `            Self::${name.replace(/Icon$/, '')} => {\n                r#"${svgOf(source).replace(/\s*\n\s*/g, ' ')}"#\n            }`,
+    )
     .join('\n')}
         }
     }
@@ -1184,6 +1187,93 @@ ${Object.entries(byDay)
 );
 `;
 
+// Rust's intl reads the same tables as Kotlin's, as string slices.
+const rstr = (text) =>
+    '"' +
+    [...text]
+        .map((c) =>
+            c === '"' || c === '\\'
+                ? '\\' + c
+                : c.charCodeAt(0) < 32 || c.charCodeAt(0) === 0x7f
+                  ? `\\u{${c.charCodeAt(0).toString(16)}}`
+                  : c,
+        )
+        .join('') +
+    '"';
+const rpairs = (name, doc, pairs) => `/// ${doc}
+#[rustfmt::skip]
+pub(super) const ${name}: &[(&str, &str)] = &[
+${[...pairs]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([k, v]) => `    (${rstr(k)}, ${rstr(String(v))}),`)
+    .join('\n')}
+];
+`;
+const rtext = (name, doc, text) => `/// ${doc}
+#[rustfmt::skip]
+pub(super) const ${name}: &str = ${rstr(text)};
+`;
+const intlDataRs = `// ${NOTE}
+//! CLDR's data for Zen's intl, as Kotlin's CldrData.kt, NumberData.kt, CompactData.kt,
+//! UnitPatterns.kt, DateData.kt and WeekData.kt have it (their docs say how each is written).
+//! Pairs are sorted by key.
+
+${rpairs(
+    'PLURAL_RULES',
+    'Cardinal plural rules by language: "one:i = 1 and v = 0;few:…"; anything else is other.',
+    Object.entries(pluralRules).map(([locale, body]) => [
+        locale,
+        Object.entries(body)
+            .map(([key, rule]) => [key.replace('pluralRule-count-', ''), rule.split('@')[0].trim()])
+            .filter(([count, rule]) => count !== 'other' && rule)
+            .map(([count, rule]) => `${count}:${rule}`)
+            .join(';'),
+    ]),
+)}
+${rpairs('CLDR_PARENTS', "Where CLDR's parent of a locale isn't the tag cut short.", Object.entries(cldrParents))}
+${rtext('NUMBER_LOCALES', 'The locales Intl.NumberFormat has data for, space-separated.', numberLocales.join(' '))}
+${rtext('DATE_LOCALES', 'The locales Intl.DateTimeFormat has data for, space-separated.', dateLocaleSet.join(' '))}
+${rtext('LIST_LOCALES', 'The locales Intl.ListFormat has data for, space-separated.', listLocales.join(' '))}
+${rpairs('LIST_PATTERNS', 'Short lists of units: "start\\u{1f}middle\\u{1f}end\\u{1f}two", where they differ from the parent\'s.', listRecords)}
+${rpairs('LANGUAGE_ALIASES', 'Language codes Intl replaces with another.', languageAliases)}
+${rpairs('SCRIPT_ALIASES', 'Tags Intl formats as a locale with their likely script.', scriptAliases)}
+${rtext(
+    'SYMBOL_EDGES',
+    "The characters at either end of CLDR's currency symbols that are symbols or spaces ([:S:] or [:Z:]): a digit beside one needs no space.",
+    [
+        ...new Set(
+            Object.values(numberTable)
+                .flatMap((e) => Object.entries(e).filter(([k]) => k.startsWith('¤')))
+                .flatMap(([, v]) => [[...v][0], [...v].at(-1)]),
+        ),
+    ]
+        .filter((c) => /[\p{S}\p{Z}]/u.test(c))
+        .sort()
+        .join(''),
+)}
+${rtext('NUMBER_DATA', 'Number symbols, patterns and currency symbols by locale (NumberData.kt).', numberRecords.join(''))}
+${rpairs(
+    'NUMBERING_DIGITS',
+    'The digits, zero to nine, of each numbering system a locale defaults to.',
+    usedSystems.map((ns) => [ns, numberingSystems[ns]._digits]),
+)}
+${rpairs(
+    'CURRENCY_FRACTION_DIGITS',
+    "A currency's decimal places, where it isn't 2.",
+    Object.entries(fractions)
+        .filter(([code, f]) => code !== 'DEFAULT' && f._digits !== '2')
+        .map(([code, f]) => [code, f._digits]),
+)}
+${rpairs('COMPACT_PATTERNS', 'Compact number patterns, keyed "locale\\u{1f}key" (CompactData.kt).', compactRecords)}
+${rtext('UNIT_PATTERNS', 'Unit patterns by locale, unit and display (UnitPatterns.kt).', unitRecords.join(''))}
+${rtext('DATE_DATA', 'Date patterns, names and ranges by locale (DateData.kt).', dateRecords.join(''))}
+${rpairs('REGION_FIRST_DAYS', "The first day of the week (0 for Sunday … 6) by region, where it isn't Monday.", regionFirstDays)}
+${rpairs(
+    'LANGUAGE_FIRST_DAYS',
+    "Languages (and scripts) whose likely region's weeks don't start on Monday, by their first day.",
+    Object.entries(languageFirstDays).flatMap(([day, tags]) => tags.map((tag) => [tag, day])),
+)}`;
+
 // ── Write (or check) ──
 
 const topo = read('tokens/assets/topo.svg');
@@ -1196,6 +1286,7 @@ const outputs = [
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/Tokens.kt', tokensKt],
     ['rust/zen/src/tokens.rs', tokensRs],
     ['rust/zen/src/icons.rs', iconsRs],
+    ['rust/zen/src/intl/data.rs', intlDataRs],
     ...Object.entries(iconSet.icons).map(([file, icon]) => [`web/packages/icons/${file}.tsx`, iconTsx(file, icon)]),
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/icons/Icons.kt', iconsKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/CldrData.kt', cldrDataKt],
