@@ -122,11 +122,24 @@ import {
     ColorPanel,
     IconPicker,
     RepeatPicker,
+    CodeBlock,
+    EditableCell,
+    FileDrop,
+    FilterBar,
+    FilterChip,
+    SideNav,
+    SideNavGroup,
+    SideNavLink,
+    TableOfContents,
+    Toolbar,
+    ToolbarSeparator,
+    PlayerBar,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
 import CalendarIcon from '@zen/icons/calendar';
 import ChevronLeft from '@zen/icons/chevron-left';
+import Play from '@zen/icons/play';
 import Search from '@zen/icons/search';
 import Settings from '@zen/icons/settings';
 import XMark from '@zen/icons/x-mark';
@@ -1410,6 +1423,150 @@ function RepeatPickerScene() {
     );
 }
 
+function CodeScene() {
+    const code = 'const total = add(2, 3);\n// Prints it\nconsole.log("Total", total);';
+    const parts: [string, string][] = [
+        ['const', 'keyword'],
+        ['add', 'entity'],
+        ['2', 'class'],
+        ['// Prints it', 'comment'],
+        ['log', 'property'],
+        ['"Total"', 'string'],
+    ];
+    const highlight = (text: string) => {
+        let [html, rest] = ['', text];
+        for (const [part, token] of parts) {
+            const at = rest.indexOf(part);
+            html += `${rest.slice(0, at)}<span style="color:var(--sh-${token})">${part}</span>`;
+            rest = rest.slice(at + part.length);
+        }
+        return html + rest;
+    };
+    return (
+        <div className="flex flex-col gap-4">
+            <CodeBlock code={code} />
+            <CodeBlock code={code} highlight={highlight} />
+            <CodeBlock
+                className="w-[300px]"
+                code="npm install a-package-with-a-rather-long-name another-package-as-long-as-it"
+            />
+        </div>
+    );
+}
+
+function FiltersScene() {
+    const chip = (label: string) => (
+        <FilterChip key={label} onRemove={() => {}}>
+            {label}
+        </FilterChip>
+    );
+    return (
+        <div className="flex flex-col gap-5">
+            <FilterBar onClear={() => {}}>
+                {['Amount: $50–$500', 'Food', 'This month', 'Card ending 4242', 'Paid'].map(chip)}
+            </FilterBar>
+            <FilterBar onClear={() => {}}>{chip('Food')}</FilterBar>
+            <FileDrop onFiles={() => {}}>
+                <Search className="size-6" />
+                Drop a CSV here, or click to choose one
+            </FileDrop>
+            <div className="flex gap-4 text-sm">
+                <div className="w-[120px]">
+                    <EditableCell editor={() => null}>$1,850.00</EditableCell>
+                </div>
+                <div className="w-[120px]">
+                    <EditableCell editor={() => null} readOnly>
+                        $42.00
+                    </EditableCell>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+const CONTENTS = [
+    { id: 'install', label: 'Install' },
+    { id: 'npm', label: 'From npm', depth: 2 as const },
+    { id: 'use', label: 'Use it' },
+];
+
+function ToolbarScene() {
+    return (
+        <div className="flex flex-col gap-5">
+            <div className="flex items-start gap-4">
+                <Toolbar aria-label="Text">
+                    <Button variant="ghost" size="icon-sm" aria-label="Search">
+                        <Search className="size-4" />
+                    </Button>
+                    <ToolbarSeparator />
+                    <ToggleGroup defaultValue="bold" aria-label="Style">
+                        <ToggleGroupItem value="bold">Bold</ToggleGroupItem>
+                        <ToggleGroupItem value="italic">Italic</ToggleGroupItem>
+                    </ToggleGroup>
+                    <ToolbarSeparator />
+                    <Button variant="ghost" size="icon-sm" aria-label="Settings">
+                        <Settings className="size-4" />
+                    </Button>
+                </Toolbar>
+                <Toolbar aria-label="Side" orientation="vertical">
+                    <Button variant="ghost" size="icon-sm" aria-label="Back">
+                        <ArrowLeft className="size-4" />
+                    </Button>
+                    <ToolbarSeparator />
+                    <Button variant="ghost" size="icon-sm" aria-label="Close">
+                        <XMark className="size-4" />
+                    </Button>
+                </Toolbar>
+            </div>
+            <div className="flex items-start gap-6">
+                <SideNav aria-label="Docs" className="w-[180px]">
+                    <SideNavGroup title="Guide">
+                        <SideNavLink href="#" active>
+                            Getting started
+                        </SideNavLink>
+                        <SideNavLink href="#">Theming</SideNavLink>
+                    </SideNavGroup>
+                    <SideNavGroup title="More">
+                        <SideNavLink href="#">Questions</SideNavLink>
+                    </SideNavGroup>
+                </SideNav>
+                <TableOfContents items={CONTENTS} />
+                <div className="text-sm">
+                    <div id="install">Install</div>
+                    <div id="npm">From npm</div>
+                    <div id="use">Use it</div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function PlayerScene() {
+    return (
+        <div className="relative h-[300px] [transform:translate(0)]">
+            <PlayerBar aria-label="Now playing">
+                <div className="size-10 flex-none rounded-[8px] bg-[#6b5bd2]" />
+                <div className="flex-none text-sm">
+                    <div>Night Drive</div>
+                    <div>The Lanterns</div>
+                </div>
+                <Button size="icon" aria-label="Play">
+                    <Play className="size-5" />
+                </Button>
+                <SeekBar currentTime={62} duration={187} onSeek={() => {}} className="flex-1" />
+            </PlayerBar>
+            <TabBar hideFrom={false}>
+                <TabBarItem href="#" icon={<ChartBar />} active>
+                    Home
+                </TabBarItem>
+                <TabBarItem href="#" icon={<CalendarIcon />}>
+                    Library
+                </TabBarItem>
+            </TabBar>
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1451,6 +1608,10 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    player: PlayerScene,
+    toolbar: ToolbarScene,
+    filters: FiltersScene,
+    code: CodeScene,
     'repeat-picker': RepeatPickerScene,
     'icon-picker': IconPickerScene,
     'color-picker': ColorPickerScene,

@@ -13,20 +13,22 @@ use zen::{
     Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
     ButtonVariant, Calendar, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip,
-    CodeInput, ColorPanel, ColorPicker, ColorSwatch, Combobox, ComboboxItem, CommandItem,
-    CommandPalette, ConfirmDialog, Conversion, DatePicker, Dialog, DialogClose, DialogFooter,
-    Disclosure, EmptyState, Field, FieldSize, GlassExt, Good, Header, Icon, IconChoice, IconName,
+    CodeBlock, CodeInput, CodeToken, ColorPanel, ColorPicker, ColorSwatch, Combobox, ComboboxItem,
+    CommandItem, CommandPalette, ConfirmDialog, Contents, ContentsItem, Conversion, DatePicker,
+    Dialog, DialogClose, DialogFooter, Disclosure, EditableCell, EmptyState, Field, FieldSize,
+    FileDrop, FilterBar, FilterChip, GlassExt, Good, Header, Icon, IconChoice, IconName,
     IconOption, IconPicker, ImageViewer, Input, InputGroup, InputGroupAddon, InputGroupInput,
     Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem, MenuRadioGroup,
     MenuSub, Menubar, Meter, MoneyInput, MonthDay, MonthPicker, Motion, NavigationMenu,
     NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader,
-    Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup,
-    RangeSlider, Repeat, RepeatPicker, RepeatUnit, SeekBar, SeekTimes, Segmented, SegmentedItem,
-    Select, SelectItem, Separator, SheetSide, Slider, SliderSize, Sparkline, SparklineTone, Stat,
-    StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs,
+    Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing, Radio, RadioCard, RadioCards,
+    RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ScrollArea, SeekBar, SeekTimes,
+    Segmented, SegmentedItem, Select, SelectItem, Separator, SheetSide, SideNav, SideNavGroup,
+    SideNavLink, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, TableOfContents, Tabs,
     TabsVariant, TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline,
-    TimelineItem, Toast, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend,
-    ZenTextExt, css_shadow,
+    TimelineItem, Toast, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Toolbar,
+    ToolbarSeparator, Trend, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -610,6 +612,10 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "player" => player(),
+        "toolbar" => toolbar(),
+        "filters" => filters(),
+        "code" => code(),
         "repeat-picker" => repeat_picker(),
         "icon-picker" => icon_picker(),
         "color-picker" => color_picker(),
@@ -1786,6 +1792,223 @@ fn repeat_picker() -> AnyElement {
         .into_any_element()
 }
 
+fn code() -> AnyElement {
+    let code = "const total = add(2, 3);\n// Prints it\nconsole.log(\"Total\", total);";
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(CodeBlock::new("plain", code))
+        .child(CodeBlock::new("coloured", code).highlight(|code, _| {
+            let mut from = 0;
+            [
+                ("const", CodeToken::Keyword),
+                ("add", CodeToken::Entity),
+                ("2", CodeToken::Class),
+                ("// Prints it", CodeToken::Comment),
+                ("log", CodeToken::Property),
+                ("\"Total\"", CodeToken::String),
+            ]
+            .into_iter()
+            .map(|(part, token)| {
+                let at = from + code[from..].find(part).unwrap();
+                from = at + part.len();
+                (at..from, token)
+            })
+            .collect()
+        }))
+        .child(
+            CodeBlock::new(
+                "long",
+                "npm install a-package-with-a-rather-long-name another-package-as-long-as-it",
+            )
+            .w(px(300.0)),
+        )
+        .into_any_element()
+}
+
+fn filters() -> AnyElement {
+    let chip = |label: &'static str| FilterChip::new(label, label, |_, _| {});
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(20.0))
+        .child(
+            FilterBar::new(
+                "several",
+                [
+                    chip("Amount: $50–$500"),
+                    chip("Food"),
+                    chip("This month"),
+                    chip("Card ending 4242"),
+                    chip("Paid"),
+                ],
+            )
+            .on_clear(|_, _| {}),
+        )
+        .child(FilterBar::new("one", [chip("Food")]).on_clear(|_, _| {}))
+        .child(
+            FileDrop::new("drop", |_, _, _| {})
+                .child(Icon::new(IconName::Search).size(px(24.0)))
+                .child("Drop a CSV here, or click to choose one"),
+        )
+        .child(
+            div()
+                .flex()
+                .gap(px(16.0))
+                .text_size(px(14.0))
+                .line_height(px(20.0))
+                .child(div().w(px(120.0)).child(EditableCell::new(
+                    "rent",
+                    "$1,850.00",
+                    |_, _, _| div(),
+                )))
+                .child(
+                    div().w(px(120.0)).child(
+                        EditableCell::new("fixed", "$42.00", |_, _, _| div()).read_only(true),
+                    ),
+                ),
+        )
+        .into_any_element()
+}
+
+fn toolbar() -> AnyElement {
+    let icon = |id: &'static str, icon| {
+        Button::new(id)
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::IconSm)
+            .child(Icon::new(icon).size(px(16.0)))
+    };
+    let scroll = gpui::ScrollHandle::new();
+    let contents = Contents::new(&scroll);
+    let section = |id: &'static str, label: &'static str| {
+        div()
+            .relative()
+            .text_size(px(14.0))
+            .line_height(px(20.0))
+            .child(contents.section(id))
+            .child(label)
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(20.0))
+        .child(
+            div()
+                .flex()
+                .items_start()
+                .gap(px(16.0))
+                .child(
+                    Toolbar::new("text")
+                        .child(icon("search", IconName::Search))
+                        .child(ToolbarSeparator::new())
+                        .child(
+                            ToggleGroup::new(
+                                "style",
+                                [
+                                    ToggleGroupItem::new("bold").child("Bold"),
+                                    ToggleGroupItem::new("italic").child("Italic"),
+                                ],
+                            )
+                            .default_value(["bold"]),
+                        )
+                        .child(ToolbarSeparator::new())
+                        .child(icon("settings", IconName::Settings)),
+                )
+                .child(
+                    Toolbar::new("side")
+                        .vertical()
+                        .child(icon("back", IconName::ArrowLeft))
+                        .child(ToolbarSeparator::new())
+                        .child(icon("close", IconName::XMark)),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .items_start()
+                .gap(px(24.0))
+                .child(
+                    SideNav::new("docs")
+                        .w(px(180.0))
+                        .child(
+                            SideNavGroup::new()
+                                .title("Guide")
+                                .child(
+                                    SideNavLink::new("start")
+                                        .active(true)
+                                        .child("Getting started"),
+                                )
+                                .child(SideNavLink::new("theme").child("Theming")),
+                        )
+                        .child(
+                            SideNavGroup::new()
+                                .title("More")
+                                .child(SideNavLink::new("faq").child("Questions")),
+                        ),
+                )
+                .child(TableOfContents::new(
+                    "contents",
+                    &contents,
+                    [
+                        ContentsItem::new("install", "Install"),
+                        ContentsItem::new("npm", "From npm").nested(),
+                        ContentsItem::new("use", "Use it"),
+                    ],
+                ))
+                .child(
+                    ScrollArea::new("page")
+                        .track_scroll(&scroll)
+                        .h(px(180.0))
+                        .child(section("install", "Install"))
+                        .child(section("npm", "From npm"))
+                        .child(section("use", "Use it")),
+                ),
+        )
+        .into_any_element()
+}
+
+fn player() -> AnyElement {
+    div()
+        .relative()
+        .h(px(300.0))
+        .child(
+            PlayerBar::new("playing")
+                .on_tab_bar(true)
+                .child(
+                    div()
+                        .flex_none()
+                        .size(px(40.0))
+                        .rounded(px(8.0))
+                        .bg(gpui::rgb(0x6b5bd2)),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .child("Night Drive")
+                        .child("The Lanterns"),
+                )
+                .child(
+                    Button::new("play")
+                        .size(ButtonSize::Icon)
+                        .child(Icon::new(IconName::Play).size(px(20.0))),
+                )
+                .child(SeekBar::new("seek", 62.0, 187.0, |_, _, _| {}).flex_1()),
+        )
+        .child(TabBar::new([
+            TabBarItem::new("home")
+                .icon(IconName::ChartBar)
+                .active(true)
+                .child("Home"),
+            TabBarItem::new("library")
+                .icon(IconName::Calendar)
+                .child("Library"),
+        ]))
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -1834,6 +2057,10 @@ pub const NAMES: &[&str] = &[
     "color-picker",
     "icon-picker",
     "repeat-picker",
+    "code",
+    "filters",
+    "toolbar",
+    "player",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

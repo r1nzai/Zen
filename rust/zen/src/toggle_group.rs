@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveTheme, GlowEdgeExt, css_shadow,
+    ActiveTheme, GlowEdgeExt, Orientation, Toolbar, css_shadow,
     interaction::{kept, step},
     styles::{ring, transition},
 };
@@ -139,11 +139,14 @@ impl RenderOnce for ToggleGroup {
         let keyboard = window.last_input_was_keyboard();
         let (muted, foreground) = (t.muted_foreground.color(1.0), t.foreground.color(1.0));
         let multiple = self.multiple;
+        let toolbar = Toolbar::around();
+        let in_toolbar = toolbar.is_some();
         let on_change = self.on_change;
 
         let items = self.items.into_iter().enumerate().map(|(i, item)| {
             let on = pressed.contains(&item.value);
-            let focus = handles[i].clone().tab_stop(stop == Some(i));
+            // A toolbar around it moves through its items as through its other controls.
+            let focus = handles[i].clone().tab_stop(in_toolbar || stop == Some(i));
             let mut shadows: Vec<_> = (focus.is_focused(window) && keyboard)
                 .then(|| ring(&t))
                 .into_iter()
@@ -200,6 +203,9 @@ impl RenderOnce for ToggleGroup {
                     window.refresh();
                 })
                 .on_key_down(move |event, window, cx| {
+                    if in_toolbar {
+                        return;
+                    }
                     let to = match event.keystroke.key.as_str() {
                         "right" => step(i, 1, &enabled),
                         "left" => step(i, -1, &enabled),
@@ -214,17 +220,26 @@ impl RenderOnce for ToggleGroup {
                 })
         });
 
-        div()
+        let track = div()
             .relative()
             .flex()
             .flex_wrap()
             .gap_1()
+            .when(toolbar == Some(Orientation::Vertical), |track| {
+                track.flex_col()
+            })
+            .children(items);
+        // Its own track, unless a toolbar already is one.
+        if toolbar.is_some() {
+            return track.into_any_element();
+        }
+        track
             .p_1()
             .rounded(px(t.radius + 2.0))
             .border_1()
             .border_color(t.tint.color(0.1))
             .bg(t.tint.color(0.03))
-            .children(items)
             .glow_edge(window)
+            .into_any_element()
     }
 }

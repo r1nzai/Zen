@@ -204,6 +204,15 @@ impl Motion {
         (index < 12).then(|| Self::enter(Self::rising(8.0), 450, 35 * index as u32))
     }
 
+    /// A filter added to a FilterBar.
+    pub fn chip_in() -> Self {
+        let from = Pose {
+            scale: 0.92,
+            ..Self::rising(3.0)
+        };
+        Self::enter(from, 280, 0)
+    }
+
     /// The selection bar rising into view.
     pub fn bar_in() -> Self {
         Self::enter(Self::rising(16.0), 300, 0)

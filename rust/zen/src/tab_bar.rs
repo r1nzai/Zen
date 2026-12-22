@@ -68,6 +68,9 @@ impl ParentElement for TabBarItem {
 }
 
 impl TabBar {
+    /// How much of the bottom it covers: the icon, the label, and the room round them.
+    pub const HEIGHT: f32 = 1.0 + 2.0 * 10.0 + 20.0 + 4.0 + 1.5 * 0.68 * 16.0;
+
     pub fn new(items: impl IntoIterator<Item = TabBarItem>) -> Self {
         Self {
             hide_from: Some(Breakpoint::Md),
