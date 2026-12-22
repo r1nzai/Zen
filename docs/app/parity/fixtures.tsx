@@ -34,6 +34,7 @@ import {
     EmptyState,
     Field,
     Header,
+    ImageViewer,
     Input,
     InputGroup,
     InputGroupAddon,
@@ -1327,6 +1328,15 @@ function NavigationMenuScene() {
     );
 }
 
+function ImageViewerScene() {
+    return (
+        <div>
+            <Button>Behind it</Button>
+            <ImageViewer open onOpenChange={() => {}} src="/og.png" alt="Zen" />
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1368,6 +1378,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    'image-viewer': ImageViewerScene,
     'navigation-menu': NavigationMenuScene,
     toasts: ToastsScene,
     'confirm-dialog': ConfirmDialogScene,

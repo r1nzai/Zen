@@ -218,3 +218,40 @@ fn the_command_palette_finds_and_runs(cx: &mut TestAppContext) {
     press(cx, "escape");
     assert!(!open.get());
 }
+
+#[gpui::test]
+fn a_picture_closes_from_anywhere(cx: &mut TestAppContext) {
+    let (open, asked) = (Flag::default(), log());
+    let (o, a) = (open.clone(), asked.clone());
+    let cx = stage(cx, move || {
+        let (opens, closes, a) = (set(&o), set(&o), a.clone());
+        div()
+            .child(
+                Button::new("b")
+                    .on_click(move |_, window, cx| opens(true, window, cx))
+                    .child("Cover"),
+            )
+            .child(
+                ImageViewer::new("v", o.get(), "nowhere.png", "Cover").on_open_change(
+                    move |open, window, cx| {
+                        a.borrow_mut().push(open);
+                        closes(open, window, cx)
+                    },
+                ),
+            )
+    });
+    let size = cx.update(|window, _| window.viewport_size());
+    let (x, y) = (f32::from(size.width) / 2.0, f32::from(size.height) / 2.0);
+    // Close has the focus.
+    press(cx, "tab enter enter");
+    assert!(!open.get());
+    for (x, y) in [(x, y - 20.0), (x, y + 166.0), (10.0, y)] {
+        press(cx, "enter");
+        assert!(open.get());
+        asked.borrow_mut().clear();
+        click(cx, x, y);
+        assert_eq!(*asked.borrow(), [false]);
+    }
+    press(cx, "enter escape");
+    assert!(!open.get());
+}

@@ -62,6 +62,7 @@ const names = args.length
           'menus',
           'selects',
           'combobox',
+          'image-viewer',
           'navigation-menu',
           'toasts',
           'confirm-dialog',

@@ -1,10 +1,12 @@
 //! The scenes in docs/app/parity/fixtures.tsx, drawn by Zen for GPUI.
 
+use std::sync::Arc;
+
 use gpui::{
     AnyElement, App, Background, BackgroundClip, ColorSpace, Div, FontWeight, GradientPosition,
-    IntoElement, ParentElement, RadialExtent, RadialShape, RenderOnce, Styled, Task, Window, div,
-    dot_grid, hsla, linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient,
-    relative,
+    Image, ImageFormat, IntoElement, ParentElement, RadialExtent, RadialShape, RenderOnce, Styled,
+    Task, Window, div, dot_grid, hsla, linear_color_stop, linear_gradient, linear_gradient_stops,
+    px, radial_gradient, relative,
 };
 use zen::intl::{Date, DateRange, ForeignAmount, Month, NumberOptions, NumberStyle, RateTable};
 use zen::{
@@ -13,16 +15,16 @@ use zen::{
     ButtonVariant, Calendar, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip,
     CodeInput, Combobox, ComboboxItem, CommandItem, CommandPalette, ConfirmDialog, Conversion,
     DatePicker, Dialog, DialogClose, DialogFooter, Disclosure, EmptyState, Field, FieldSize,
-    GlassExt, Good, Header, Icon, IconName, Input, InputGroup, InputGroupAddon, InputGroupInput,
-    Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem, MenuRadioGroup,
-    MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NavigationMenu, NavigationMenuItem,
-    NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader, Pagination, Pill, Pills,
-    Popover, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar,
-    SeekTimes, Segmented, SegmentedItem, Select, SelectItem, Separator, SheetSide, Slider,
-    SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step,
-    Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant, TagInput, TextSize, Textarea,
-    ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast, Toaster, Toggle, ToggleGroup,
-    ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
+    GlassExt, Good, Header, Icon, IconName, ImageViewer, Input, InputGroup, InputGroupAddon,
+    InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem,
+    MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NavigationMenu,
+    NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader,
+    Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup,
+    RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Select, SelectItem, Separator,
+    SheetSide, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant,
+    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast,
+    Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -606,6 +608,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "image-viewer" => image_viewer(),
         "navigation-menu" => navigation_menu(),
         "toasts" => toasts(),
         "confirm-dialog" => confirm_dialog(),
@@ -1661,6 +1664,17 @@ fn navigation_menu() -> AnyElement {
         .into_any_element()
 }
 
+fn image_viewer() -> AnyElement {
+    let picture = include_bytes!("../../../docs/public/og.png").to_vec();
+    let picture = Arc::new(Image::from_bytes(ImageFormat::Png, picture));
+    div()
+        .flex()
+        .items_start()
+        .child(Button::new("b").child("Behind it"))
+        .child(ImageViewer::new("v", true, picture, "Zen"))
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -1705,6 +1719,7 @@ pub const NAMES: &[&str] = &[
     "confirm-dialog",
     "toasts",
     "navigation-menu",
+    "image-viewer",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
