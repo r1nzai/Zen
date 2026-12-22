@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { COMPONENTS, componentPath } from '../../docs/app/pages';
+import { arrive } from './arrive';
 import { NOW } from './now';
 
 /*
@@ -14,8 +15,7 @@ test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
 for (const { slug } of COMPONENTS) {
     test(`looks: ${slug}`, async ({ page }) => {
         await page.clock.setFixedTime(new Date(NOW));
-        await page.goto(componentPath(slug));
-        await page.waitForLoadState('networkidle');
+        await arrive(page, componentPath(slug));
         await page.evaluate(() => document.fonts.ready);
         const previews = page.locator('[role="tabpanel"][id$="-panel-preview"]');
         const count = await previews.count();

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
+import { arrive } from './arrive';
 import { NOW } from './now';
 
 /** Opens a docs page once it's hydrated, failing the test on any console error. */
@@ -8,8 +9,7 @@ async function open(page: Page, path: string) {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(e.message));
     await page.clock.setSystemTime(new Date(NOW));
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await arrive(page, path);
     return errors;
 }
 

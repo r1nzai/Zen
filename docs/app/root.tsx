@@ -1,4 +1,5 @@
 import { Backdrop, ThemeScript, ToastProvider } from '@rinzai/zen';
+import { useEffect } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 
 import topo from '../../web/packages/backdrop/examples/topo.svg';
@@ -45,6 +46,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+    // Says the page works, not just shows: its other effects have run by now. The browser tests wait for it.
+    useEffect(() => document.documentElement.setAttribute('data-ready', ''), []);
     return <Outlet />;
 }
 

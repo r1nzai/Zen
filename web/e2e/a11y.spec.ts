@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { expect, type Page, test } from '@playwright/test';
 
 import { COMPONENTS, componentPath } from '../../docs/app/pages';
+import { arrive } from './arrive';
 import { NOW } from './now';
 
 const axe = createRequire(import.meta.url).resolve('axe-core');
@@ -41,8 +42,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
                 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
                 page.on('pageerror', (e) => errors.push(e.message));
                 await page.clock.setSystemTime(new Date(NOW));
-                await page.goto(path);
-                await page.waitForLoadState('networkidle');
+                await arrive(page, path);
                 const found = await violations(page);
                 expect(found, found.join('\n')).toEqual([]);
                 expect(errors, 'console errors').toEqual([]);
@@ -87,8 +87,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         for (const [slug, role, openIt] of POPUPS) {
             test(`accessible open: ${slug}`, async ({ page }) => {
                 await page.clock.setSystemTime(new Date(NOW));
-                await page.goto(componentPath(slug));
-                await page.waitForLoadState('networkidle');
+                await arrive(page, componentPath(slug));
                 await openIt(page);
                 await expect(page.getByRole(role).first()).toBeVisible();
                 const found = await violations(page);

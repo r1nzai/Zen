@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import { arrive } from './arrive';
 import { NOW } from './now';
 
 /* Each component worked with the keyboard alone, from its docs example. */
@@ -10,8 +11,7 @@ async function open(page: Page, path: string) {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(e.message));
     await page.clock.setSystemTime(new Date(NOW));
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await arrive(page, path);
 }
 test.afterEach(() => expect(errors, 'console errors').toEqual([]));
 
