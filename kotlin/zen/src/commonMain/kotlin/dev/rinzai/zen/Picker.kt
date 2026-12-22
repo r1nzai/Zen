@@ -155,7 +155,7 @@ internal fun PickerField(
         Column(
             Modifier
                 .width(IntrinsicSize.Max)
-                .glass(Zen.radii.xl, blur = true)
+                .popupGlass()
                 .popupResize()
                 .semantics {
                     paneTitle = popupLabel

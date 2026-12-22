@@ -1,5 +1,6 @@
 package dev.rinzai.zen.select
 
+import dev.rinzai.zen.popupGlass
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.ScrollArea
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -71,7 +72,6 @@ import dev.rinzai.zen.control
 import dev.rinzai.zen.coarsePointer
 import dev.rinzai.zen.fieldBox
 import dev.rinzai.zen.fieldControl
-import dev.rinzai.zen.glass
 import dev.rinzai.zen.radii
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.placeholder
@@ -235,7 +235,7 @@ fun Select(
 
     AnchoredPopup(popup, align = dev.rinzai.zen.PopupAlign.Start, atLeastTrigger = true) {
         // As wide as its widest item (max-content), and at least the trigger's width.
-        Box(listModifier.width(IntrinsicSize.Max).glass(Zen.radii.xl, blur = true).popupResize().padding(vertical = 4.dp)) {
+        Box(listModifier.width(IntrinsicSize.Max).popupGlass().popupResize().padding(vertical = 4.dp)) {
             ScrollArea(Modifier.heightIn(max = 288.dp), vertical = rememberScrollState()) { Column {
                 CompositionLocalProvider(LocalSelect provides select, LocalListing provides false) {
                     ProvideText(color = t.foreground.color(), style = TextStyles.sm) { content() }

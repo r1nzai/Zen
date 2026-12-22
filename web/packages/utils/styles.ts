@@ -8,7 +8,7 @@ export const FIELD =
     'glow-border h-10 rounded-lg border [--glow-border-color:oklch(var(--glow)/0.22)] bg-tint/[0.035] px-3 text-sm text-foreground ' +
     'shadow-[inset_0_1px_0_hsl(0_0%_100%/0.04)] transition-[border-color,background-color,box-shadow,--glow-border-color,--zen-glow-on] duration-[200ms,200ms,200ms,200ms,400ms] ' +
     'placeholder:text-[color:oklch(var(--muted-foreground)/var(--zen-placeholder))] hover:[--glow-border-color:oklch(var(--glow)/0.4)] ' +
-    'focus-visible:border-glow/60 focus-visible:[--glow-border-color:transparent] focus-visible:bg-tint/[0.05] focus-visible:shadow-glow-focus focus-visible:outline-hidden ' +
+    'focus-visible:border-glow/60 focus-visible:[--glow-border-color:transparent] focus-visible:hover:[--glow-border-color:transparent] focus-visible:bg-tint/[0.05] focus-visible:shadow-glow-focus focus-visible:outline-hidden ' +
     'aria-invalid:border-destructive aria-invalid:focus-visible:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
     'disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -34,14 +34,14 @@ export const PICKER_MONTH_ON = 'bg-primary text-primary-foreground hover:bg-prim
 
 /** Glow a trigger carries while its popup is open (red, as when focused, when it's invalid). */
 export const TRIGGER_OPEN =
-    'border-glow/60 [--glow-border-color:transparent] shadow-glow-focus aria-invalid:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)]';
+    'border-glow/60 [--glow-border-color:transparent] hover:[--glow-border-color:transparent] shadow-glow-focus aria-invalid:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)]';
 
 /** Trigger for popup fields (dropdown): a field that glows while open. */
 export const TRIGGER = cx(FIELD, 'inline-flex cursor-pointer items-center justify-between gap-2 whitespace-nowrap');
 
-/** Popup panel (popover, dropdown list): glass with a soft glow. */
+/** Popup panel (popover, dropdown list): glass with a deeper shadow and a soft glow. */
 export const POPUP =
-    'glass glass-blur rounded-xl text-foreground shadow-[var(--popup-shadow),0_0_40px_-20px_oklch(var(--glow)/calc(0.5*var(--glow-k)))] outline-hidden';
+    'glass glass-blur rounded-xl text-foreground [--glass-shadow:var(--popup-shadow),0_0_40px_-20px_oklch(var(--glow)/calc(0.5*var(--glow-k)))] outline-hidden';
 
 /** Pills (and TabList variant="pills"): a glass track… */
 export const PILL_TRACK =
@@ -66,7 +66,7 @@ export const FIELD_WITHIN =
     'glow-border flex w-full items-center gap-1.5 h-10 rounded-lg border [--glow-border-color:oklch(var(--glow)/0.22)] bg-tint/[0.035] px-3 text-sm text-foreground ' +
     'shadow-[inset_0_1px_0_hsl(0_0%_100%/0.04)] transition-[border-color,background-color,box-shadow,--glow-border-color,--zen-glow-on] duration-[200ms,200ms,200ms,200ms,400ms] ' +
     'placeholder:text-[color:oklch(var(--muted-foreground)/var(--zen-placeholder))] hover:[--glow-border-color:oklch(var(--glow)/0.4)] ' +
-    'focus-within:border-glow/60 focus-within:[--glow-border-color:transparent] focus-within:bg-tint/[0.05] focus-within:shadow-glow-focus focus-within:outline-hidden ' +
+    'focus-within:border-glow/60 focus-within:[--glow-border-color:transparent] focus-within:hover:[--glow-border-color:transparent] focus-within:bg-tint/[0.05] focus-within:shadow-glow-focus focus-within:outline-hidden ' +
     'data-invalid:border-destructive data-invalid:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
     'has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:shadow-[0_0_0_3px_oklch(var(--destructive)/0.16)] ' +
     'has-[:is(input,textarea):disabled]:cursor-not-allowed has-[:is(input,textarea):disabled]:opacity-50';

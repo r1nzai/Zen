@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.locale
 import dev.rinzai.zen.fold
+import dev.rinzai.zen.popupGlass
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.AnchoredPopup
 import dev.rinzai.zen.Chevron
@@ -88,7 +89,6 @@ import dev.rinzai.zen.collapse.Collapse
 import dev.rinzai.zen.control
 import dev.rinzai.zen.fieldBox
 import dev.rinzai.zen.fieldControl
-import dev.rinzai.zen.glass
 import dev.rinzai.zen.icons.Icons
 import dev.rinzai.zen.input.InputGroupAddon
 import dev.rinzai.zen.input.InputGroupInput
@@ -354,7 +354,7 @@ fun ComboboxPopup(modifier: Modifier = Modifier, content: @Composable () -> Unit
         Box(
             modifier
                 .fillMaxWidth()
-                .glass(Zen.radii.xl, blur = true)
+                .popupGlass()
                 .popupResize()
                 .onFocusChanged { box.inside = it.hasFocus },
         ) {

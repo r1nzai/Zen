@@ -11,7 +11,7 @@ use crate::{
     interaction::{control_focus, kept},
     options::scroller,
     popover::OnToggle,
-    popup::{Anchored, Kind, OnOpen, Panel, Placement, Popup, PopupMotion, popup_look},
+    popup::{Anchored, Kind, OnOpen, Panel, Placement, Popup, PopupMotion, menu_look},
     styles::{ring, transition},
     typeahead::Typeahead,
 };
@@ -608,7 +608,7 @@ impl MenuContext {
         cx: &mut App,
     ) -> Panel {
         let (typing, keys) = (self.clone(), self.clone());
-        let mut shell = popup_look(div().id((id.clone(), "menu")), cx.theme())
+        let mut shell = menu_look(div().id((id.clone(), "menu")), cx.theme())
             .role(Role::Menu)
             .when_some(label, |m, label| m.aria_label(label))
             .flex()

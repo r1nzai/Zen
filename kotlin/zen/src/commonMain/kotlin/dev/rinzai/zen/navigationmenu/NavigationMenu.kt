@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import dev.rinzai.zen.popupGlass
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.LocalPopupEntrance
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,7 +59,6 @@ import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.control
 import dev.rinzai.zen.focusRing
-import dev.rinzai.zen.glass
 import dev.rinzai.zen.popupAnchor
 import dev.rinzai.zen.radii
 import dev.rinzai.zen.rememberControlState
@@ -275,7 +275,7 @@ fun NavigationMenuContent(
                         if (had && !it.hasFocus) item.focusMoved()
                     }
                     .semantics { if (label != null) paneTitle = label }
-                    .glass(Zen.radii.xl, blur = true)
+                    .popupGlass()
                     .popupResize(),
             ) {
                 val entrance = LocalPopupEntrance.current

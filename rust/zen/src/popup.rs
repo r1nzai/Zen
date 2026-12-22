@@ -15,8 +15,8 @@ use gpui::{
 };
 
 use crate::{
-    Button, FieldControl, GlassExt, Pose, Spring, Theme, ease, interaction::kept,
-    themed::keep_theme,
+    Button, FieldControl, GlassExt, Pose, Spring, Theme, css_shadow, ease, interaction::kept,
+    styles::top_light, themed::keep_theme,
 };
 
 pub(crate) use modal::{Modal, ModalPlace};
@@ -696,9 +696,18 @@ impl PopupTrigger for Stateful<Div> {
     }
 }
 
-/// A popup panel's look: blurred glass (POPUP in the web library, whose own shadow and glow lose
-/// to `glass`'s there).
+/// A popup panel's look: blurred glass with a deeper shadow and a soft glow (POPUP in the web library).
 pub(crate) fn popup_look<E: Styled>(element: E, theme: &Theme) -> E {
+    let t = &theme.tokens;
+    menu_look(element, theme).shadow(vec![
+        top_light(0.06),
+        t.popup_shadow.to_gpui(),
+        css_shadow(t.glow.color(0.5 * t.glow_k()), 0.0, 0.0, 40.0, -20.0, false),
+    ])
+}
+
+/// A menu's: the same glass, with its own shadow.
+pub(crate) fn menu_look<E: Styled>(element: E, theme: &Theme) -> E {
     let t = &theme.tokens;
     element
         .glass(theme)

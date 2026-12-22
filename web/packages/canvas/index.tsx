@@ -56,6 +56,8 @@ const sameIds = (a: readonly string[], b: readonly string[]) =>
 
 interface CanvasContextValue {
     item: (id: string) => CanvasItemRect | undefined;
+    /** Screen px per design unit. */
+    scale: number;
     selected: readonly string[];
     grab: (e: PointerEvent<HTMLElement>, id: string, label: string, handle?: CanvasHandle) => void;
     key: (e: KeyboardEvent<HTMLElement>, id: string, label: string) => void;
@@ -360,7 +362,9 @@ export function Canvas<T extends CanvasItemRect>({
     });
 
     return (
-        <CanvasContext.Provider value={{ item: (id) => byId.get(id), selected, grab, key, focus, hintId, labels }}>
+        <CanvasContext.Provider
+            value={{ item: (id) => byId.get(id), scale: k, selected, grab, key, focus, hintId, labels }}
+        >
             <div
                 role="group"
                 {...rest}
@@ -406,9 +410,9 @@ export function Canvas<T extends CanvasItemRect>({
                                     data-handle={h}
                                     onPointerDown={(e) => grab(e, handled.id, labels.get(handled.id) ?? '', h)}
                                     className={cx(
-                                        'bg-foreground pointer-events-auto absolute size-[calc(10px/var(--canvas-scale))] -translate-1/2 rounded-full border-[length:calc(2px/var(--canvas-scale))] border-[color:oklch(var(--primary))] shadow-[0_0_8px_oklch(var(--glow)/0.6)]',
+                                        'bg-foreground pointer-events-auto absolute size-2.5 -translate-1/2 scale-[calc(1/var(--canvas-scale))] rounded-full border-2 border-[color:oklch(var(--primary))] shadow-[0_0_8px_oklch(var(--glow)/0.6)]',
                                         // A bigger target than the dot shows, bigger still for fingers.
-                                        'after:absolute after:-inset-[calc(6px/var(--canvas-scale))] pointer-coarse:after:-inset-[calc(14px/var(--canvas-scale))]',
+                                        'after:absolute after:-inset-1.5 pointer-coarse:after:-inset-3.5',
                                         HANDLE_PLACE[h],
                                     )}
                                 />
@@ -480,7 +484,7 @@ export function Canvas<T extends CanvasItemRect>({
  * announced. Its content is yours: fields and buttons in it work as usual,
  * and pressing them doesn't drag it (nor anything with data-canvas-no-drag).
  */
-export function CanvasItem({ id, label, className, style, children, ...rest }: CanvasItemProps) {
+export function CanvasItem({ id, label, className, style, children, ref, ...rest }: CanvasItemProps) {
     const ctx = useContext(CanvasContext);
     if (!ctx) throw new Error('<CanvasItem> must be inside <Canvas>');
     const { labels } = ctx;
@@ -488,44 +492,61 @@ export function CanvasItem({ id, label, className, style, children, ...rest }: C
         labels.set(id, label);
         return () => void labels.delete(id);
     }, [labels, id, label]);
+    const own = useRef<HTMLDivElement>(null);
+    const mergedRef = useMergedRefs(own, ref);
+    const outline = useRef<HTMLSpanElement>(null);
+    // The outline follows the item's corners and layer, whatever they come from.
+    useIsoLayoutEffect(() => {
+        if (!own.current || !outline.current) return;
+        const { borderRadius, zIndex } = getComputedStyle(own.current);
+        const { style } = outline.current;
+        style.borderRadius = borderRadius.replace(/[\d.]+(?=px)/g, (r) => String(+r * ctx.scale));
+        style.zIndex = zIndex;
+    });
     const item = ctx.item(id);
     if (!item) return null;
     const on = ctx.selected.includes(id);
+    const k = ctx.scale;
     return (
-        <div
-            role="group"
-            aria-roledescription={item.locked ? 'locked item' : 'movable item'}
-            aria-label={label}
-            aria-describedby={item.locked ? undefined : ctx.hintId}
-            tabIndex={0}
-            data-canvas-id={id}
-            data-selected={on || undefined}
-            data-locked={item.locked || undefined}
-            {...rest}
-            onFocus={(e) => {
-                rest.onFocus?.(e);
-                if (e.target === e.currentTarget) ctx.focus(id);
-            }}
-            onPointerDown={(e) => {
-                rest.onPointerDown?.(e);
-                ctx.grab(e, id, label);
-            }}
-            onKeyDown={(e) => {
-                rest.onKeyDown?.(e);
-                ctx.key(e, id, label);
-            }}
-            style={{ ...style, left: item.x, top: item.y, width: item.w, height: item.h }}
-            className={cx(
-                'zen__canvas-item absolute cursor-move touch-none outline-hidden data-locked:cursor-default data-locked:touch-auto',
-                '[outline-offset:calc(1px/var(--canvas-scale))]',
-                'not-data-selected:hover:outline-solid not-data-selected:hover:outline-[length:calc(1px/var(--canvas-scale))] not-data-selected:hover:outline-[color:oklch(var(--tint)/0.35)]',
-                'data-selected:outline-solid data-selected:outline-[length:calc(2px/var(--canvas-scale))] data-selected:outline-[color:oklch(var(--primary)/0.8)]',
-                'focus-visible:outline-solid focus-visible:outline-[length:calc(2px/var(--canvas-scale))] focus-visible:outline-[color:oklch(var(--ring)/0.7)]',
-                className,
-            )}
-        >
-            {children}
-        </div>
+        <>
+            <div
+                ref={mergedRef}
+                role="group"
+                aria-roledescription={item.locked ? 'locked item' : 'movable item'}
+                aria-label={label}
+                aria-describedby={item.locked ? undefined : ctx.hintId}
+                tabIndex={0}
+                data-canvas-id={id}
+                data-selected={on || undefined}
+                data-locked={item.locked || undefined}
+                {...rest}
+                onFocus={(e) => {
+                    rest.onFocus?.(e);
+                    if (e.target === e.currentTarget) ctx.focus(id);
+                }}
+                onPointerDown={(e) => {
+                    rest.onPointerDown?.(e);
+                    ctx.grab(e, id, label);
+                }}
+                onKeyDown={(e) => {
+                    rest.onKeyDown?.(e);
+                    ctx.key(e, id, label);
+                }}
+                style={{ ...style, left: item.x, top: item.y, width: item.w, height: item.h }}
+                className={cx(
+                    'zen__canvas-item absolute cursor-move touch-none outline-hidden data-locked:cursor-default data-locked:touch-auto',
+                    className,
+                )}
+            >
+                {children}
+            </div>
+            <span
+                ref={outline}
+                aria-hidden
+                className="zen__canvas-outline pointer-events-none absolute origin-top-left"
+                style={{ left: item.x, top: item.y, width: item.w * k, height: item.h * k, scale: String(1 / k) }}
+            />
+        </>
     );
 }
 

@@ -67,6 +67,21 @@ fun Modifier.glass(
         )
 }
 
+/** A popup's panel: blurred glass with a deeper shadow and a soft glow (POPUP in the web library). */
+@Composable
+internal fun Modifier.popupGlass(): Modifier {
+    val t = Zen.tokens
+    return glass(
+        Zen.radii.xl,
+        blur = true,
+        shadows = listOf(
+            Shadow(y = 1f, color = Color.White.copy(alpha = 0.06f), inset = true),
+            t.popupShadow,
+            Shadow(blur = 40f, spread = -20f, color = t.glow.color(0.5f * t.glowK)),
+        ),
+    )
+}
+
 /** The glass utility's tint: a card colour fading a little towards the bottom. */
 internal fun glassFill(t: Tokens): Brush = linearGradient(180f, 0f to t.card.color(0.82f), 1f to t.card.color(0.7f))
 

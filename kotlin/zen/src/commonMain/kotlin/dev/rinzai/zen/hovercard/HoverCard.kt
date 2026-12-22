@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.popupGlass
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.AnchoredPopup
 import dev.rinzai.zen.BodyText
@@ -23,7 +24,6 @@ import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.control
 import dev.rinzai.zen.focusRing
-import dev.rinzai.zen.glass
 import dev.rinzai.zen.hoverPopupContent
 import dev.rinzai.zen.hoverPopupTrigger
 import dev.rinzai.zen.radii
@@ -88,14 +88,13 @@ fun HoverCardContent(
     offset: Dp = 8.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = Zen.radii.xl
     // Portaled to the body on the web: the body's text, not the trigger's.
     AnchoredPopup(card.hover.popup, align = align, offset = offset) {
         BodyText {
             Box(
                 modifier
                     .width(288.dp)
-                    .glass(shape, blur = true)
+                    .popupGlass()
                     .popupResize()
                     .hoverPopupContent(card.hover)
                     .padding(16.dp),

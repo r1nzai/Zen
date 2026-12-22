@@ -13,11 +13,10 @@ import dev.rinzai.zen.AnchoredPopup
 import dev.rinzai.zen.HoverPopup
 import dev.rinzai.zen.hoverPopupContent
 import dev.rinzai.zen.hoverPopupTrigger
+import dev.rinzai.zen.popupGlass
 import dev.rinzai.zen.rememberHoverPopup
 import dev.rinzai.zen.PopupAlign
 import dev.rinzai.zen.PopupSide
-import dev.rinzai.zen.Zen
-import dev.rinzai.zen.glass
 import dev.rinzai.zen.radii
 
 /**
@@ -52,11 +51,10 @@ fun TooltipContent(
     offset: Dp = 5.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = Zen.radii.xl
     AnchoredPopup(tip.hover.popup, side = side, align = align, offset = offset, atLeastTrigger = side == PopupSide.Below, tooltip = true) {
         Box(
             modifier
-                .glass(shape, blur = true)
+                .popupGlass()
                 .hoverPopupContent(tip.hover),
             content = content,
         )

@@ -6,6 +6,7 @@
 
 - **Combobox**: removing a chip puts focus back on the field, instead of losing it with the chip.
 - **ColorPicker**, **ColorPanel** and **IconPicker** show which swatch or icon has keyboard focus. The web showed none; Kotlin, none on the chosen swatch.
+- Popups (Popover, HoverCard, Tooltip, Select, Combobox, the pickers, NavigationMenu) have their own deeper shadow and soft glow, which the glass's shadow hid.
 - **TableSelectCell** lights up with its row, hovered or selected. The web showed neither; Kotlin, only selected.
 
 ### Web
@@ -13,6 +14,9 @@
 - **PopoverContent**, **TooltipContent** and Select's `listClassName` take a width class (`w-72`), which the popup's own width overrode. IconPicker's panel is 288px wide, as it says.
 - **NumberField** at its `min` or `max` no longer looks disabled: only the button that can't go further fades. An InputGroup fades when its input is disabled, not any button in it.
 - **Combobox**: Enter or Space on a chip's × removes it without opening the list. Moving to the first or last row by keyboard keeps the list's padding in view.
+- An open field (Select, Combobox, the pickers) shows only its lit border: the hover border no longer adds to it. Nor on an **InputGroup** or **TimeField** focused under the pointer.
+- **TableHeader** and **TableFooter**: a pinned first column blurs the headings and totals passing under it, instead of letting them show through.
+- **Canvas**: outlines and resize handles are as thick as they should be at every scale. The outline is an element of its own, after each CanvasItem.
 - **TableSelectHead** has the line under it that the other headings have.
 
 ## 0.26.3

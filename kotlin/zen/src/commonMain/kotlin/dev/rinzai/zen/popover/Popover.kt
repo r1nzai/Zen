@@ -9,12 +9,11 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rinzai.zen.popupGlass
 import dev.rinzai.zen.popupResize
 import dev.rinzai.zen.AnchoredPopup
 import dev.rinzai.zen.PopupAlign
 import dev.rinzai.zen.PopupState
-import dev.rinzai.zen.Zen
-import dev.rinzai.zen.glass
 import dev.rinzai.zen.radii
 
 /**
@@ -34,11 +33,10 @@ fun PopoverContent(
     label: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = Zen.radii.xl
     AnchoredPopup(state, align = align, offset = offset, atLeastTrigger = true) {
         Box(
             modifier
-                .glass(shape, blur = true)
+                .popupGlass()
                 .popupResize()
                 .semantics {
                     paneTitle = label ?: ""

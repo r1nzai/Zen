@@ -104,7 +104,7 @@ pub(crate) fn field_box(
         border,
     } = look;
     let lit = focused || open;
-    let under = t.glow.color(if focused || invalid { 0.0 } else { 0.22 });
+    let under = t.glow.color(if lit || invalid { 0.0 } else { 0.22 });
     let over = if let Some(border) = border {
         border
     } else if invalid {
@@ -135,7 +135,7 @@ pub(crate) fn field_box(
         .shadow(shadows)
         .text_size(px(14.0))
         .text_color(t.foreground.color(1.0))
-        .when(!focused && !invalid, |field| {
+        .when(!lit && !invalid, |field| {
             field.hover(move |s| s.border_color(hover_under))
         })
         .when(disabled, |field| field.layer_opacity(0.5))
