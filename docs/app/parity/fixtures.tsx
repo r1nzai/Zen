@@ -56,6 +56,11 @@ import {
     MenuSubTrigger,
     MenuTrigger,
     Meter,
+    NavigationMenu,
+    NavigationMenuContent,
+    NavigationMenuItem,
+    NavigationMenuLink,
+    NavigationMenuTrigger,
     NumberField,
     PageHeader,
     Pagination,
@@ -96,6 +101,8 @@ import {
     TabPanel,
     Tabs,
     Textarea,
+    ToastProvider,
+    useToast,
     ThemeToggle,
     Timeline,
     TimelineItem,
@@ -1072,14 +1079,14 @@ function Menus() {
 }
 
 // Opens a control the page has no prop to open.
-function Opened({ children }: { children: ReactNode }) {
+function Opened({ children, on = '[role=combobox]' }: { children: ReactNode; on?: string }) {
     const ref = useRef<HTMLDivElement>(null);
     const done = useRef(false);
     useEffect(() => {
         // Once, though strict mode runs effects twice.
-        if (!done.current) ref.current?.querySelector<HTMLElement>('[role=combobox]')?.click();
+        if (!done.current) ref.current?.querySelector<HTMLElement>(on)?.click();
         done.current = true;
-    }, []);
+    }, [on]);
     return <div ref={ref}>{children}</div>;
 }
 
@@ -1264,6 +1271,62 @@ function ConfirmDialogScene() {
     );
 }
 
+function ToastsScene() {
+    const Show = () => {
+        const toast = useToast();
+        const done = useRef(false);
+        useEffect(() => {
+            if (done.current) return;
+            done.current = true;
+            toast('Kept', { timeout: 0 });
+            toast('Goal reached', { tone: 'positive', timeout: 0 });
+            toast("Couldn't save the entry", {
+                description: "The bank's server didn't answer.",
+                tone: 'negative',
+                timeout: 0,
+                action: { label: 'Try again', onClick: () => {} },
+            });
+        }, [toast]);
+        return null;
+    };
+    return (
+        <ToastProvider>
+            <Card style={{ width: 300, padding: 20 }}>Behind them</Card>
+            <Show />
+        </ToastProvider>
+    );
+}
+
+function NavigationMenuScene() {
+    return (
+        <Opened on="[data-plan]">
+            <NavigationMenu>
+                <NavigationMenuItem>
+                    <NavigationMenuLink active>Overview</NavigationMenuLink>
+                </NavigationMenuItem>
+                <NavigationMenuItem>
+                    <NavigationMenuTrigger data-plan="">Plan</NavigationMenuTrigger>
+                    <NavigationMenuContent className="grid w-[22rem] grid-cols-2 gap-1">
+                        <NavigationMenuLink active description="Limits for each category.">
+                            Budgets
+                        </NavigationMenuLink>
+                        <NavigationMenuLink description="Savings with a target and a date.">Goals</NavigationMenuLink>
+                        <NavigationMenuLink description="What's due, and when it repeats.">Bills</NavigationMenuLink>
+                        <NavigationMenuLink>Planner</NavigationMenuLink>
+                    </NavigationMenuContent>
+                </NavigationMenuItem>
+                <NavigationMenuItem>
+                    <NavigationMenuTrigger>Reports</NavigationMenuTrigger>
+                    <NavigationMenuContent />
+                </NavigationMenuItem>
+                <NavigationMenuItem>
+                    <NavigationMenuLink>Help</NavigationMenuLink>
+                </NavigationMenuItem>
+            </NavigationMenu>
+        </Opened>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1305,6 +1368,8 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    'navigation-menu': NavigationMenuScene,
+    toasts: ToastsScene,
     'confirm-dialog': ConfirmDialogScene,
     'command-palette': CommandPaletteScene,
     sheet: SheetScene,

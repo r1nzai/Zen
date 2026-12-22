@@ -1,9 +1,10 @@
 //! The scenes in docs/app/parity/fixtures.tsx, drawn by Zen for GPUI.
 
 use gpui::{
-    AnyElement, Background, BackgroundClip, ColorSpace, Div, FontWeight, GradientPosition,
-    IntoElement, ParentElement, RadialExtent, RadialShape, Styled, Task, div, dot_grid, hsla,
-    linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
+    AnyElement, App, Background, BackgroundClip, ColorSpace, Div, FontWeight, GradientPosition,
+    IntoElement, ParentElement, RadialExtent, RadialShape, RenderOnce, Styled, Task, Window, div,
+    dot_grid, hsla, linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient,
+    relative,
 };
 use zen::intl::{Date, DateRange, ForeignAmount, Month, NumberOptions, NumberStyle, RateTable};
 use zen::{
@@ -14,13 +15,14 @@ use zen::{
     DatePicker, Dialog, DialogClose, DialogFooter, Disclosure, EmptyState, Field, FieldSize,
     GlassExt, Good, Header, Icon, IconName, Input, InputGroup, InputGroupAddon, InputGroupInput,
     Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem, MenuRadioGroup,
-    MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NumberField, Oklch, Orientation,
-    PageHeader, Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard, RadioCards,
-    RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Select, SelectItem,
-    Separator, SheetSide, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
-    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant,
-    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem,
-    Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
+    MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NavigationMenu, NavigationMenuItem,
+    NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader, Pagination, Pill, Pills,
+    Popover, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar,
+    SeekTimes, Segmented, SegmentedItem, Select, SelectItem, Separator, SheetSide, Slider,
+    SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step,
+    Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant, TagInput, TextSize, Textarea,
+    ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast, Toaster, Toggle, ToggleGroup,
+    ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -604,6 +606,8 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "navigation-menu" => navigation_menu(),
+        "toasts" => toasts(),
         "confirm-dialog" => confirm_dialog(),
         "command-palette" => command_palette(),
         "sheet" => sheet(),
@@ -1607,6 +1611,56 @@ fn confirm_dialog() -> AnyElement {
         .into_any_element()
 }
 
+fn toasts() -> AnyElement {
+    #[derive(IntoElement)]
+    struct Toasts;
+    impl RenderOnce for Toasts {
+        fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+            let shown = window.use_keyed_state("shown", cx, |_, _| false);
+            if !shown.read(cx) {
+                shown.update(cx, |shown, _| *shown = true);
+                for toast in [
+                    Toast::new("Kept"),
+                    Toast::new("Goal reached").tone(Tone::Positive),
+                    Toast::new("Couldn't save the entry")
+                        .description("The bank's server didn't answer.")
+                        .tone(Tone::Negative)
+                        .action("Try again", |_, _| {}),
+                ] {
+                    toast.timeout(0).show(window, cx);
+                }
+            }
+            div()
+                .child(Card::new().w(px(300.0)).p(px(20.0)).child("Behind them"))
+                .child(Toaster::new())
+        }
+    }
+    Toasts.into_any_element()
+}
+
+fn navigation_menu() -> AnyElement {
+    let row = |id: &'static str, label: &'static str, about: &'static str| {
+        NavigationMenuLink::new(id).description(about).child(label)
+    };
+    NavigationMenu::new("n")
+        .default_open(1)
+        .item(NavigationMenuItem::link("Overview", |_, _, _| {}).active(true))
+        .item(NavigationMenuItem::panel("Plan", move |_, _| {
+            div()
+                .w(px(334.0))
+                .grid()
+                .grid_cols(2)
+                .gap(px(4.0))
+                .child(row("a", "Budgets", "Limits for each category.").active(true))
+                .child(row("b", "Goals", "Savings with a target and a date."))
+                .child(row("c", "Bills", "What's due, and when it repeats."))
+                .child(NavigationMenuLink::new("d").child("Planner"))
+        }))
+        .item(NavigationMenuItem::panel("Reports", |_, _| div()))
+        .item(NavigationMenuItem::link("Help", |_, _, _| {}))
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -1649,6 +1703,8 @@ pub const NAMES: &[&str] = &[
     "sheet",
     "command-palette",
     "confirm-dialog",
+    "toasts",
+    "navigation-menu",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

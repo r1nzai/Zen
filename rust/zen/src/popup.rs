@@ -220,6 +220,8 @@ pub(crate) struct Popup {
     size: Size<Pixels>,
     /// The size it's easing from, and since when.
     resized: Option<(Size<Pixels>, Instant)>,
+    /// Where it was before it moved on to another trigger, and since when.
+    handed: Option<(Bounds<Pixels>, Instant)>,
     on_open_change: Option<OnOpen>,
     timer: Option<Task<()>>,
     trigger_focused: bool,
@@ -274,6 +276,7 @@ impl Popup {
             facing: Facing::default(),
             size: Size::default(),
             resized: None,
+            handed: None,
             on_open_change: None,
             timer: None,
             trigger_focused: false,
@@ -358,6 +361,16 @@ impl Popup {
         self.open && self.panel_bounds.contains(&window.mouse_position())
     }
 
+    /// Moves on, open, from where it is to another trigger, easing to its new place and size.
+    pub fn hand_off(popup: &Entity<Popup>, window: &mut Window, cx: &mut App) {
+        popup.update(cx, |p, _| {
+            // Another move may be on its way.
+            p.handed = Some((p.panel_bounds, Instant::now()));
+            p.resized = None;
+        });
+        window.refresh();
+    }
+
     /// Calls off a closing that was to come.
     pub fn stay(popup: &Entity<Popup>, cx: &mut App) {
         popup.update(cx, |p, _| p.timer = None);
@@ -423,6 +436,7 @@ impl Popup {
             p.moved = Some((Instant::now(), shown));
             p.timer = None;
             p.resized = None;
+            p.handed = None;
             if open {
                 p.returns = focused;
                 None
@@ -610,7 +624,9 @@ pub(crate) fn unhandled_key(event: &KeyDownEvent, window: &mut Window, cx: &mut 
             } else {
                 window.focus_next(cx);
             }
-            if let Some(modal) = modal {
+            if let Some(modal) = modal
+                && !crate::toast::has_focus(window, cx)
+            {
                 modal::keep_inside(&modal, keys.shift, window, cx);
             }
         }
@@ -708,6 +724,8 @@ pub(crate) struct Anchored {
     on_trigger_key: Option<OnTriggerKey>,
     /// A right click on the trigger opens it there.
     context: bool,
+    /// What it's placed against, in place of the whole trigger.
+    against: Option<FocusHandle>,
 }
 
 /// A key pressed on the trigger, not in the panel; says whether it took it.
@@ -731,6 +749,7 @@ impl Anchored {
             panel: Some(Box::new(panel)),
             on_trigger_key: None,
             context: false,
+            against: None,
         }
     }
 
@@ -745,6 +764,12 @@ impl Anchored {
     /// Opens where the trigger is right-clicked, rather than against it.
     pub fn context(mut self) -> Self {
         self.context = true;
+        self
+    }
+
+    /// Placed against the part of the trigger with this focus handle.
+    pub fn against(mut self, part: Option<FocusHandle>) -> Self {
+        self.against = part;
         self
     }
 
@@ -902,6 +927,12 @@ impl Anchored {
                 && p.moved
                     .is_some_and(|(at, _)| since(at) >= Spring::SHAPE.ms as f32);
             let now = p.eased_size();
+            if p.handed.is_some_and(|(_, at)| since(at) >= RESIZE_MS) {
+                p.handed = None;
+            }
+            if p.handed.is_some() {
+                p.size = natural;
+            }
             if p.size != natural {
                 if settled && p.size.width > px(0.0) && !reduce_motion {
                     p.resized = Some((now, Instant::now()));
@@ -911,7 +942,23 @@ impl Anchored {
             let size = p.eased_size();
             (size, size != natural)
         });
-        let bounds = place.place(trigger, size, view);
+        let mut bounds = place.place(trigger, size, view);
+        let handed = popup.read(cx).handed.filter(|_| !reduce_motion);
+        if let Some((from, at)) = handed {
+            let k = ease::out_soft()(since(at) / RESIZE_MS);
+            let mix = |from: Pixels, to: Pixels| from + (to - from) * k;
+            bounds = Bounds {
+                origin: point(
+                    mix(from.origin.x, bounds.origin.x),
+                    mix(from.origin.y, bounds.origin.y),
+                ),
+                size: gpui::size(
+                    mix(from.size.width, size.width),
+                    mix(from.size.height, size.height),
+                ),
+            };
+        }
+        let (size, easing) = (bounds.size, easing || handed.is_some());
         let effects = popup.update(cx, |p, _| {
             p.trigger_bounds = trigger;
             p.panel_bounds = bounds;
@@ -966,7 +1013,7 @@ impl Anchored {
 }
 
 /// Takes `element`'s blur off it, for the layer it's in to draw: inside one there's nothing to blur.
-fn lift_blur(
+pub(crate) fn lift_blur(
     element: &mut impl Styled,
     bounds: Bounds<Pixels>,
     window: &Window,
@@ -987,7 +1034,7 @@ fn lift_blur(
 }
 
 /// Over anything an app defers itself.
-const LEVEL: usize = 1000;
+pub(crate) const LEVEL: usize = 1000;
 
 struct Measured {
     content: AnyElement,
@@ -1064,7 +1111,8 @@ impl Element for Anchored {
             self.float(Bounds::new(point, Size::default()), window, cx);
         } else if window.content_mask().bounds.intersects(&bounds) {
             // Scrolled out of sight, its popup goes with it.
-            self.float(bounds, window, cx);
+            let part = self.against.as_ref().and_then(|p| window.focus_bounds(p));
+            self.float(part.unwrap_or(bounds), window, cx);
         } else if let Some(id) = id {
             window.retain_element_state(id);
         }
@@ -1176,9 +1224,9 @@ impl Element for Floating {
 }
 
 /// An element in a pose, laid out as if without it.
-struct Posed {
-    child: AnyElement,
-    pose: Pose,
+pub(crate) struct Posed {
+    pub child: AnyElement,
+    pub pose: Pose,
 }
 
 impl Element for Posed {
