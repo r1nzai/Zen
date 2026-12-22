@@ -134,6 +134,21 @@ import {
     Toolbar,
     ToolbarSeparator,
     PlayerBar,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableFooter,
+    TableFooterCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+    TableSelectCell,
+    TableSelectHead,
+    TreeRow,
+    TreeCell,
+    TreeLabel,
+    useTree,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
@@ -1567,6 +1582,182 @@ function PlayerScene() {
     );
 }
 
+function TableScene() {
+    const nothing = () => {};
+    return (
+        <div className="flex flex-col gap-4 p-4">
+            <TableContainer>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableSelectHead checked={false} indeterminate onSelect={nothing} />
+                            <TableHead sortDirection="asc" onSort={nothing}>
+                                Entry
+                            </TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead numeric onSort={nothing}>
+                                Amount
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {[
+                            ['Paycheck', 'Salary', '+$8,450', true],
+                            ['Rent', 'Housing', '−$1,850', true],
+                            ['Weekly shop', 'Groceries', '−$164', false],
+                        ].map(([name, category, amount, monthly]) => (
+                            <TableRow key={name as string} selected={name === 'Rent'}>
+                                <TableSelectCell label="Select" checked={name === 'Rent'} onSelect={nothing} />
+                                <TableCell className="font-medium">
+                                    <span className="flex items-center gap-1">
+                                        {name}
+                                        {monthly && <Badge variant="outline">Monthly</Badge>}
+                                    </span>
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">{category}</TableCell>
+                                <TableCell numeric>{amount}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableFooterCell />
+                            <TableFooterCell colSpan={2}>Total</TableFooterCell>
+                            <TableFooterCell numeric>$6,436</TableFooterCell>
+                        </TableRow>
+                    </TableFooter>
+                </Table>
+            </TableContainer>
+            <TableContainer>
+                <Table>
+                    <TableBody>
+                        <TableRow>
+                            <TableCell>
+                                A cell with a good deal to say for itself, which takes more than one line
+                            </TableCell>
+                            <TableCell>Another with rather less to say, but still too much</TableCell>
+                            <TableCell>Short</TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+            </TableContainer>
+        </div>
+    );
+}
+
+function TableScrolledScene() {
+    const scroller = useRef<HTMLDivElement>(null);
+    useEffect(() => void scroller.current?.scrollTo(70, 55), []);
+    const names = [
+        'Rent',
+        'Electricity',
+        'Internet',
+        'Groceries',
+        'Eating out',
+        'Coffee',
+        'Takeaway',
+        'Transport',
+        'Insurance',
+        'Gifts',
+    ];
+    const amounts = (plus: number) => Array.from({ length: 6 }, (_, i) => `$${1000 + plus * 37 + i * 111}.00`);
+    return (
+        <div className="p-4">
+            <TableContainer ref={scroller} className="max-h-[280px]">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead sticky="start">Item</TableHead>
+                            {['January', 'February', 'March', 'April', 'May', 'June'].map((m) => (
+                                <TableHead key={m} numeric>
+                                    {m}
+                                </TableHead>
+                            ))}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {names.map((name, n) => (
+                            <TableRow key={name} selected={name === 'Groceries'}>
+                                <TableCell sticky="start">{name}</TableCell>
+                                {amounts(n).map((a) => (
+                                    <TableCell key={a} numeric>
+                                        {a}
+                                    </TableCell>
+                                ))}
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableFooterCell sticky="start">Balance</TableFooterCell>
+                            {amounts(20).map((a) => (
+                                <TableFooterCell key={a} numeric>
+                                    {a}
+                                </TableFooterCell>
+                            ))}
+                        </TableRow>
+                    </TableFooter>
+                </Table>
+            </TableContainer>
+        </div>
+    );
+}
+
+interface PlanItem {
+    name: string;
+    amount: string;
+    children?: PlanItem[];
+}
+
+const PLAN: PlanItem[] = [
+    {
+        name: 'Home',
+        amount: '$1,952',
+        children: [
+            { name: 'Rent', amount: '$1,800' },
+            {
+                name: 'Utilities',
+                amount: '$152',
+                children: [
+                    { name: 'Electricity', amount: '$92' },
+                    { name: 'Internet', amount: '$60' },
+                ],
+            },
+        ],
+    },
+    { name: 'Savings', amount: '$400' },
+];
+
+function TreeScene() {
+    const tree = useTree({ items: PLAN, getKey: (i) => i.name, getChildren: (i) => i.children });
+    return (
+        <div className="p-4">
+            <TableContainer>
+                <Table {...tree.tableProps}>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Item</TableHead>
+                            <TableHead numeric>October</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {tree.rows.map((row) => (
+                            <TreeRow key={row.key} row={row} tree={tree}>
+                                <TreeCell>
+                                    <TreeLabel row={row} tree={tree}>
+                                        {row.item.name}
+                                    </TreeLabel>
+                                </TreeCell>
+                                <TreeCell numeric>{row.item.amount}</TreeCell>
+                            </TreeRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TableContainer>
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1608,6 +1799,9 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    tree: TreeScene,
+    'table-scrolled': TableScrolledScene,
+    table: TableScene,
     player: PlayerScene,
     toolbar: ToolbarScene,
     filters: FiltersScene,

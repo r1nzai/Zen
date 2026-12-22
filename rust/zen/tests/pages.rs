@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::{cell::RefCell, path::PathBuf, rc::Rc, time::Duration};
+use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use common::*;
 use gpui::{
@@ -89,11 +89,7 @@ fn removed_filters_leave_and_the_rest_slide_over(cx: &mut TestAppContext) {
     });
     cx.update(|_, cx| cx.set_reduce_motion(false));
     set.borrow_mut().remove(0);
-    for ms in [0, 60, 100, 100, 200, 200] {
-        cx.executor().advance_clock(Duration::from_millis(ms));
-        cx.refresh().unwrap();
-        cx.run_until_parked();
-    }
+    run(cx, &[0, 60, 100, 100, 200, 200]);
 }
 
 #[gpui::test]
@@ -143,11 +139,7 @@ fn a_page_gives_way_to_another(cx: &mut TestAppContext) {
     });
     cx.update(|_, cx| cx.set_reduce_motion(false));
     *page.borrow_mut() = "two";
-    for ms in [0, 80, 100, 100, 200] {
-        cx.executor().advance_clock(Duration::from_millis(ms));
-        cx.refresh().unwrap();
-        cx.run_until_parked();
-    }
+    run(cx, &[0, 80, 100, 100, 200]);
 }
 
 #[gpui::test]

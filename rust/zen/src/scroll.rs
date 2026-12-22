@@ -1,5 +1,7 @@
 //! Scrolling: thin, quiet scrollbars where scrolling is real, as the web library's.
 
+use std::{cell::Cell, time::Instant};
+
 use gpui::{
     Along, AnyElement, App, Axis, Bounds, DispatchPhase, ElementId, HitboxBehavior, Hsla,
     IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathBuilder, Pixels,
@@ -7,7 +9,7 @@ use gpui::{
     px, size,
 };
 
-use crate::{ActiveTheme, macros::styled_parent};
+use crate::{ActiveTheme, ease, macros::styled_parent};
 
 /// How much room a scrollbar takes.
 pub(crate) const BAR: f32 = 10.0;
@@ -75,8 +77,6 @@ impl RenderOnce for ScrollArea {
             .track_scroll(&handle)
             .when(self.vertical, |d| d.overflow_y_scroll())
             .when(self.horizontal, |d| d.overflow_x_scroll())
-            .when(shown.x, |d| d.pr(px(BAR)))
-            .when(shown.y, |d| d.pb(px(BAR)))
             .children(self.children);
         // The padding and layout given are the content's, as on one element in CSS; the rest,
         // such as its size, is the box's.
@@ -86,6 +86,12 @@ impl RenderOnce for ScrollArea {
         content.style().gap = given.gap.clone();
         let mut root = div().id(self.id.clone()).relative().min_w_0().min_h_0();
         root.style().refine(&self.style);
+        // The scrollbars have room of their own, which nothing scrolls into.
+        let content = div()
+            .size_full()
+            .when(shown.x, |d| d.pr(px(BAR)))
+            .when(shown.y, |d| d.pb(px(BAR)))
+            .child(content);
         root.child(content).child(bars(
             self.id,
             handle,
@@ -154,6 +160,56 @@ impl Bar {
                 point(self.start, self.whole.top() + inset),
                 size(self.length, px(THUMB)),
             ),
+        }
+    }
+}
+
+/// Scrolling smoothly to somewhere, as a browser does for a link or a key.
+#[derive(Default)]
+pub(crate) struct Glide(Cell<Option<Going>>);
+
+#[derive(Clone, Copy)]
+struct Going {
+    from: Point<Pixels>,
+    to: Point<Pixels>,
+    start: Instant,
+}
+
+impl Glide {
+    /// Starts scrolling to the offset `to`, or as near as there is to scroll; [`Self::step`]
+    /// moves it from there.
+    pub fn to(&self, scroll: &ScrollHandle, to: Point<Pixels>, window: &mut Window, cx: &App) {
+        let most = scroll.max_offset();
+        let to = point(to.x.clamp(-most.x, px(0.0)), to.y.clamp(-most.y, px(0.0)));
+        if cx.reduce_motion() {
+            scroll.set_offset(to);
+        } else {
+            let (from, start) = (scroll.offset(), cx.background_executor().now());
+            self.0.set(Some(Going { from, to, start }));
+        }
+        window.refresh();
+    }
+
+    /// Where it's going, to go on from there.
+    pub fn target(&self, scroll: &ScrollHandle) -> Point<Pixels> {
+        self.0.get().map_or(scroll.offset(), |going| going.to)
+    }
+
+    pub fn step(&self, scroll: &ScrollHandle, window: &mut Window, cx: &App) {
+        let Some(going) = self.0.get() else {
+            return;
+        };
+        let now = cx.background_executor().now();
+        let way = going.to - going.from;
+        // Chrome's: a duration that grows with the square root of the distance.
+        let distance = f32::from(way.x.abs().max(way.y.abs()));
+        let t = now.saturating_duration_since(going.start).as_secs_f32()
+            / (distance.sqrt() / 60.0).max(0.001);
+        scroll.set_offset(going.from + way * ease::css_in_out()(t.min(1.0)));
+        if t < 1.0 {
+            window.request_animation_frame();
+        } else {
+            self.0.set(None);
         }
     }
 }

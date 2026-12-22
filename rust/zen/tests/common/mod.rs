@@ -1,7 +1,7 @@
 //! A window with one thing in it, and hands to use it with.
 #![allow(dead_code)]
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use gpui::{
     AnyElement, App, Context, IntoElement, KeyUpEvent, Keystroke, Modifiers, MouseButton,
@@ -70,5 +70,14 @@ pub fn press(cx: &mut VisualTestContext, keys: &'static str) {
         cx.simulate_event(KeyUpEvent {
             keystroke: Keystroke::parse(key).unwrap(),
         });
+    }
+}
+
+/// Lets time go by, drawing a frame after each of `steps` (ms).
+pub fn run(cx: &mut VisualTestContext, steps: &[u64]) {
+    for &ms in steps {
+        cx.executor().advance_clock(Duration::from_millis(ms));
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
     }
 }

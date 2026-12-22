@@ -3,6 +3,7 @@ import ChevronDown from '@zen/icons/chevron-down';
 import ChevronUp from '@zen/icons/chevron-up';
 import { cx } from '@zen/utils/cx';
 import { EASE_OUT_SOFT, reducedMotion } from '@zen/utils/motion';
+import { ROW_TINT } from './styles';
 import { ComponentProps, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsoLayoutEffect } from '@zen/utils/useIsoLayoutEffect';
 
@@ -238,11 +239,8 @@ export function TableCell({ numeric, sticky, className, ...rest }: TableCellProp
     return (
         <td
             className={cx(
-                // The row's hover tint is layered over the cell's own background, so sticky
-                // cells stay opaque (a translucent colour would show the scrolled content through them).
+                ROW_TINT,
                 'border-tint/[0.045] border-b px-3 py-2.5 transition-colors duration-150',
-                'group-hover/row:[background-image:linear-gradient(oklch(var(--tint)/0.035),oklch(var(--tint)/0.035))]',
-                'group-data-selected/row:[background-image:linear-gradient(oklch(var(--primary)/0.09),oklch(var(--primary)/0.09))]',
                 sticky === 'start' &&
                     'zen__sticky-start sticky start-0 z-10 shadow-[inset_-1px_0_0_oklch(var(--tint)/0.06)] rtl:shadow-[inset_1px_0_0_oklch(var(--tint)/0.06)]',
                 numeric && 'text-end tabular-nums',

@@ -1,11 +1,6 @@
 //! "On this page": links to a scrolled page's sections.
 
-use std::{
-    cell::{Cell, RefCell},
-    collections::HashMap,
-    rc::Rc,
-    time::Instant,
-};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use gpui::{
     App, CursorStyle, ElementId, FocusHandle, IntoElement, Pixels, RenderOnce, Role, ScrollHandle,
@@ -13,8 +8,9 @@ use gpui::{
 };
 
 use crate::{
-    ActiveLocale, ActiveTheme, TextSize, ZenTextExt, ease,
+    ActiveLocale, ActiveTheme, TextSize, ZenTextExt,
     interaction::control_focus,
+    scroll::Glide,
     styles::{ring, transition},
 };
 
@@ -30,7 +26,7 @@ struct Inner {
     scroll: ScrollHandle,
     sections: RefCell<HashMap<SharedString, Section>>,
     current: RefCell<Option<SharedString>>,
-    going: Cell<Option<Going>>,
+    glide: Glide,
 }
 
 struct Section {
@@ -40,13 +36,6 @@ struct Section {
     focus: FocusHandle,
 }
 
-#[derive(Clone, Copy)]
-struct Going {
-    from: Pixels,
-    to: Pixels,
-    start: Instant,
-}
-
 impl Contents {
     /// For a page scrolled by `scroll`: see [`ScrollArea::track_scroll`](crate::ScrollArea).
     pub fn new(scroll: &ScrollHandle) -> Self {
@@ -54,7 +43,7 @@ impl Contents {
             scroll: scroll.clone(),
             sections: RefCell::default(),
             current: RefCell::default(),
-            going: Cell::default(),
+            glide: Glide::default(),
         }))
     }
 
@@ -99,35 +88,13 @@ impl Contents {
         else {
             return;
         };
-        let (from, most) = (-inner.scroll.offset().y, inner.scroll.max_offset().y);
-        let to = top.min(most).max(px(0.0));
         focus.focus(window, cx);
-        if cx.reduce_motion() {
-            inner.scroll.set_offset(point(inner.scroll.offset().x, -to));
-        } else {
-            let start = cx.background_executor().now();
-            inner.going.set(Some(Going { from, to, start }));
-        }
-        window.refresh();
+        let to = point(inner.scroll.offset().x, -top);
+        inner.glide.to(&inner.scroll, to, window, cx);
     }
 
     fn step(&self, window: &mut Window, cx: &App) {
-        let Some(going) = self.0.going.get() else {
-            return;
-        };
-        let now = cx.background_executor().now();
-        // Chrome's: a duration that grows with the square root of the distance.
-        let distance = f32::from(going.to - going.from).abs();
-        let t = now.saturating_duration_since(going.start).as_secs_f32()
-            / (distance.sqrt() / 60.0).max(0.001);
-        let at = going.from + (going.to - going.from) * ease::css_in_out()(t.min(1.0));
-        let scroll = &self.0.scroll;
-        scroll.set_offset(point(scroll.offset().x, -at));
-        if t < 1.0 {
-            window.request_animation_frame();
-        } else {
-            self.0.going.set(None);
-        }
+        self.0.glide.step(&self.0.scroll, window, cx);
     }
 }
 

@@ -2,6 +2,7 @@ import { useMessages } from '@zen/locale-provider';
 import Checkbox from '@zen/checkbox';
 import XMark from '@zen/icons/micro/x-mark';
 import { cx } from '@zen/utils/cx';
+import { ROW_TINT } from './styles';
 import { ComponentProps, MouseEvent, ReactNode, useRef, useState } from 'react';
 
 /**
@@ -51,7 +52,7 @@ export function useSelection<K>(keys: readonly K[]) {
 /** A row's checkbox cell; spread `rowProps(key)` from useSelection into it. */
 export function TableSelectCell({ checked, onSelect, label, className, ...rest }: TableSelectCellProps) {
     return (
-        <td className={cx('border-tint/[0.045] w-10 border-b py-2.5 ps-3 pe-0', className)} {...rest}>
+        <td className={cx(ROW_TINT, 'border-tint/[0.045] w-10 border-b py-2.5 ps-3 pe-0', className)} {...rest}>
             <Checkbox
                 aria-label={label}
                 checked={checked}
@@ -75,7 +76,7 @@ export function TableSelectHead({
     const m = useMessages();
     const label = labelProp ?? m.selectAll;
     return (
-        <th className={cx('w-10 py-2.5 ps-3 pe-0', className)} {...rest}>
+        <th className={cx('border-tint/[0.07] w-10 border-b py-2.5 ps-3 pe-0', className)} {...rest}>
             <Checkbox
                 aria-label={label}
                 checked={checked}

@@ -2,6 +2,8 @@ package dev.rinzai.zen.table
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,8 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -102,12 +104,15 @@ fun <K> TableSelectCell(selection: TableSelection<K>, key: K, label: String, mod
     val part = LocalPart.current
     val t = Zen.tokens
     val window = LocalWindowInfo.current
+    val hovered by row.hover.collectIsHoveredAsState()
+    val tint = if (row.selected) t.primary.color(0.09f) else t.tint.color(if (hovered) 0.035f else 0f)
     Box(
         modifier
             .then(CellData(row, part, 40.dp, start = false, span = false))
             .then(LocalSwipeGesture.current)
             .motion(row, sticky = false)
-            .box(RectangleShape, fill = SolidColor(if (row.selected) t.primary.color(0.09f) else Color.Transparent), border = SolidColor(t.tint.color(0.045f)), sides = Sides.Bottom)
+            .hoverable(row.hover)
+            .box(RectangleShape, fill = SolidColor(tint), border = SolidColor(t.tint.color(0.045f)), sides = Sides.Bottom)
             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

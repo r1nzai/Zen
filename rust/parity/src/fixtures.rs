@@ -24,11 +24,12 @@ use zen::{
     Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing, Radio, RadioCard, RadioCards,
     RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ScrollArea, SeekBar, SeekTimes,
     Segmented, SegmentedItem, Select, SelectItem, Separator, SheetSide, SideNav, SideNavGroup,
-    SideNavLink, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
-    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, TableOfContents, Tabs,
-    TabsVariant, TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline,
-    TimelineItem, Toast, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Toolbar,
-    ToolbarSeparator, Trend, ZenTextExt, css_shadow,
+    SideNavLink, Slider, SliderSize, SortDirection, Sparkline, SparklineTone, Stat, StatRow,
+    StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Table,
+    TableCell, TableContainer, TableEmpty, TableHead, TableOfContents, TableRow, Tabs, TabsVariant,
+    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast,
+    Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Toolbar, ToolbarSeparator,
+    TreeOptions, Trend, ZenTextExt, css_shadow, use_tree,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -612,6 +613,9 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "tree" => tree(),
+        "table-scrolled" => table_scrolled(),
+        "table" => table(),
         "player" => player(),
         "toolbar" => toolbar(),
         "filters" => filters(),
@@ -2009,6 +2013,175 @@ fn player() -> AnyElement {
         .into_any_element()
 }
 
+fn table() -> AnyElement {
+    let cell = |text: &'static str| TableCell::new().child(text);
+    let entries = Table::new("entries")
+        .header(
+            TableRow::new("head")
+                .cell(
+                    TableCell::new()
+                        .column_width(px(40.0))
+                        .pr_0()
+                        .child(div().flex().child(Checkbox::new("all").indeterminate(true))),
+                )
+                .cell(
+                    TableHead::new("Entry")
+                        .sort_direction(Some(SortDirection::Asc))
+                        .on_sort(|_, _| {}),
+                )
+                .cell(TableHead::new("Category"))
+                .cell(TableHead::new("Amount").numeric().on_sort(|_, _| {})),
+        )
+        .rows(
+            [
+                ("Paycheck", "Salary", "+$8,450", true),
+                ("Rent", "Housing", "−$1,850", true),
+                ("Weekly shop", "Groceries", "−$164", false),
+            ]
+            .map(|(name, category, amount, monthly)| {
+                TableRow::new(name)
+                    .selected(name == "Rent")
+                    .cell(
+                        TableCell::new().column_width(px(40.0)).pr_0().child(
+                            div()
+                                .flex()
+                                .child(Checkbox::new(name).checked(name == "Rent")),
+                        ),
+                    )
+                    .cell(
+                        TableCell::new().font_weight(FontWeight::MEDIUM).child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(4.0))
+                                .child(name)
+                                .children(monthly.then(|| {
+                                    Badge::new().variant(BadgeVariant::Outline).child("Monthly")
+                                })),
+                        ),
+                    )
+                    .cell(
+                        cell(category)
+                            .text_color(zen::Theme::dark().tokens.muted_foreground.color(1.0)),
+                    )
+                    .cell(cell(amount).numeric())
+            }),
+        )
+        .footer(
+            TableRow::new("foot")
+                .cell(cell(""))
+                .cell(cell("Total").col_span(2))
+                .cell(cell("$6,436").numeric()),
+        );
+    let wrapping = Table::new("wrapping").rows([TableRow::new("a")
+        .cell(cell(
+            "A cell with a good deal to say for itself, which takes more than one line",
+        ))
+        .cell(cell("Another with rather less to say, but still too much"))
+        .cell(cell("Short"))]);
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .p(px(16.0))
+        .child(TableContainer::new("a", entries))
+        .child(TableContainer::new("b", wrapping))
+        .into_any_element()
+}
+
+fn table_scrolled() -> AnyElement {
+    let months = ["January", "February", "March", "April", "May", "June"];
+    let names = [
+        "Rent",
+        "Electricity",
+        "Internet",
+        "Groceries",
+        "Eating out",
+        "Coffee",
+        "Takeaway",
+        "Transport",
+        "Insurance",
+        "Gifts",
+    ];
+    let cells = |name: &'static str, plus: usize| {
+        TableRow::new(name)
+            .selected(name == "Groceries")
+            .cell(TableCell::new().sticky().child(name))
+            .cells((0..6).map(move |i| {
+                TableCell::new()
+                    .numeric()
+                    .child(format!("${}.00", 1000 + plus * 37 + i * 111))
+            }))
+    };
+    let table = Table::new("t")
+        .header(
+            TableRow::new("head")
+                .cell(TableHead::new("Item").sticky())
+                .cells(months.map(|m| TableHead::new(m).numeric())),
+        )
+        .rows(names.iter().enumerate().map(|(i, name)| cells(name, i)))
+        .footer(cells("Balance", 20));
+    let scroll = gpui::ScrollHandle::new();
+    scroll.set_offset(gpui::point(px(-70.0), px(-55.0)));
+    div()
+        .size_full()
+        .p(px(16.0))
+        .child(
+            TableContainer::new("a", table)
+                .track_scroll(&scroll)
+                .max_h(px(280.0)),
+        )
+        .into_any_element()
+}
+
+struct PlanItem(&'static str, &'static str, Vec<PlanItem>);
+
+#[derive(IntoElement)]
+struct PlannerTree;
+
+impl RenderOnce for PlannerTree {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let leaf = |name, amount| PlanItem(name, amount, Vec::new());
+        let utilities = vec![leaf("Electricity", "$92"), leaf("Internet", "$60")];
+        let home = vec![
+            leaf("Rent", "$1,800"),
+            PlanItem("Utilities", "$152", utilities),
+        ];
+        let items = [PlanItem("Home", "$1,952", home), leaf("Savings", "$400")];
+        let tree = use_tree(
+            "plan",
+            &items,
+            |i| i.0.into(),
+            |i| &i.2,
+            TreeOptions::default(),
+            window,
+            cx,
+        );
+        let mut table = Table::new("t").header(
+            TableRow::new("head")
+                .cell(TableHead::new("Item"))
+                .cell(TableHead::new("October").numeric()),
+        );
+        for row in &tree.rows {
+            let label = tree.label(row, row.item.0, window, cx);
+            table = table.row(
+                tree.row(row)
+                    .cell(label)
+                    .cell(tree.cell(row).numeric().child(row.item.1)),
+            );
+        }
+        div()
+            .size_full()
+            .p(px(16.0))
+            .child(TableContainer::new("c", table))
+    }
+}
+
+fn tree() -> AnyElement {
+    PlannerTree.into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -2061,6 +2234,9 @@ pub const NAMES: &[&str] = &[
     "filters",
     "toolbar",
     "player",
+    "table",
+    "table-scrolled",
+    "tree",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

@@ -93,6 +93,7 @@ mod stepper;
 mod styles;
 mod swatches;
 mod tab_bar;
+mod table;
 mod table_of_contents;
 mod tabs;
 mod tag_input;
@@ -110,6 +111,7 @@ mod toggle_group;
 mod tokens;
 mod toolbar;
 mod tooltip;
+mod tree;
 mod trend;
 mod typeahead;
 
@@ -205,6 +207,7 @@ pub use toggle::Toggle;
 pub use toggle_group::{ToggleGroup, ToggleGroupItem};
 pub use tokens::Tokens;
 pub use tooltip::Tooltip;
+pub use tree::{Tree, TreeOptions, TreeRowData, flatten_tree, use_tree};
 pub use trend::{Good, Trend};
 
 /// The id of a component's `n`th part.
@@ -217,5 +220,9 @@ pub use file_drop::{FileDrop, accepts};
 pub use filter_bar::{FilterBar, FilterChip};
 pub use page_transition::PageTransition;
 pub use player_bar::PlayerBar;
+pub use table::{
+    Selection, SelectionBar, SortDirection, Table, TableCell, TableContainer, TableEmpty,
+    TableHead, TableRow, TableSort, VirtualRows, use_selection, use_sort, virtual_rows,
+};
 pub use table_of_contents::{Contents, ContentsItem, TableOfContents};
 pub use toolbar::{Toolbar, ToolbarSeparator};

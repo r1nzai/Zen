@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use gpui::{
     App, Hsla, IntoElement, Pixels, RenderOnce, Styled, Transformation, Window, px, radians, svg,
 };
@@ -12,6 +14,7 @@ pub struct Icon {
     size: Option<Pixels>,
     color: Option<Hsla>,
     turn: f32,
+    stroke: Option<f32>,
 }
 
 impl Icon {
@@ -21,6 +24,7 @@ impl Icon {
             size: None,
             color: None,
             turn: 0.0,
+            stroke: None,
         }
     }
 
@@ -31,6 +35,12 @@ impl Icon {
 
     pub fn color(mut self, color: Hsla) -> Self {
         self.color = Some(color);
+        self
+    }
+
+    /// How thick an outline icon's lines are, in its own 24px box: 1.5 unless told otherwise.
+    pub fn stroke_width(mut self, width: f32) -> Self {
+        self.stroke = Some(width);
         self
     }
 
@@ -61,8 +71,15 @@ impl IconName {
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let size = self.size.unwrap_or(self.name.natural_size());
+        let mut data = Cow::Borrowed(self.name.svg());
+        if let Some(width) = self.stroke {
+            let own = r#"stroke-width="1.5""#;
+            data = data
+                .replace(own, &format!(r#"stroke-width="{width}""#))
+                .into();
+        }
         let icon = svg()
-            .data(self.name.svg().as_bytes())
+            .data(data.as_bytes())
             .size(size)
             .flex_none()
             .with_transformation(Transformation::rotate(radians(self.turn.to_radians())));
