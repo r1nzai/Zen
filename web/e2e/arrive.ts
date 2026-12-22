@@ -12,4 +12,7 @@ export async function arrive(page: Page, path: string) {
     await page.evaluate(
         () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
     );
+    // Nor while a view transition runs, as one can when React starts: it drops a click sent meanwhile,
+    // which a person can't make, as the browser covers the page.
+    await page.waitForFunction(() => !(document as { activeViewTransition?: unknown }).activeViewTransition);
 }
