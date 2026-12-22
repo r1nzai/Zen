@@ -59,6 +59,12 @@ const names = args.length
           'entries',
           'popups',
           'menus',
+          'selects',
+          'combobox',
+          'money',
+          'month-picker',
+          'date-picker',
+          'calendar',
           'header',
       ];
 if (!gpui) throw new Error('parity: --gpui <dir> is required');

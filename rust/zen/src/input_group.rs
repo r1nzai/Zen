@@ -19,6 +19,9 @@ pub struct InputGroup {
     size: FieldSize,
     invalid: bool,
     disabled: bool,
+    pub(crate) border: Option<gpui::Hsla>,
+    pub(crate) description: Option<gpui::SharedString>,
+    pub(crate) auto_focus: bool,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -30,6 +33,9 @@ impl InputGroup {
             size: FieldSize::Default,
             invalid: false,
             disabled: false,
+            border: None,
+            description: None,
+            auto_focus: false,
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
@@ -76,10 +82,17 @@ impl RenderOnce for InputGroup {
         });
         field.invalid |= self.invalid;
         field.disabled |= self.disabled;
+        field.description = self.description.or(field.description);
+        if self.auto_focus {
+            let input = field.focus.clone();
+            window.defer(cx, move |window, cx| input.focus(window, cx));
+        }
         let look = FieldLook {
+            open: false,
             focused: group.contains_focused(window, cx),
             invalid: field.invalid,
             disabled: field.disabled,
+            border: self.border,
         };
         let (input, disabled) = (field.focus.clone(), field.disabled);
         let mut shell = field_box(self.id, &t, self.size, look)

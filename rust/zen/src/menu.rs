@@ -2,13 +2,14 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, CursorStyle, Div, ElementId, Entity, FocusHandle, FontWeight,
-    IntoElement, KeyDownEvent, MouseButton, ParentElement, RenderOnce, Role, SharedString,
-    Stateful, StyleRefinement, Toggled, Window, div, prelude::*, px,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement, RenderOnce, Role, ScrollHandle,
+    SharedString, Stateful, StyleRefinement, Toggled, Window, div, prelude::*, px,
 };
 
 use crate::{
     ActiveLocale, ActiveTheme, Align, GlowEdgeExt, Icon, IconName, PopupTrigger, Side, child_id,
     interaction::{control_focus, kept},
+    options::scroller,
     popover::OnToggle,
     popup::{Anchored, Kind, OnOpen, Panel, Placement, Popup, PopupMotion, popup_look},
     styles::{ring, transition},
@@ -76,6 +77,8 @@ pub struct MenuItem {
     disabled: bool,
     on_select: Option<OnSelect>,
     children: Vec<AnyElement>,
+    content: Option<AnyElement>,
+    style: StyleRefinement,
 }
 
 impl MenuItem {
@@ -87,7 +90,15 @@ impl MenuItem {
             disabled: false,
             on_select: None,
             children: Vec::new(),
+            content: None,
+            style: StyleRefinement::default(),
         }
+    }
+
+    /// Shown in place of the label, which still names it and is what typing matches.
+    pub fn content(mut self, content: impl IntoElement) -> Self {
+        self.content = Some(content.into_any_element());
+        self
     }
 
     /// Shown before the label, muted; size it yourself.
@@ -111,6 +122,12 @@ impl MenuItem {
     pub fn on_select(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_select = Some(Rc::new(f));
         self
+    }
+}
+
+impl gpui::Styled for MenuItem {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
     }
 }
 
@@ -414,6 +431,7 @@ impl ContextMenu {
 struct Items {
     handles: Vec<FocusHandle>,
     typed: Typeahead,
+    scroll: ScrollHandle,
 }
 
 impl Items {
@@ -433,21 +451,27 @@ impl Items {
 struct Choice {
     label: SharedString,
     enabled: bool,
+    /// Which of the menu's rows it's in.
+    row: usize,
 }
 
 fn choices(entries: &[MenuEntry]) -> Rc<[Choice]> {
-    let choice = |label: &SharedString, disabled: bool| Choice {
-        label: label.clone(),
-        enabled: !disabled,
-    };
     entries
         .iter()
-        .flat_map(|entry| match &entry.0 {
-            Entry::Item(i) => vec![choice(&i.label, i.disabled)],
-            Entry::Checkbox(i) => vec![choice(&i.label, i.disabled)],
-            Entry::Radios(g) => g.items.iter().map(|(_, l)| choice(l, false)).collect(),
-            Entry::Sub(s) => vec![choice(&s.label, s.disabled)],
-            Entry::Separator | Entry::Element(_) => Vec::new(),
+        .enumerate()
+        .flat_map(|(row, entry)| {
+            let choice = |label: &SharedString, disabled: bool| Choice {
+                label: label.clone(),
+                enabled: !disabled,
+                row,
+            };
+            match &entry.0 {
+                Entry::Item(i) => vec![choice(&i.label, i.disabled)],
+                Entry::Checkbox(i) => vec![choice(&i.label, i.disabled)],
+                Entry::Radios(g) => g.items.iter().map(|(_, l)| choice(l, false)).collect(),
+                Entry::Sub(s) => vec![choice(&s.label, s.disabled)],
+                Entry::Separator | Entry::Element(_) => Vec::new(),
+            }
         })
         .collect()
 }
@@ -472,6 +496,12 @@ struct MenuContext {
 }
 
 impl MenuContext {
+    fn focus(&self, i: usize, window: &mut Window, cx: &mut App) {
+        let items = self.items.read(cx);
+        items.scroll.scroll_to_item(self.choices[i].row);
+        items.handles[i].clone().focus(window, cx);
+    }
+
     fn focus_edge(&self, edge: Edge, window: &mut Window, cx: &mut App) {
         let mut enabled = (0..self.choices.len()).filter(|i| self.choices[*i].enabled);
         let i = match edge {
@@ -479,7 +509,7 @@ impl MenuContext {
             Edge::Last => enabled.next_back(),
         };
         if let Some(i) = i {
-            self.items.read(cx).handles[i].clone().focus(window, cx);
+            self.focus(i, window, cx);
         }
     }
 
@@ -526,8 +556,7 @@ impl MenuContext {
             return false;
         };
         if let Some(to) = to {
-            let handle = self.items.read(cx).handles[enabled[to]].clone();
-            handle.focus(window, cx);
+            self.focus(enabled[to], window, cx);
         }
         true
     }
@@ -563,8 +592,7 @@ impl MenuContext {
             _ => return false,
         };
         if n > 0 {
-            let handle = self.items.read(cx).handles[enabled[to % n]].clone();
-            handle.focus(window, cx);
+            self.focus(enabled[to % n], window, cx);
         }
         true
     }
@@ -601,6 +629,8 @@ impl MenuContext {
                 }
             });
         shell.style().refine(style);
+        // As tall as it's let be, it scrolls, padding and all.
+        let most = shell.style().max_size.height.take();
         let mut children = Vec::new();
         let mut at = 0;
         for (n, entry) in entries.into_iter().enumerate() {
@@ -692,6 +722,22 @@ impl MenuContext {
                 Entry::Element(element) => children.push(element),
             }
         }
+        if let Some(most) = most {
+            let scroll = self.items.read(cx).scroll.clone();
+            let padding = std::mem::take(&mut shell.style().padding);
+            let list = scroller(
+                &id,
+                &scroll,
+                most,
+                |mut view| {
+                    view.style().padding = padding;
+                    view.children(children)
+                },
+                window,
+                cx,
+            );
+            children = vec![list];
+        }
         Panel {
             shell,
             children,
@@ -744,8 +790,10 @@ impl MenuContext {
     ) -> AnyElement {
         let t = cx.theme().tokens;
         let (root, on_select) = (self.root.clone(), item.on_select);
-        self.row(id, at, item.disabled, window, cx)
-            .role(Role::MenuItem)
+        let mut row = self.row(id, at, item.disabled, window, cx);
+        row.style().refine(&item.style);
+        row.role(Role::MenuItem)
+            .aria_label(item.label.clone())
             .when(item.negative, |r| r.text_color(t.destructive.color(1.0)))
             .children(item.icon.map(|icon| {
                 div()
@@ -756,7 +804,10 @@ impl MenuContext {
                     })
                     .child(icon)
             }))
-            .child(item.label)
+            .child(
+                item.content
+                    .unwrap_or_else(|| item.label.into_any_element()),
+            )
             .children(item.children)
             .when(!item.disabled, |r| {
                 r.on_click(move |_, window, cx| {

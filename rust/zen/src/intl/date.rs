@@ -21,6 +21,56 @@ pub struct Month {
     pub month: u32,
 }
 
+/// Days from `start` to `end`, both in it; no `end` while only the start is picked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DateRange {
+    pub start: Date,
+    pub end: Option<Date>,
+}
+
+impl DateRange {
+    pub fn new(start: Date, end: Date) -> Self {
+        Self {
+            start,
+            end: Some(end),
+        }
+    }
+}
+
+/// The ranges people pick most, up to today: label them yourself, e.g. for DateRangePicker's
+/// presets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CommonRanges {
+    pub today: DateRange,
+    pub this_week: DateRange,
+    pub last_7_days: DateRange,
+    pub last_30_days: DateRange,
+    pub this_month: DateRange,
+    pub last_month: DateRange,
+    pub this_year: DateRange,
+}
+
+impl CommonRanges {
+    /// Weeks start on `week_starts_on` (0 for Sunday): e.g. `week_start(locale)`.
+    pub fn new(today: Date, week_starts_on: u32) -> Self {
+        let since = |start| DateRange::new(start, today);
+        let first = today.month_of().first_day();
+        Self {
+            today: since(today),
+            this_week: since(today.week_start(week_starts_on)),
+            last_7_days: since(today.add_days(-6)),
+            last_30_days: since(today.add_days(-29)),
+            this_month: since(first),
+            last_month: DateRange::new(first.add_months(-1), first.add_days(-1)),
+            this_year: since(Date {
+                month: 1,
+                day: 1,
+                ..today
+            }),
+        }
+    }
+}
+
 fn month_length(year: i32, month: u32) -> u32 {
     match month {
         2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
@@ -108,6 +158,11 @@ impl Date {
     pub fn day_of_week(self) -> u32 {
         // 1970-01-01 was a Thursday.
         (self.day_index() + 4).rem_euclid(7) as u32
+    }
+
+    /// The first day of its week, in weeks that start on `first` (0 for Sunday).
+    pub fn week_start(self, first: u32) -> Self {
+        self.add_days(-((self.day_of_week() as i32 - first as i32).rem_euclid(7)))
     }
 
     /// Days from `self` to `to` (negative if `to` is earlier).

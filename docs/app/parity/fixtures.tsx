@@ -21,6 +21,11 @@ import {
     Checkbox,
     Chip,
     CodeInput,
+    Combobox,
+    ComboboxList,
+    ComboboxPopup,
+    ComboboxSearch,
+    ComboboxTrigger,
     Disclosure,
     DisclosureContent,
     DisclosureTrigger,
@@ -67,6 +72,10 @@ import {
     SeekBar,
     Segmented,
     SegmentedItem,
+    Select,
+    SelectGroup,
+    SelectItem,
+    SelectSeparator,
     Separator,
     Slider,
     Sparkline,
@@ -92,15 +101,19 @@ import {
     ToggleGroup,
     ToggleGroupItem,
     Trend,
+    Calendar,
+    DatePicker,
+    MonthPicker,
+    MoneyInput,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
-import Calendar from '@zen/icons/calendar';
+import CalendarIcon from '@zen/icons/calendar';
 import ChevronLeft from '@zen/icons/chevron-left';
 import Search from '@zen/icons/search';
 import Settings from '@zen/icons/settings';
 import XMark from '@zen/icons/x-mark';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import topo from '../../../web/packages/backdrop/examples/topo.svg';
 
@@ -700,7 +713,7 @@ function People() {
             </div>
             <Timeline>
                 <TimelineItem title="Budget set" time="Dec 1" />
-                <TimelineItem title="Rent paid" time="Dec 3" icon={<Calendar className="size-3.5" />}>
+                <TimelineItem title="Rent paid" time="Dec 3" icon={<CalendarIcon className="size-3.5" />}>
                     On time, as every month.
                 </TimelineItem>
                 <TimelineItem title="Saving now" time="Today" active />
@@ -822,7 +835,7 @@ function BarScene() {
                 <TabBarItem href="#" icon={<ChartBar />} active>
                     Month
                 </TabBarItem>
-                <TabBarItem href="#" icon={<Calendar />}>
+                <TabBarItem href="#" icon={<CalendarIcon />}>
                     Planner
                 </TabBarItem>
                 <TabBarItem href="#" icon={<Settings />}>
@@ -1053,6 +1066,73 @@ function Menus() {
     );
 }
 
+// Opens a control the page has no prop to open.
+function Opened({ children }: { children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const done = useRef(false);
+    useEffect(() => {
+        // Once, though strict mode runs effects twice.
+        if (!done.current) ref.current?.querySelector<HTMLElement>('[role=combobox]')?.click();
+        done.current = true;
+    }, []);
+    return <div ref={ref}>{children}</div>;
+}
+
+const TAGS = ['Food', 'Rent', 'Travel', 'Gifts', 'Fun'];
+
+function Selects() {
+    const at = (left: number, top: number, width?: number) => ({ position: 'absolute', left, top, width }) as const;
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            <div style={at(0, 0, 200)}>
+                <Select defaultValue="rent">
+                    <SelectItem value="rent">Rent</SelectItem>
+                </Select>
+            </div>
+            <div style={at(232, 0, 200)}>
+                <Select size="sm">
+                    <SelectItem value="rent">Rent</SelectItem>
+                </Select>
+            </div>
+            <div style={at(0, 56)}>
+                <Combobox items={TAGS} multiple defaultValue={['Food', 'Rent', 'Travel', 'Gifts']}>
+                    <ComboboxTrigger />
+                </Combobox>
+            </div>
+            <div style={at(0, 112, 224)}>
+                <Opened>
+                    <Select defaultValue="rent">
+                        <SelectGroup label="Home">
+                            <SelectItem value="rent">Rent</SelectItem>
+                            <SelectItem value="power" disabled>
+                                Power
+                            </SelectItem>
+                        </SelectGroup>
+                        <SelectSeparator />
+                        <SelectGroup label="Out">
+                            <SelectItem value="food">Food</SelectItem>
+                        </SelectGroup>
+                    </Select>
+                </Opened>
+            </div>
+        </div>
+    );
+}
+
+function ComboboxOpen() {
+    return (
+        <Opened>
+            <Combobox items={TAGS} defaultValue="Rent">
+                <ComboboxTrigger />
+                <ComboboxPopup>
+                    <ComboboxSearch />
+                    <ComboboxList />
+                </ComboboxPopup>
+            </Combobox>
+        </Opened>
+    );
+}
+
 function Bar() {
     return (
         // Its own scroller: the header is sticky, and the scene's padding would hold it 16px down.
@@ -1064,6 +1144,55 @@ function Bar() {
                 </Button>
             </Header>
             <p style={{ padding: 16, fontSize: 14, lineHeight: '20px' }}>Content under the bar.</p>
+        </div>
+    );
+}
+
+function CalendarScene() {
+    return <Calendar mode="range" defaultValue={{ start: '2026-09-28', end: '2026-10-14' }} defaultMonth="2026-10" />;
+}
+
+function DatePickerScene() {
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            <div style={{ position: 'absolute', right: 0, top: 0, width: 160 }}>
+                <DatePicker />
+            </div>
+            <div style={{ position: 'absolute', right: 0, top: 56, width: 160 }}>
+                <MonthPicker defaultValue="2026-09" />
+            </div>
+            <div style={{ position: 'absolute', left: 0, top: -8, width: 224 }}>
+                <Opened>
+                    <DatePicker size="sm" defaultValue="2026-10-14" />
+                </Opened>
+            </div>
+        </div>
+    );
+}
+
+function MonthPickerScene() {
+    return (
+        <div style={{ width: 224 }}>
+            <Opened>
+                <MonthPicker defaultValue="2026-09" max="2026-11" clearable />
+            </Opened>
+        </div>
+    );
+}
+
+function MoneyScene() {
+    const convert = {
+        currencies: ['USD', 'GBP'],
+        loadRates: () => ({ base: 'EUR', date: '2026-09-29', rates: { INR: 98.4, USD: 1.17, GBP: 0.87 } }) as const,
+        source: 'ECB',
+    };
+    const initial = { currency: 'USD', amount: 1250, rate: 84.1, date: '2026-09-29' } as const;
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: 320 }}>
+            <MoneyInput currency="INR" locale="en-IN" defaultValue={15200000} />
+            <MoneyInput currency="USD" locale="en-US" defaultValue={1640050} compact className="w-36" />
+            <MoneyInput currency="INR" locale="en-IN" defaultValue={3274000} convert={convert} />
+            <MoneyInput currency="INR" locale="en-IN" convert={{ ...convert, initial }} />
         </div>
     );
 }
@@ -1106,5 +1235,11 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     entries: Entries,
     popups: Popups,
     menus: Menus,
+    selects: Selects,
+    combobox: ComboboxOpen,
     header: Bar,
+    money: MoneyScene,
+    'month-picker': MonthPickerScene,
+    'date-picker': DatePickerScene,
+    calendar: CalendarScene,
 };

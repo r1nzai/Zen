@@ -2,20 +2,21 @@
 
 use gpui::{
     AnyElement, Background, BackgroundClip, ColorSpace, Div, FontWeight, GradientPosition,
-    IntoElement, ParentElement, RadialExtent, RadialShape, Styled, div, dot_grid, hsla,
+    IntoElement, ParentElement, RadialExtent, RadialShape, Styled, Task, div, dot_grid, hsla,
     linear_color_stop, linear_gradient, linear_gradient_stops, px, radial_gradient, relative,
 };
-use zen::intl::{NumberOptions, NumberStyle};
+use zen::intl::{Date, DateRange, ForeignAmount, Month, NumberOptions, NumberStyle, RateTable};
 use zen::{
     Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
-    ButtonVariant, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip, CodeInput,
-    Disclosure, EmptyState, Field, FieldSize, GlassExt, Good, Header, Icon, IconName, Input,
-    InputGroup, InputGroupAddon, InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu,
-    MenuCheckboxItem, MenuItem, MenuRadioGroup, MenuSub, Menubar, Meter, Motion, NumberField,
-    Oklch, Orientation, PageHeader, Pagination, Pill, Pills, Popover, ProgressRing, Radio,
-    RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem,
-    Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    ButtonVariant, Calendar, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip,
+    CodeInput, Combobox, ComboboxItem, Conversion, DatePicker, Disclosure, EmptyState, Field,
+    FieldSize, GlassExt, Good, Header, Icon, IconName, Input, InputGroup, InputGroupAddon,
+    InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem,
+    MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NumberField, Oklch,
+    Orientation, PageHeader, Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard,
+    RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Select,
+    SelectItem, Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
     StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant,
     TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem,
     Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
@@ -602,6 +603,12 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "money" => money(),
+        "month-picker" => month_picker(),
+        "date-picker" => date_picker(),
+        "calendar" => calendar(),
+        "selects" => selects(),
+        "combobox" => combobox(),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -1350,6 +1357,63 @@ fn menus() -> AnyElement {
         .into_any_element()
 }
 
+fn selects() -> AnyElement {
+    let box_at = |x: f32, y: f32| div().absolute().left(px(x)).top(px(y));
+    div()
+        .relative()
+        .h_full()
+        .child(
+            box_at(0.0, 0.0).w(px(200.0)).child(
+                Select::new("closed")
+                    .default_value("rent")
+                    .item(SelectItem::new("rent", "Rent")),
+            ),
+        )
+        .child(
+            box_at(232.0, 0.0).w(px(200.0)).child(
+                Select::new("empty")
+                    .size(FieldSize::Sm)
+                    .item(SelectItem::new("rent", "Rent")),
+            ),
+        )
+        .child(
+            box_at(0.0, 56.0).child(
+                Combobox::new("chips", TAGS.map(ComboboxItem::from))
+                    .multiple()
+                    .default_values(["Food", "Rent", "Travel", "Gifts"]),
+            ),
+        )
+        .child(
+            box_at(0.0, 112.0).w(px(224.0)).child(
+                Select::new("open")
+                    .default_value("rent")
+                    .default_open(true)
+                    .group(
+                        "Home",
+                        [
+                            SelectItem::new("rent", "Rent"),
+                            SelectItem::new("power", "Power").disabled(true),
+                        ],
+                    )
+                    .separator()
+                    .group("Out", [SelectItem::new("food", "Food")]),
+            ),
+        )
+        .into_any_element()
+}
+
+const TAGS: [&str; 5] = ["Food", "Rent", "Travel", "Gifts", "Fun"];
+
+fn combobox() -> AnyElement {
+    div()
+        .child(
+            Combobox::new("open", TAGS.map(ComboboxItem::from))
+                .default_value("Rent")
+                .default_open(true),
+        )
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -1371,6 +1435,112 @@ fn header() -> AnyElement {
                 .text_size(px(14.0))
                 .line_height(px(20.0))
                 .child("Content under the bar."),
+        )
+        .into_any_element()
+}
+
+fn calendar() -> AnyElement {
+    div()
+        .child(
+            Calendar::range("c")
+                .default_value(DateRange::new(
+                    Date::parse("2026-09-28").unwrap(),
+                    Date::parse("2026-10-14").unwrap(),
+                ))
+                .default_month(Month::new(2026, 10).unwrap()),
+        )
+        .into_any_element()
+}
+
+fn date_picker() -> AnyElement {
+    div()
+        .relative()
+        .h_full()
+        .child(
+            div()
+                .absolute()
+                .right_0()
+                .top_0()
+                .w(px(160.0))
+                .child(DatePicker::new("empty")),
+        )
+        .child(
+            div()
+                .absolute()
+                .right_0()
+                .top(px(56.0))
+                .w(px(160.0))
+                .child(MonthPicker::new("month").default_value(Month::new(2026, 9).unwrap())),
+        )
+        .child(
+            div().absolute().left_0().top(px(-8.0)).w(px(224.0)).child(
+                DatePicker::new("open")
+                    .size(FieldSize::Sm)
+                    .default_value(Date::parse("2026-10-14").unwrap())
+                    .default_open(true),
+            ),
+        )
+        .into_any_element()
+}
+
+fn month_picker() -> AnyElement {
+    div()
+        .w(px(224.0))
+        .child(
+            MonthPicker::new("open")
+                .default_value(Month::new(2026, 9).unwrap())
+                .max(Month::new(2026, 11).unwrap())
+                .clearable()
+                .default_open(true),
+        )
+        .into_any_element()
+}
+
+fn money() -> AnyElement {
+    let table = || RateTable {
+        base: "EUR".into(),
+        date: Date::parse("2026-09-29").unwrap(),
+        rates: vec![
+            ("INR".into(), 98.4),
+            ("USD".into(), 1.17),
+            ("GBP".into(), 0.87),
+        ],
+    };
+    let convert = move || {
+        Conversion::new(["USD", "GBP"], move |_, _| Task::ready(Some(table()))).source("ECB")
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .w(px(320.0))
+        .child(
+            MoneyInput::new("plain", "INR")
+                .locale("en-IN")
+                .default_value(15_200_000),
+        )
+        .child(
+            MoneyInput::new("compact", "USD")
+                .locale("en-US")
+                .default_value(1_640_050)
+                .compact()
+                .w(px(144.0)),
+        )
+        .child(
+            MoneyInput::new("switch", "INR")
+                .locale("en-IN")
+                .default_value(3_274_000)
+                .convert(convert()),
+        )
+        .child(
+            MoneyInput::new("foreign", "INR")
+                .locale("en-IN")
+                .convert(convert().initial(ForeignAmount {
+                    currency: "USD".into(),
+                    amount: 1_250,
+                    rate: 84.1,
+                    date: Date::parse("2026-09-29").unwrap(),
+                })),
         )
         .into_any_element()
 }
@@ -1406,7 +1576,13 @@ pub const NAMES: &[&str] = &[
     "entries",
     "popups",
     "menus",
+    "selects",
+    "combobox",
     "header",
+    "calendar",
+    "date-picker",
+    "month-picker",
+    "money",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

@@ -78,8 +78,12 @@ pub(crate) fn placeholder(t: &Tokens) -> Hsla {
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct FieldLook {
     pub focused: bool,
+    /// Its popup is: it glows as if focused.
+    pub open: bool,
     pub invalid: bool,
     pub disabled: bool,
+    /// Its border, whatever its state.
+    pub border: Option<Hsla>,
 }
 
 /// A text field's box (FIELD in the web library): faintly tinted, with a border the pointer light
@@ -94,18 +98,23 @@ pub(crate) fn field_box(
     let radius = px(t.radius);
     let FieldLook {
         focused,
+        open,
         invalid,
         disabled,
+        border,
     } = look;
+    let lit = focused || open;
     let under = t.glow.color(if focused || invalid { 0.0 } else { 0.22 });
-    let over = if invalid {
+    let over = if let Some(border) = border {
+        border
+    } else if invalid {
         t.destructive.color(1.0)
-    } else if focused {
+    } else if lit {
         t.glow.color(0.6)
     } else {
         t.glow.color(0.0)
     };
-    let shadows = match (focused, invalid) {
+    let shadows = match (lit, invalid) {
         (true, true) => vec![spread(t.destructive.color(0.16), 3.0)],
         (true, false) => glow_focus(t),
         _ => vec![top_light(0.04)],

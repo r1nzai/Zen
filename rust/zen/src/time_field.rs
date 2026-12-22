@@ -485,9 +485,11 @@ impl RenderOnce for TimeField {
             .collect();
 
         let look = FieldLook {
+            open: false,
             focused: part.is_some(),
             invalid,
             disabled,
+            border: None,
         };
         let first = handles.first().cloned();
         let label = self.label.or(field.as_ref().and_then(|f| f.label.clone()));

@@ -113,6 +113,11 @@ impl Placement {
             Bounds { origin, size }
         };
         let clamp = |v: Pixels, length: Pixels, window: Pixels| v.min(window - length).max(px(0.0));
+        // Its margin stays in the window too.
+        let clamp_y = |v: Pixels| match self.side {
+            Side::Below => clamp(v - gap, size.height + gap * 2.0, window.height) + gap,
+            Side::Beside => clamp(v, size.height, window.height),
+        };
         // Centred, only the side it's on flips; along the trigger it's shifted to fit.
         let tries: &[(bool, bool)] = match (self.align, self.side) {
             (Align::Center, Side::Below) => &[(false, false), (false, true)],
@@ -124,7 +129,7 @@ impl Placement {
             if self.align == Align::Center {
                 match self.side {
                     Side::Below => b.origin.x = clamp(b.origin.x, size.width, window.width),
-                    Side::Beside => b.origin.y = clamp(b.origin.y, size.height, window.height),
+                    Side::Beside => b.origin.y = clamp_y(b.origin.y),
                 }
             }
             b
@@ -138,7 +143,7 @@ impl Placement {
                 Bounds {
                     origin: point(
                         clamp(b.origin.x, size.width, window.width),
-                        clamp(b.origin.y, size.height, window.height),
+                        clamp_y(b.origin.y),
                     ),
                     size,
                 }
@@ -1248,9 +1253,6 @@ mod tests {
             (195.0, 30.0)
         );
         // Nowhere: where it was meant to be, as far in as it goes.
-        assert_eq!(
-            placed(Start, Below, 20.0, 150.0, 200.0, 290.0),
-            (20.0, 10.0)
-        );
+        assert_eq!(placed(Start, Below, 20.0, 150.0, 200.0, 290.0), (20.0, 5.0));
     }
 }

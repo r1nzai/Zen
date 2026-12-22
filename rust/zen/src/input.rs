@@ -132,9 +132,11 @@ impl TextProps {
             on_key: self.on_key,
             role: self.role.unwrap_or(role),
             look: FieldLook {
+                open: false,
                 focused,
                 invalid: self.invalid || field.as_ref().is_some_and(|f| f.invalid),
                 disabled: options.disabled,
+                border: None,
             },
             label: self.label.or(field.as_ref().and_then(|f| f.label.clone())),
             description: field.and_then(|f| f.description),
