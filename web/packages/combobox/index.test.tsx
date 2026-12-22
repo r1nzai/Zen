@@ -234,6 +234,15 @@ describe('Combobox', () => {
         expect(field()).toHaveTextContent('None');
     });
 
+    it("Enter on a chip's × removes it, not opening the list, and the focus goes to the field", () => {
+        render(<Multi />);
+        const remove = screen.getByRole('button', { name: 'Remove Savings', hidden: true });
+        expect(fireEvent.keyDown(remove, { key: 'Enter' })).toBe(true);
+        expect(field()).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(remove);
+        expect(field()).toHaveFocus();
+    });
+
     it('Enter with no matches creates what was typed', () => {
         const onCreate = vi.fn();
         render(<Multi onCreate={onCreate} />);

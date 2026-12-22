@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -82,5 +83,30 @@ class ComboboxTest {
         trigger.performKeyInput { pressKey(Key.DirectionDown) }
         mainClock.advanceTimeBy(500)
         onNodeWithText("Type to search").assertExists()
+    }
+
+    @Test
+    fun removingAChipPutsFocusBackOnTheField() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var chosen by mutableStateOf(listOf("Food", "Rent"))
+        setContent {
+            ZenTheme {
+                Combobox(listOf("Food", "Rent", "Travel"), chosen, { chosen = it }) {
+                    ComboboxTrigger(label = "Tags")
+                    ComboboxPopup {
+                        ComboboxSearch()
+                        ComboboxList<String>()
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(500)
+        val remove = onNodeWithContentDescription("Remove Food")
+        remove.requestFocus()
+        remove.performKeyInput { pressKey(Key.Enter) }
+        mainClock.advanceTimeBy(500)
+        assertEquals(listOf("Rent"), chosen)
+        onNodeWithContentDescription("Search options").assertDoesNotExist()
+        onNodeWithContentDescription("Tags").assertIsFocused()
     }
 }

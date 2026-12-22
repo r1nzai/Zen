@@ -314,7 +314,11 @@ private fun ComboboxValue(placeholder: String) {
         Badge(Modifier.height(24.dp), BadgeVariant.Secondary, contentPadding = PaddingValues(start = 6.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(chip.text, softWrap = false)
-                RemoveChip(m.remove(chip.text)) { box.toggle(chip.key) }
+                RemoveChip(m.remove(chip.text)) {
+                    box.toggle(chip.key)
+                    // Its × goes with the chip, and would take the focus along.
+                    runCatching { box.popup.trigger.requestFocus() }
+                }
             }
         }
     }

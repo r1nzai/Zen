@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+### Web and Kotlin
+
+- **Combobox**: removing a chip puts focus back on the field, instead of losing it with the chip.
+
 ### Web
 
 - **NumberField** at its `min` or `max` no longer looks disabled: only the button that can't go further fades. An InputGroup fades when its input is disabled, not any button in it.
+- **Combobox**: Enter or Space on a chip's × removes it without opening the list. Moving to the first or last row by keyboard keeps the list's padding in view.
 
 ## 0.26.3
 

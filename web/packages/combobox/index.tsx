@@ -233,7 +233,8 @@ export function ComboboxTrigger({
             }}
             onKeyDown={(e) => {
                 rest.onKeyDown?.(e);
-                if (['Enter', ' ', 'ArrowDown'].includes(e.key)) {
+                // A chip's × has its own Enter and Space.
+                if (e.target === e.currentTarget && ['Enter', ' ', 'ArrowDown'].includes(e.key)) {
                     e.preventDefault();
                     open();
                 }
@@ -291,6 +292,8 @@ function ComboboxValue({ placeholder }: { placeholder: string }) {
                             // Removing a chip doesn't open the list.
                             e.stopPropagation();
                             box.toggle(chip.key);
+                            // The × goes with its chip.
+                            box.triggerRef.current?.focus();
                         }}
                         variant="ghost"
                         size="icon"
@@ -373,11 +376,15 @@ export function ComboboxSearch({ placeholder, 'aria-label': ariaLabel }: Combobo
     );
 }
 
+// The list's own padding (py-1), kept in view at either end.
+const LIST_PADDING = 4;
+
 const scrollIntoView = (list: HTMLElement | null, index: number, size: number) => {
     if (!list || index < 0) return;
     const top = index * size;
+    const bottom = top + size + 2 * LIST_PADDING;
     if (top < list.scrollTop) list.scrollTop = top;
-    else if (top + size > list.scrollTop + list.clientHeight) list.scrollTop = top + size - list.clientHeight;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
 };
 
 const RowContext = createContext<{ start: number; size: number } | null>(null);
