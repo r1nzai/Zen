@@ -8,7 +8,7 @@
         "generate:check": "node scripts/generate.mjs --check",
         "docs:dev": "pnpm --filter zen-docs dev",
         "docs:kotlin": "cd kotlin && ./gradlew :webApp:wasmJsBrowserDistribution :zen:dokkaGeneratePublicationHtml",
-        "docs:build": "pnpm docs:kotlin && pnpm --filter zen-docs build && cp docs/build/client/404/index.html docs/build/client/404.html && mkdir -p docs/build/client/kotlin && cp -r kotlin/webApp/build/dist/wasmJs/productionExecutable docs/build/client/kotlin/demo && cp -r kotlin/zen/build/dokka/html docs/build/client/kotlin/api && pnpm --filter @rinzai/zen exec storybook build --output-dir ../docs/build/client/storybook"
+        "docs:build": "pnpm --filter zen-docs build && cp docs/build/client/404/index.html docs/build/client/404.html && pnpm --filter @rinzai/zen exec storybook build --output-dir ../docs/build/client/storybook"
     },
     "devDependencies": {
         "cldr-core": "48.0.0",

@@ -717,6 +717,12 @@ export const COMPONENTS: ComponentDoc[] = [
 /** Which library a page documents: the React one, the Compose Multiplatform one under /kotlin/, or the GPUI one, whose page is /gpui/. */
 export type Platform = 'web' | 'kotlin' | 'gpui';
 
+/**
+ * The libraries on the public site. Kotlin's pages are only on the dev server until it's released
+ * again: add it here, and `pnpm docs:kotlin` and its output to docs:build in package.json.
+ */
+export const PUBLIC: readonly Platform[] = ['web', 'gpui'];
+
 export const platformOf = (pathname: string): Platform =>
     pathname.startsWith('/kotlin/') ? 'kotlin' : pathname.startsWith('/gpui/') ? 'gpui' : 'web';
 
@@ -742,9 +748,13 @@ export const ROUTES = [
     '/showcase/',
     '/showcase/music/',
     ...COMPONENTS.map((c) => componentPath(c.slug)),
-    homePath('kotlin'),
     homePath('gpui'),
-    showcasePath('', 'kotlin'),
-    showcasePath('music', 'kotlin'),
-    ...componentsFor('kotlin').map((c) => componentPath(c.slug, 'kotlin')),
+    ...(PUBLIC.includes('kotlin')
+        ? [
+              homePath('kotlin'),
+              showcasePath('', 'kotlin'),
+              showcasePath('music', 'kotlin'),
+              ...componentsFor('kotlin').map((c) => componentPath(c.slug, 'kotlin')),
+          ]
+        : []),
 ];

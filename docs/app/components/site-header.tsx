@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router';
 
 import { version } from '../../../web/package.json';
 
-import { componentPath, componentsFor, homePath, type Platform, platformOf, showcasePath } from '../pages';
+import { componentPath, componentsFor, homePath, type Platform, platformOf, PUBLIC, showcasePath } from '../pages';
 import { Sidebar } from './sidebar';
 
 const GITHUB = 'https://github.com/r1nzai/Zen';
@@ -96,7 +96,7 @@ export function SiteHeader() {
     );
 }
 
-/** The three libraries: in the header, and in the menu on phones, where the header has no room. */
+/** The libraries: in the header, and in the menu on phones, where the header has no room. */
 function LibrarySwitch({ className }: { className?: string }) {
     const { pathname } = useLocation();
     const platform = platformOf(pathname);
@@ -106,9 +106,11 @@ function LibrarySwitch({ className }: { className?: string }) {
             <Pill asChild active={platform === 'web'}>
                 <Link to={counterpart(pathname, 'web')}>Web</Link>
             </Pill>
-            <Pill asChild active={platform === 'kotlin'}>
-                <Link to={counterpart(pathname, 'kotlin')}>Kotlin</Link>
-            </Pill>
+            {PUBLIC.includes('kotlin') && (
+                <Pill asChild active={platform === 'kotlin'}>
+                    <Link to={counterpart(pathname, 'kotlin')}>Kotlin</Link>
+                </Pill>
+            )}
             <Pill asChild active={platform === 'gpui'}>
                 <Link to={homePath('gpui')}>GPUI</Link>
             </Pill>
