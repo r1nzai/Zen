@@ -1,5 +1,7 @@
 //! Every component, to look at and use.
 
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use gpui::{App, Context, ScrollHandle, Window, div, prelude::*, px, size};
 use gpui_platform::application;
 use zen::{
