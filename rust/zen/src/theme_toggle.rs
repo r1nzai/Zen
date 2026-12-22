@@ -7,8 +7,8 @@ use gpui::{
 };
 
 use crate::{
-    ActiveLocale, ActiveTheme, Icon, IconName, Theme, ThemeTarget, interaction::control_focus,
-    set_theme, styles::ring, theme_wave,
+    ActiveLocale, ActiveTheme, Icon, IconName, ThemeTarget, interaction::control_focus, set_theme,
+    styles::ring, theme_wave,
 };
 
 type OnChange = Rc<dyn Fn(bool, &mut Window, &mut App)>;
@@ -57,9 +57,10 @@ impl ThemeToggle {
 
 impl RenderOnce for ThemeToggle {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let t = cx.theme().tokens;
+        let theme = *cx.theme();
+        let t = theme.tokens;
         let own = self.dark.is_none();
-        let dark = self.dark.unwrap_or(cx.theme().dark);
+        let dark = self.dark.unwrap_or(theme.dark);
         let target = self.target;
         let middle = Rc::new(Cell::new(None));
         let measured = middle.clone();
@@ -112,7 +113,7 @@ impl RenderOnce for ThemeToggle {
                     cx,
                     move |window, cx| {
                         if own {
-                            set_theme(cx, if dark { Theme::light() } else { Theme::dark() });
+                            set_theme(cx, theme.with_dark(!dark));
                         }
                         if let Some(handler) = &on_change {
                             handler(!dark, window, cx);

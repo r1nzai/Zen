@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveTheme, Breakpoint, GlassExt, GlowEdgeExt, Icon, IconName, css_shadow, drop_shadow,
+    ActiveTheme, Breakpoint, GlassExt, GlowEdgeExt, Icon, css_shadow, drop_shadow,
     interaction::control_focus, styles::transition,
 };
 
@@ -25,7 +25,7 @@ pub struct TabBar {
 /// One section: its icon, its label (children), whether it's current, and what a click does.
 pub struct TabBarItem {
     id: ElementId,
-    icon: Option<IconName>,
+    icon: Option<Icon>,
     active: bool,
     children: Vec<AnyElement>,
     on_click: Option<OnClick>,
@@ -42,8 +42,8 @@ impl TabBarItem {
         }
     }
 
-    pub fn icon(mut self, icon: IconName) -> Self {
-        self.icon = Some(icon);
+    pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
+        self.icon = Some(icon.into());
         self
     }
 
@@ -104,8 +104,8 @@ impl RenderOnce for TabBar {
                     t.muted_foreground.color(1.0)
                 };
                 let glow = t.glow.color(0.8 * t.glow_k());
-                let icon = item.icon.map(|name| {
-                    let icon = Icon::new(name).size(px(20.0)).color(color);
+                let icon = item.icon.map(|icon| {
+                    let icon = icon.size(px(20.0)).color(color);
                     if item.active {
                         drop_shadow(icon, glow, 0.0, 0.0, 8.0).into_any_element()
                     } else {

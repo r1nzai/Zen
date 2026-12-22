@@ -76,8 +76,24 @@ export default function Gpui() {
                     <CodeCard lang="rust" code={hello} />
                     <p>
                         What holds state takes an id, as <code>Button</code> and <code>Input</code> do here.{' '}
-                        <code>set_theme</code> changes the theme, and <code>ThemeToggle</code> is the switch for it;{' '}
                         <code>set_locale</code> sets the language, numbers and dates.
+                    </p>
+                    <p>
+                        <code>set_theme</code> changes the theme. A few settings make every colour, the same ones as on
+                        the web, and <code>ThemeToggle</code> keeps them when it switches between dark and light:
+                    </p>
+                    <CodeCard
+                        lang="rust"
+                        code={`
+let settings = ThemeSettings::default()
+    .preset(ThemePreset::Ocean)
+    .contrast(ThemeContrast::High);
+set_theme(cx, Theme::from_settings(settings, true));`}
+                    />
+                    <p>
+                        <code>Icon::new</code> draws one of Zen&rsquo;s icons, and <code>Icon::path</code> an SVG of
+                        your own, by its path in the app&rsquo;s <code>AssetSource</code>. Whatever takes an icon takes
+                        either.
                     </p>
                 </section>
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.28.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ThemeSettings**: preset, hue, intensity, tint, contrast, glow and topography make every colour, exactly as on the web. `Theme::from_settings(settings, dark)` is the theme, and `Theme::settings` what made it. **ThemeToggle** keeps them when it switches between dark and light, where it went back to violet.
+- **Icon::path** draws an SVG from the app's `AssetSource`, sized, coloured, turned and thickened as Zen's own are. **TabBarItem**, **CommandItem** and **IconOption** take any `Icon`.
+- **Button** has `pressed`, for a button that's on or off.
+
 ## 0.27.0
 
 ### GPUI

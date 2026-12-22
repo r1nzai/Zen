@@ -1,7 +1,7 @@
 use gpui::{
     AnyElement, App, ClickEvent, CursorStyle, ElementId, FocusHandle, FontWeight, Hsla,
-    IntoElement, ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Window,
-    div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
+    IntoElement, ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Toggled,
+    Window, div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
 };
 
 use crate::{
@@ -89,6 +89,7 @@ pub struct Button {
     disabled: bool,
     loading: bool,
     popup_open: Option<bool>,
+    pressed: Option<bool>,
     color: Option<Hsla>,
     label: Option<SharedString>,
     focus: Option<FocusHandle>,
@@ -107,6 +108,7 @@ impl Button {
             disabled: false,
             loading: false,
             popup_open: None,
+            pressed: None,
             color: None,
             label: None,
             focus: None,
@@ -145,6 +147,12 @@ impl Button {
     /// Holds the hover look while the popup it opens is open.
     pub fn popup_open(mut self, open: bool) -> Self {
         self.popup_open = Some(open);
+        self
+    }
+
+    /// Says it's a toggle, on or off: a like button, say. It looks the same either way.
+    pub fn pressed(mut self, pressed: bool) -> Self {
+        self.pressed = Some(pressed);
         self
     }
 
@@ -257,6 +265,7 @@ impl RenderOnce for Button {
             .role(Role::Button)
             .when_some(self.label.clone(), |b, label| b.aria_label(label))
             .when_some(self.popup_open, |b, open| b.aria_expanded(open))
+            .when_some(self.pressed, |b, on| b.aria_toggled(Toggled::from(on)))
             .relative()
             .flex()
             .flex_none()

@@ -36,8 +36,18 @@ pub const GROUPS: &[(&str, &[Page])] = &[
             scene!("Buttons", "Button, ButtonGroup, ThemeToggle", "buttons"),
             (
                 "Theme",
-                "ThemeToggle, theme_wave, Themed: a panel with a theme of its own",
-                themed,
+                "ThemeSettings, ThemeToggle, theme_wave, Themed: a panel with a theme of its own",
+                |window, cx| {
+                    demos([
+                        ("The whole app's", live::theme_settings(cx)),
+                        ("A panel's own", themed(window, cx)),
+                    ])
+                },
+            ),
+            (
+                "Icons",
+                "Icon: Zen's own, and an app's by path",
+                live::icons,
             ),
             scene!("Toggles", "Toggle, ToggleGroup, Segmented, Chip", "groups"),
             (

@@ -6,8 +6,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveLocale, ActiveTheme, Icon, IconName, Popover, PopupTrigger, TextSize, Tokens, ZenTextExt,
-    child_id,
+    ActiveLocale, ActiveTheme, Icon, Popover, PopupTrigger, TextSize, Tokens, ZenTextExt, child_id,
     interaction::{OneOf, control_focus, kept},
     popover::OnToggle,
     popup::OnOpen,
@@ -42,11 +41,10 @@ impl IconOption {
     pub fn icon(
         value: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        icon: IconName,
+        icon: impl Into<Icon>,
     ) -> Self {
-        Self::new(value, label, move |_, _| {
-            Icon::new(icon).size(px(20.0)).into_any_element()
-        })
+        let icon = icon.into().size(px(20.0));
+        Self::new(value, label, move |_, _| icon.clone().into_any_element())
     }
 
     pub fn emoji(

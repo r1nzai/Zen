@@ -230,6 +230,21 @@ fn theme_toggle_switches_the_theme(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_theme_toggle_keeps_the_settings(cx: &mut TestAppContext) {
+    let cx = stage(cx, || ThemeToggle::new("t"));
+    let settings = ThemeSettings::default()
+        .hue(14.0)
+        .intensity(Intensity::Vivid);
+    cx.update(|_, cx| set_theme(cx, Theme::from_settings(settings, true)));
+    cx.run_until_parked();
+    click(cx, 20.0, 20.0);
+    let theme = cx.update(|_, cx| *cx.theme());
+    assert!(!theme.dark);
+    assert_eq!(theme.settings, settings);
+    assert_eq!(theme.tokens, settings.tokens(false));
+}
+
+#[gpui::test]
 fn a_themed_area_has_a_theme_of_its_own(cx: &mut TestAppContext) {
     let (dark, seen) = (Rc::new(Cell::new(true)), log());
     let (d, s) = (dark.clone(), seen.clone());

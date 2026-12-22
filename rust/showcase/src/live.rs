@@ -471,3 +471,163 @@ pub fn canvas(window: &mut Window, cx: &mut App) -> AnyElement {
         .child(designer)
         .into_any_element()
 }
+
+/// The app's theme: a few settings make every colour, and the switch above keeps them.
+pub fn theme_settings(cx: &App) -> AnyElement {
+    let theme = *cx.theme();
+    let settings = theme.settings;
+    let apply = move |cx: &mut App, to| set_theme(cx, Theme::from_settings(to, theme.dark));
+    let hue = |hue: usize| Oklch::new(0.72, 0.13, hue as f32).color(1.0);
+    let hues = (0..12).map(|i| {
+        div()
+            .flex_1()
+            .h_full()
+            .when(i == 0, |d| d.rounded_l_full())
+            .when(i == 11, |d| d.rounded_r_full())
+            .bg(linear_gradient(
+                90.0,
+                linear_color_stop(hue(i * 30), 0.0),
+                linear_color_stop(hue(i * 30 + 30), 1.0),
+            ))
+    });
+    let on_off = |label: &'static str, on: bool, to: fn(ThemeSettings, bool) -> ThemeSettings| {
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .child(label)
+            .child(
+                Toggle::new(label)
+                    .checked(on)
+                    .on_change(move |on, _, cx| apply(cx, to(settings, on))),
+            )
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .w(px(420.0))
+        .child(
+            Select::new("preset")
+                .value(settings.preset.map(ThemePreset::id))
+                .placeholder("Custom")
+                .items(
+                    ThemePreset::ALL
+                        .iter()
+                        .map(|preset| SelectItem::new(preset.id(), preset.label())),
+                )
+                .on_change(move |id, _, cx| {
+                    if let Some(preset) = ThemePreset::from_id(id) {
+                        apply(cx, settings.preset(preset));
+                    }
+                })
+                .w_full(),
+        )
+        .child(
+            Slider::new("hue")
+                .label("Hue")
+                .range(0.0, 359.0)
+                .value(settings.hue.into())
+                .value_text(|hue| format!("Hue {hue} degrees"))
+                .track(div().size_full().flex().children(hues))
+                .thumb_color(hue(settings.hue as usize))
+                .on_change(move |hue, _, cx| apply(cx, settings.hue(hue as f32))),
+        )
+        .child(
+            Segmented::new(
+                "intensity",
+                Intensity::ALL.iter().map(|intensity| {
+                    let id = intensity.id();
+                    SegmentedItem::new(id).child(format!("{}{}", id[..1].to_uppercase(), &id[1..]))
+                }),
+            )
+            .label("Intensity")
+            .value(Some(settings.intensity.id()))
+            .on_change(move |id, _, cx| {
+                if let Some(intensity) = Intensity::from_id(id) {
+                    apply(cx, settings.intensity(intensity));
+                }
+            }),
+        )
+        .child(on_off(
+            "Tinted greys",
+            settings.tint == ThemeTint::Tinted,
+            |settings, on| {
+                settings.tint(if on {
+                    ThemeTint::Tinted
+                } else {
+                    ThemeTint::Neutral
+                })
+            },
+        ))
+        .child(on_off(
+            "High contrast",
+            settings.contrast == ThemeContrast::High,
+            |settings, on| {
+                settings.contrast(if on {
+                    ThemeContrast::High
+                } else {
+                    ThemeContrast::Standard
+                })
+            },
+        ))
+        .into_any_element()
+}
+
+pub fn icons(window: &mut Window, cx: &mut App) -> AnyElement {
+    let shuffled = kept("shuffled", || true, window, cx);
+    let on = *shuffled.read(cx);
+    let primary = cx.theme().tokens.primary.color(1.0);
+    let shuffle = || Icon::path("shuffle.svg");
+    let tab = |label: &'static str, icon: Icon| TabBarItem::new(label).icon(icon).child(label);
+    demos([
+        (
+            "Zen's",
+            row()
+                .children([
+                    Icon::new(IconName::Heart),
+                    Icon::new(IconName::HeartSolid),
+                    Icon::new(IconName::Settings),
+                    Icon::new(IconName::CheckMicro),
+                ])
+                .into_any_element(),
+        ),
+        (
+            "The app's: as it is, thicker, coloured and turned",
+            row()
+                .children([
+                    shuffle(),
+                    shuffle().stroke_width(2.5),
+                    shuffle().size(px(40.0)).color(primary).turn(90.0),
+                ])
+                .into_any_element(),
+        ),
+        (
+            "In a button that's on or off",
+            Button::new("shuffle")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Icon)
+                .label("Shuffle")
+                .pressed(on)
+                .when(on, |button| button.color(primary))
+                .on_click(move |_, _, cx| set(&shuffled, cx, |on| *on = !*on))
+                .child(shuffle().size(px(20.0)))
+                .into_any_element(),
+        ),
+        (
+            "In a TabBar",
+            div()
+                .relative()
+                .w(px(360.0))
+                .h(px(TabBar::HEIGHT))
+                .child(
+                    TabBar::new([
+                        tab("Shuffle", shuffle()).active(true),
+                        tab("Liked", IconName::Heart.into()),
+                    ])
+                    .hide_from(None),
+                )
+                .into_any_element(),
+        ),
+    ])
+}

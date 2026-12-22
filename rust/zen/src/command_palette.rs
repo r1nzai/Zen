@@ -7,8 +7,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveLocale, ActiveTheme, Icon, IconName, InputGroupInput, TextSize, ZenTextExt, child_id,
-    css_shadow,
+    ActiveLocale, ActiveTheme, Icon, InputGroupInput, TextSize, ZenTextExt, child_id, css_shadow,
     dialog::{modal_light, modal_look},
     fold::fold,
     options::scroller,
@@ -65,8 +64,9 @@ impl CommandItem {
         self
     }
 
-    pub fn icon(self, icon: IconName) -> Self {
-        self.icon_with(move |_, _| Icon::new(icon).size(px(16.0)).into_any_element())
+    pub fn icon(self, icon: impl Into<Icon>) -> Self {
+        let icon = icon.into().size(px(16.0));
+        self.icon_with(move |_, _| icon.clone().into_any_element())
     }
 
     /// What's before its label: a 16px picture, say.

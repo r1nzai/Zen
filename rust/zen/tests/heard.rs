@@ -58,3 +58,18 @@ fn what_is_drawn_is_said_too(cx: &mut TestAppContext) {
         assert!(tree.contains(said), "{said} isn't said:\n{tree}");
     }
 }
+
+#[gpui::test]
+fn a_button_says_if_its_on(cx: &mut TestAppContext) {
+    let cx = stage(cx, || {
+        div()
+            .child(Button::new("like").label("Like").pressed(true))
+            .child(Button::new("save").label("Save"))
+    });
+    cx.simulate_accessibility_activation();
+    run(cx, &[16, 16]);
+    let tree = cx
+        .update(|window, _| window.debug_a11y_tree_json())
+        .expect("a tree");
+    assert_eq!(tree.matches("toggled").count(), 1, "{tree}");
+}

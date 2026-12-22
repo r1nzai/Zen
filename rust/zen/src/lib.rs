@@ -107,6 +107,7 @@ mod tag_input;
 mod text;
 mod textarea;
 mod theme;
+mod theme_settings;
 mod theme_toggle;
 mod theme_wave;
 mod themed;
@@ -230,6 +231,9 @@ pub use tag_input::TagInput;
 pub use text::{Breakpoint, TextSize, ZenTextExt};
 pub use textarea::Textarea;
 pub use theme::{ActiveTheme, Theme, init, set_theme};
+pub use theme_settings::{
+    Intensity, ThemeContrast, ThemeGlow, ThemePreset, ThemeSettings, ThemeTint, Topography,
+};
 pub use theme_toggle::ThemeToggle;
 pub use theme_wave::{ThemeTarget, theme_wave};
 pub use themed::Themed;

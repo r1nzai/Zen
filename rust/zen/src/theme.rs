@@ -2,33 +2,41 @@ use std::borrow::Cow;
 
 use gpui::{App, Global};
 
-use crate::{Tokens, themed::Scope};
+use crate::{ThemeSettings, Tokens, themed::Scope};
 
 static GEIST: &[u8] =
     include_bytes!("../../../kotlin/zen/src/commonMain/composeResources/font/geist.ttf");
 
-/// Zen's theme: the tokens of the scheme in use.
+/// Zen's theme: the tokens of the scheme in use, and the settings that made them.
 #[derive(Clone, Copy, Debug)]
 pub struct Theme {
     pub tokens: Tokens,
     pub dark: bool,
+    pub settings: ThemeSettings,
 }
 
 impl Global for Theme {}
 
 impl Theme {
     pub fn dark() -> Self {
-        Self {
-            tokens: Tokens::dark(),
-            dark: true,
-        }
+        Self::from_settings(ThemeSettings::default(), true)
     }
 
     pub fn light() -> Self {
+        Self::from_settings(ThemeSettings::default(), false)
+    }
+
+    pub fn from_settings(settings: ThemeSettings, dark: bool) -> Self {
         Self {
-            tokens: Tokens::light(),
-            dark: false,
+            tokens: settings.tokens(dark),
+            dark,
+            settings,
         }
+    }
+
+    /// The same settings in the dark or the light scheme.
+    pub fn with_dark(self, dark: bool) -> Self {
+        Self::from_settings(self.settings, dark)
     }
 }
 

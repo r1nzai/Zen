@@ -25,15 +25,16 @@ struct Assets;
 
 impl gpui::AssetSource for Assets {
     fn load(&self, path: &str) -> gpui::Result<Option<std::borrow::Cow<'static, [u8]>>> {
-        Ok((path == "topo.svg").then_some(
-            include_bytes!("../../../tokens/assets/topo.svg")
-                .as_slice()
-                .into(),
-        ))
+        let svg: &[u8] = match path {
+            "topo.svg" => include_bytes!("../../../tokens/assets/topo.svg"),
+            "shuffle.svg" => include_bytes!("../assets/shuffle.svg"),
+            _ => return Ok(None),
+        };
+        Ok(Some(svg.into()))
     }
 
     fn list(&self, _: &str) -> gpui::Result<Vec<gpui::SharedString>> {
-        Ok(vec!["topo.svg".into()])
+        Ok(vec!["topo.svg".into(), "shuffle.svg".into()])
     }
 }
 
