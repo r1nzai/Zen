@@ -1,7 +1,7 @@
 use gpui::{
-    AnyElement, App, ClickEvent, CursorStyle, ElementId, FontWeight, Hsla, IntoElement,
-    ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Window, div, hsla,
-    linear_color_stop, linear_gradient, prelude::*, px,
+    AnyElement, App, ClickEvent, CursorStyle, ElementId, FocusHandle, FontWeight, Hsla,
+    IntoElement, ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Window,
+    div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
 };
 
 use crate::{
@@ -91,6 +91,7 @@ pub struct Button {
     popup_open: Option<bool>,
     color: Option<Hsla>,
     label: Option<SharedString>,
+    focus: Option<FocusHandle>,
     on_click: Vec<OnClick>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
@@ -108,6 +109,7 @@ impl Button {
             popup_open: None,
             color: None,
             label: None,
+            focus: None,
             on_click: Vec::new(),
             style: StyleRefinement::default(),
             children: Vec::new(),
@@ -159,6 +161,12 @@ impl Button {
         self
     }
 
+    /// A handle to focus it with, from elsewhere; make it a tab stop to keep it one.
+    pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
+        self.focus = Some(handle.clone());
+        self
+    }
+
     /// Called when it's pressed, after any handler set before.
     pub fn on_click(
         mut self,
@@ -185,7 +193,13 @@ impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let enabled = !self.disabled && !self.loading;
-        let (focus, focus_visible) = control_focus(&self.id, window, cx);
+        let (focus, focus_visible) = match self.focus {
+            Some(handle) => {
+                let visible = handle.is_focused(window) && window.last_input_was_keyboard();
+                (handle, visible)
+            }
+            None => control_focus(&self.id, window, cx),
+        };
         let link = self.variant == ButtonVariant::Link;
         let negative = self.tone == ButtonTone::Negative;
         let radius = px(match () {

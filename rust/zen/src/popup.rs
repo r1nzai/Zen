@@ -1,6 +1,8 @@
 //! Popups: placed against their trigger, above everything else, moving as popupMotion.ts has them;
 //! and the stack of those open, which Escape, Tab and clicks outside go by.
 
+mod modal;
+
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
 use gpui::{
@@ -12,6 +14,8 @@ use gpui::{
 };
 
 use crate::{Button, FieldControl, GlassExt, Pose, Spring, Theme, ease, interaction::kept};
+
+pub(crate) use modal::{Modal, ModalPlace};
 
 /// Where a popup is lined up with its trigger, along the edge it opens from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -190,6 +194,8 @@ pub(crate) enum Kind {
     Auto,
     /// Shown while its trigger is pointed at or focused.
     Hover { open_ms: u32, close_ms: u32 },
+    /// Over the page, which goes inert until its owner closes it.
+    Modal { dismissible: bool },
 }
 
 pub(crate) type OnOpen = Rc<dyn Fn(bool, &mut Window, &mut App)>;
@@ -307,11 +313,22 @@ impl Popup {
         AROUND.with_borrow(|popups| popups.last().cloned())
     }
 
+    fn is_modal(&self) -> bool {
+        matches!(self.kind, Kind::Modal { .. })
+    }
+
     pub fn is_open(&self) -> bool {
         self.open
     }
 
     pub fn set_open(popup: &Entity<Popup>, open: bool, window: &mut Window, cx: &mut App) {
+        if popup.read(cx).is_modal() {
+            // Its owner keeps whether it's open.
+            if let Some(ask) = popup.read(cx).on_open_change.clone() {
+                window.defer(cx, move |window, cx| ask(open, window, cx));
+            }
+            return;
+        }
         Popup::change(popup, open, true, true, window, cx);
     }
 
@@ -387,7 +404,7 @@ impl Popup {
         for other in Popup::stack(window, cx) {
             let gives_way = if open {
                 // One at a time, but for those this one is inside.
-                kind == Kind::Auto
+                !matches!(kind, Kind::Hover { .. })
                     && other.read(cx).kind == Kind::Auto
                     && !popup.read(cx).inside(&other, cx)
             } else {
@@ -410,7 +427,8 @@ impl Popup {
                 p.returns = focused;
                 None
             } else {
-                p.returns.take().filter(|_| return_focus && had_focus)
+                let returns = return_focus && (had_focus || p.is_modal());
+                p.returns.take().filter(|_| returns)
             }
         });
         let weak = popup.downgrade();
@@ -537,15 +555,20 @@ pub(crate) fn unhandled_key(event: &KeyDownEvent, window: &mut Window, cx: &mut 
     if keys.control || keys.alt || keys.platform || keys.function {
         return false;
     }
-    let mut stack = Popup::stack(window, cx);
-    stack.retain(|p| p.read(cx).kind == Kind::Auto);
-    let top = stack.pop();
+    let stack = Popup::stack(window, cx);
+    let modal = stack.iter().rposition(|p| p.read(cx).is_modal());
+    let over = stack[modal.map_or(0, |i| i + 1)..].iter().rev();
+    let top = over.into_iter().find(|p| p.read(cx).kind == Kind::Auto);
+    let (modal, top) = (modal.map(|i| stack[i].clone()), top.cloned());
     match event.keystroke.key.as_str() {
         "escape" => {
-            let Some(top) = top else {
+            let shuts = top.as_ref().or(modal.as_ref());
+            let Some(shuts) = shuts else {
                 return false;
             };
-            Popup::set_open(&top, false, window, cx);
+            if shuts.read(cx).kind != (Kind::Modal { dismissible: false }) {
+                Popup::set_open(shuts, false, window, cx);
+            }
         }
         "tab" => {
             if let Some(top) = top {
@@ -587,6 +610,9 @@ pub(crate) fn unhandled_key(event: &KeyDownEvent, window: &mut Window, cx: &mut 
             } else {
                 window.focus_next(cx);
             }
+            if let Some(modal) = modal {
+                modal::keep_inside(&modal, keys.shift, window, cx);
+            }
         }
         _ => return false,
     }
@@ -597,8 +623,11 @@ pub(crate) fn unhandled_key(event: &KeyDownEvent, window: &mut Window, cx: &mut 
 fn press_outside(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
     for popup in Popup::stack(window, cx).into_iter().rev() {
         let p = popup.read(cx);
-        if p.kind != Kind::Auto {
-            continue;
+        match p.kind {
+            Kind::Auto => {}
+            Kind::Hover { .. } => continue,
+            // What's under it is out of reach.
+            Kind::Modal { .. } => return,
         }
         if p.panel_bounds.contains(&position) || p.trigger_bounds.contains(&position) {
             return;
@@ -910,21 +939,9 @@ impl Anchored {
             look.backdrop_blur = style.backdrop_blur.take();
             look.backdrop_saturation = style.backdrop_saturation.take();
         }
-        let backdrop = effects.is_some().then(|| {
-            let look = shell.style();
-            let blur = look.backdrop_blur.take()?;
-            let mut resolved = Style::default();
-            resolved.refine(look);
-            Some(BackdropStyle {
-                bounds,
-                corner_radii: resolved
-                    .corner_radii
-                    .to_pixels(window.rem_size())
-                    .clamp_radii_for_quad_size(size),
-                blur,
-                saturation: look.backdrop_saturation.unwrap_or(1.0),
-            })
-        });
+        let backdrop = effects
+            .is_some()
+            .then(|| lift_blur(&mut shell, bounds, window));
         let effects = effects.map(|effects| LayerEffects {
             backdrop: backdrop.flatten(),
             ..effects
@@ -946,6 +963,27 @@ impl Anchored {
         floating.layout_as_root(available, window, cx);
         window.defer_draw(floating, bounds.origin, LEVEL + level, None);
     }
+}
+
+/// Takes `element`'s blur off it, for the layer it's in to draw: inside one there's nothing to blur.
+fn lift_blur(
+    element: &mut impl Styled,
+    bounds: Bounds<Pixels>,
+    window: &Window,
+) -> Option<BackdropStyle> {
+    let look = element.style();
+    let blur = look.backdrop_blur.take()?;
+    let mut resolved = Style::default();
+    resolved.refine(look);
+    Some(BackdropStyle {
+        bounds,
+        corner_radii: resolved
+            .corner_radii
+            .to_pixels(window.rem_size())
+            .clamp_radii_for_quad_size(bounds.size),
+        blur,
+        saturation: look.backdrop_saturation.unwrap_or(1.0),
+    })
 }
 
 /// Over anything an app defers itself.

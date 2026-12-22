@@ -22,6 +22,8 @@ import {
     Chip,
     CodeInput,
     Combobox,
+    CommandPalette,
+    ConfirmDialog,
     ComboboxList,
     ComboboxPopup,
     ComboboxSearch,
@@ -103,6 +105,9 @@ import {
     Trend,
     Calendar,
     DatePicker,
+    Dialog,
+    DialogClose,
+    DialogFooter,
     MonthPicker,
     MoneyInput,
 } from '@rinzai/zen';
@@ -1197,6 +1202,68 @@ function MoneyScene() {
     );
 }
 
+function DialogScene() {
+    return (
+        <div>
+            <Card style={{ width: 300, padding: 20 }}>Behind it</Card>
+            <Dialog open onOpenChange={() => {}} title="Edit goal" description="Its name, and how much to put by.">
+                <Input defaultValue="Bike" />
+                <DialogFooter>
+                    <DialogClose variant="outline">Cancel</DialogClose>
+                    <Button>Save</Button>
+                </DialogFooter>
+            </Dialog>
+        </div>
+    );
+}
+
+function SheetScene() {
+    return (
+        <div>
+            <Card style={{ width: 300, padding: 20 }}>Behind it</Card>
+            <Dialog open onOpenChange={() => {}} title="Filters" side="bottom">
+                What to show
+            </Dialog>
+        </div>
+    );
+}
+
+function CommandPaletteScene() {
+    const go = (label: string, icon: ReactNode, group: string, hint?: string) => ({
+        label,
+        icon,
+        group,
+        hint,
+        onSelect: () => {},
+    });
+    return (
+        <CommandPalette
+            open
+            onOpenChange={() => {}}
+            items={[
+                go('Calendar', <CalendarIcon />, 'Pages', 'G then C'),
+                go('Reports', <ChartBar />, 'Pages'),
+                go('Settings', <Settings />, 'Pages'),
+                go('Go back', <ArrowLeft />, 'Actions', 'Alt ←'),
+            ]}
+        />
+    );
+}
+
+function ConfirmDialogScene() {
+    return (
+        <ConfirmDialog
+            open
+            onOpenChange={() => {}}
+            onConfirm={() => {}}
+            title="Delete this goal?"
+            description="Its entries stay. This can't be undone."
+            confirmLabel="Delete"
+            tone="negative"
+        />
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1238,6 +1305,10 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    'confirm-dialog': ConfirmDialogScene,
+    'command-palette': CommandPaletteScene,
+    sheet: SheetScene,
+    dialog: DialogScene,
     money: MoneyScene,
     'month-picker': MonthPickerScene,
     'date-picker': DatePickerScene,

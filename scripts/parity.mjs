@@ -8,11 +8,12 @@
 //
 // For each scene it writes rust/parity/out/<name>.png (web | GPUI | difference ×4) and prints how
 // far apart they are.
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(join(root, 'web/package.json'))('@playwright/test');
@@ -61,6 +62,10 @@ const names = args.length
           'menus',
           'selects',
           'combobox',
+          'confirm-dialog',
+          'command-palette',
+          'sheet',
+          'dialog',
           'money',
           'month-picker',
           'date-picker',
@@ -87,13 +92,14 @@ await page.goto('about:blank');
 const dataUrl = (bytes) => `data:image/png;base64,${bytes.toString('base64')}`;
 
 const EDGE = '/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const run = promisify(execFile);
 const winPath = (p) => execFileSync('wslpath', ['-w', p]).toString().trim();
 
-async function capture(name) {
+async function capture(name, worker) {
     const file = join(out, 'web', `${name}.png`);
     rmSync(file, { force: true });
     if (existsSync(EDGE)) {
-        execFileSync(
+        await run(
             EDGE,
             [
                 '--headless=new',
@@ -101,10 +107,11 @@ async function capture(name) {
                 `--force-device-scale-factor=${scale}`,
                 '--window-size=480,360',
                 '--virtual-time-budget=5000',
+                `--user-data-dir=${winPath(gpui)}\\edge-${worker}`,
                 `--screenshot=${winPath(file)}`,
-                `${url}/parity/${name}`,
+                `${url}/parity/${name}?framed`,
             ],
-            { stdio: 'ignore', cwd: '/mnt/c' },
+            { cwd: '/mnt/c' },
         );
         return readFileSync(file);
     }
@@ -116,9 +123,16 @@ async function capture(name) {
     return shot;
 }
 
+const captured = new Map();
+const left = [...names];
+const worker = async (n) => {
+    for (let name = left.shift(); name; name = left.shift()) captured.set(name, await capture(name, n));
+};
+await Promise.all(Array.from({ length: existsSync(EDGE) ? 4 : 1 }, (_, n) => worker(n)));
+
 let worst = 0;
 for (const name of names) {
-    const web = await capture(name);
+    const web = captured.get(name);
     const native = readFileSync(join(gpui, `${name}.png`));
 
     const result = await page.evaluate(

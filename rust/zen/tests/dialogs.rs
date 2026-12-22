@@ -1,0 +1,220 @@
+//! Dialogs opened, used and closed as a person does.
+
+mod common;
+
+use std::{cell::Cell, rc::Rc, time::Duration};
+
+use common::*;
+use gpui::{ParentElement, Styled, TestAppContext, VisualTestContext, Window, div, px};
+use zen::*;
+
+type Flag = Rc<Cell<bool>>;
+
+fn set(flag: &Flag) -> impl Fn(bool, &mut Window, &mut gpui::App) + 'static {
+    let flag = flag.clone();
+    move |open, window, _| {
+        flag.set(open);
+        window.refresh();
+    }
+}
+
+fn typed(cx: &mut VisualTestContext, log: &Log<String>) -> bool {
+    log.borrow_mut().clear();
+    cx.simulate_input("x");
+    !log.borrow().is_empty()
+}
+
+fn field(id: &'static str, log: &Log<String>) -> Input {
+    let log = log.clone();
+    Input::new(id)
+        .w(px(200.0))
+        .on_change(move |t, _, _| log.borrow_mut().push(t.to_string()))
+}
+
+/// A button at the top left opening a dialog with a field and a button in it.
+fn page(
+    cx: &mut TestAppContext,
+    dismissible: bool,
+) -> (&mut VisualTestContext, Flag, Log<String>, Log<String>) {
+    let (open, inside, outside) = (Flag::default(), log(), log());
+    let (o, i, p) = (open.clone(), inside.clone(), outside.clone());
+    let cx = stage(cx, move || {
+        let opens = set(&o);
+        div()
+            .child(
+                Button::new("open")
+                    .on_click(move |_, window, cx| opens(true, window, cx))
+                    .child("Open"),
+            )
+            .child(field("page", &p))
+            .child(
+                Dialog::new("d", o.get(), "Edit")
+                    .dismissible(dismissible)
+                    .on_open_change(set(&o))
+                    .child(field("name", &i))
+                    .child(
+                        DialogFooter::new()
+                            .child(DialogClose::new(Button::new("done").child("Done"))),
+                    ),
+            )
+    });
+    (cx, open, inside, outside)
+}
+
+#[gpui::test]
+fn a_dialog_takes_the_focus_and_keeps_it(cx: &mut TestAppContext) {
+    let (cx, open, inside, outside) = page(cx, true);
+    press(cx, "tab enter");
+    assert!(open.get());
+    assert!(typed(cx, &inside));
+    // Past Done and the close button, back to the field; and the other way round.
+    press(cx, "tab tab tab");
+    assert!(typed(cx, &inside));
+    press(cx, "shift-tab shift-tab shift-tab");
+    assert!(typed(cx, &inside));
+    // The page is out of reach, and a click on it closes the dialog.
+    click(cx, 100.0, 60.0);
+    assert!(!open.get());
+    assert!(!typed(cx, &outside));
+    // The focus is back on what opened it.
+    press(cx, "enter");
+    assert!(open.get());
+    press(cx, "escape");
+    assert!(!open.get());
+    press(cx, "tab");
+    assert!(typed(cx, &outside));
+}
+
+#[gpui::test]
+fn a_dialog_closes_from_its_buttons(cx: &mut TestAppContext) {
+    let (cx, open, ..) = page(cx, true);
+    press(cx, "tab enter tab enter");
+    assert!(!open.get());
+    press(cx, "enter shift-tab enter");
+    assert!(!open.get());
+}
+
+#[gpui::test]
+fn a_dialog_to_finish_closes_only_from_what_is_in_it(cx: &mut TestAppContext) {
+    let (cx, open, inside, _) = page(cx, false);
+    press(cx, "tab enter escape");
+    assert!(open.get());
+    click(cx, 5.0, 300.0);
+    assert!(open.get());
+    assert!(typed(cx, &inside));
+    press(cx, "tab enter");
+    assert!(!open.get());
+}
+
+#[gpui::test]
+fn popups_in_a_dialog_close_before_it(cx: &mut TestAppContext) {
+    let open = Flag::default();
+    open.set(true);
+    let opened = log();
+    let (o, l) = (open.clone(), opened.clone());
+    let cx = stage(cx, move || {
+        let l = l.clone();
+        Dialog::new("d", o.get(), "Edit")
+            .on_open_change(set(&o))
+            .child(
+                Popover::new("p")
+                    .trigger(Button::new("b").child("More"))
+                    .on_open_change(move |open, _, _| l.borrow_mut().push(open))
+                    .child(PopoverClose::new(Button::new("in").child("In it"))),
+            )
+    });
+    press(cx, "enter");
+    assert_eq!(*opened.borrow(), [true]);
+    press(cx, "escape");
+    assert_eq!(*opened.borrow(), [true, false]);
+    assert!(open.get());
+    press(cx, "enter tab enter");
+    assert_eq!(*opened.borrow(), [true, false, true, false]);
+    assert!(open.get());
+    press(cx, "escape");
+    assert!(!open.get());
+}
+
+#[gpui::test]
+fn confirming_waits_for_what_it_does(cx: &mut TestAppContext) {
+    let (open, goes_well, ran) = (Flag::default(), Flag::default(), log());
+    open.set(true);
+    let (o, g, r) = (open.clone(), goes_well.clone(), ran.clone());
+    let cx = stage(cx, move || {
+        let (g, r) = (g.clone(), r.clone());
+        ConfirmDialog::new("c", o.get(), "Delete it?", "Delete")
+            .tone(ButtonTone::Negative)
+            .on_open_change(set(&o))
+            .on_confirm_task(move |_, cx| {
+                r.borrow_mut().push(());
+                let (well, timer) = (
+                    g.get(),
+                    cx.background_executor().timer(Duration::from_secs(1)),
+                );
+                cx.spawn(async move |_| {
+                    timer.await;
+                    well
+                })
+            })
+    });
+    let wait = |cx: &mut VisualTestContext| {
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+    };
+    // Cancel has the focus.
+    press(cx, "tab enter");
+    assert_eq!(ran.borrow().len(), 1);
+    // Busy: nothing closes it.
+    press(cx, "escape");
+    assert!(open.get());
+    wait(cx);
+    // It failed: open, with the focus on the button for another try.
+    assert!(open.get());
+    goes_well.set(true);
+    press(cx, "enter");
+    assert_eq!(ran.borrow().len(), 2);
+    wait(cx);
+    assert!(!open.get());
+}
+
+#[gpui::test]
+fn the_command_palette_finds_and_runs(cx: &mut TestAppContext) {
+    let (open, ran) = (Flag::default(), log::<&'static str>());
+    let (o, r) = (open.clone(), ran.clone());
+    let cx = stage(cx, move || {
+        let item = |label: &'static str| {
+            let r = r.clone();
+            CommandItem::new(label, move |_, _| r.borrow_mut().push(label))
+        };
+        let items = [
+            item("New entry"),
+            item("Open goals").keywords(["savings"]),
+            item("Goals"),
+        ];
+        div().child(Button::new("b").child("Page")).child(
+            CommandPalette::new("c", o.get(), items)
+                .shortcut("k")
+                .on_open_change(set(&o)),
+        )
+    });
+    press(cx, "ctrl-k");
+    assert!(open.get());
+    press(cx, "down enter");
+    assert!(!open.get());
+    // It starts afresh, and narrows; those starting with what's typed are first.
+    press(cx, "ctrl-k");
+    cx.simulate_input("goals");
+    press(cx, "enter ctrl-k");
+    cx.simulate_input("savings");
+    press(cx, "enter ctrl-k up enter ctrl-k");
+    assert_eq!(
+        *ran.borrow(),
+        ["Open goals", "Goals", "Open goals", "Goals"]
+    );
+    // Nothing found: Enter leaves it open.
+    cx.simulate_input("zzz");
+    press(cx, "enter");
+    assert!(open.get());
+    press(cx, "escape");
+    assert!(!open.get());
+}

@@ -10,13 +10,14 @@ use zen::{
     Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
     ButtonVariant, Calendar, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip,
-    CodeInput, Combobox, ComboboxItem, Conversion, DatePicker, Disclosure, EmptyState, Field,
-    FieldSize, GlassExt, Good, Header, Icon, IconName, Input, InputGroup, InputGroupAddon,
-    InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem,
-    MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NumberField, Oklch,
-    Orientation, PageHeader, Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard,
-    RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Select,
-    SelectItem, Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    CodeInput, Combobox, ComboboxItem, CommandItem, CommandPalette, ConfirmDialog, Conversion,
+    DatePicker, Dialog, DialogClose, DialogFooter, Disclosure, EmptyState, Field, FieldSize,
+    GlassExt, Good, Header, Icon, IconName, Input, InputGroup, InputGroupAddon, InputGroupInput,
+    Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem, MenuRadioGroup,
+    MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NumberField, Oklch, Orientation,
+    PageHeader, Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard, RadioCards,
+    RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Select, SelectItem,
+    Separator, SheetSide, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
     StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant,
     TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem,
     Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
@@ -603,6 +604,10 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "confirm-dialog" => confirm_dialog(),
+        "command-palette" => command_palette(),
+        "sheet" => sheet(),
+        "dialog" => dialog(),
         "money" => money(),
         "month-picker" => month_picker(),
         "date-picker" => date_picker(),
@@ -1545,6 +1550,63 @@ fn money() -> AnyElement {
         .into_any_element()
 }
 
+fn dialog() -> AnyElement {
+    div()
+        .child(Card::new().w(px(300.0)).p(px(20.0)).child("Behind it"))
+        .child(
+            Dialog::new("d", true, "Edit goal")
+                .description("Its name, and how much to put by.")
+                .child(Input::new("name").default_value("Bike"))
+                .child(
+                    DialogFooter::new()
+                        .child(DialogClose::new(
+                            Button::new("no")
+                                .variant(ButtonVariant::Outline)
+                                .child("Cancel"),
+                        ))
+                        .child(Button::new("yes").child("Save")),
+                ),
+        )
+        .into_any_element()
+}
+
+fn sheet() -> AnyElement {
+    div()
+        .child(Card::new().w(px(300.0)).p(px(20.0)).child("Behind it"))
+        .child(
+            Dialog::new("d", true, "Filters")
+                .side(SheetSide::Bottom)
+                .child("What to show"),
+        )
+        .into_any_element()
+}
+
+fn command_palette() -> AnyElement {
+    let go = |label: &'static str, icon| CommandItem::new(label, |_, _| {}).icon(icon);
+    CommandPalette::new(
+        "c",
+        true,
+        [
+            go("Calendar", IconName::Calendar)
+                .group("Pages")
+                .hint("G then C"),
+            go("Reports", IconName::ChartBar).group("Pages"),
+            go("Settings", IconName::Settings).group("Pages"),
+            go("Go back", IconName::ArrowLeft)
+                .group("Actions")
+                .hint("Alt ←"),
+        ],
+    )
+    .into_any_element()
+}
+
+fn confirm_dialog() -> AnyElement {
+    ConfirmDialog::new("c", true, "Delete this goal?", "Delete")
+        .description("Its entries stay. This can't be undone.")
+        .tone(ButtonTone::Negative)
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -1583,6 +1645,10 @@ pub const NAMES: &[&str] = &[
     "date-picker",
     "month-picker",
     "money",
+    "dialog",
+    "sheet",
+    "command-palette",
+    "confirm-dialog",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
