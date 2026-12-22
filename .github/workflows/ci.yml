@@ -92,7 +92,8 @@ jobs:
               with:
                   # Its default also asks for "tools", which Google has removed.
                   packages: platform-tools
-            - run: ./gradlew :zen:desktopTest :zen:compileKotlinWasmJs :zen:compileAndroidMain
+            # A display, for the tests that use the clipboard.
+            - run: xvfb-run -a ./gradlew :zen:desktopTest :zen:compileKotlinWasmJs :zen:compileAndroidMain
 
     rust:
         name: 'GPUI: format, tests, gallery compiles (${{ matrix.os }})'
