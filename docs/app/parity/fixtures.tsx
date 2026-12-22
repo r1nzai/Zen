@@ -165,9 +165,18 @@ import {
     CarouselNext,
     CarouselPrevious,
     CalendarHeatmap,
+    Chart,
+    ChartArea,
+    ChartBar,
+    ChartLine,
+    ChartReference,
+    AllocationBar,
+    DonutChart,
+    Canvas,
+    CanvasItem,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
-import ChartBar from '@zen/icons/chart-bar';
+import ChartIcon from '@zen/icons/chart-bar';
 import CalendarIcon from '@zen/icons/calendar';
 import ChevronLeft from '@zen/icons/chevron-left';
 import Play from '@zen/icons/play';
@@ -736,7 +745,7 @@ function Notices() {
 function Empty() {
     return (
         <EmptyState
-            icon={<ChartBar />}
+            icon={<ChartIcon />}
             title="No reports yet"
             description="Reports appear here once a month has closed."
         >
@@ -893,7 +902,7 @@ function BarScene() {
     return (
         <div>
             <TabBar hideFrom={false}>
-                <TabBarItem href="#" icon={<ChartBar />} active>
+                <TabBarItem href="#" icon={<ChartIcon />} active>
                     Month
                 </TabBarItem>
                 <TabBarItem href="#" icon={<CalendarIcon />}>
@@ -1298,7 +1307,7 @@ function CommandPaletteScene() {
             onOpenChange={() => {}}
             items={[
                 go('Calendar', <CalendarIcon />, 'Pages', 'G then C'),
-                go('Reports', <ChartBar />, 'Pages'),
+                go('Reports', <ChartIcon />, 'Pages'),
                 go('Settings', <Settings />, 'Pages'),
                 go('Go back', <ArrowLeft />, 'Actions', 'Alt ←'),
             ]}
@@ -1587,7 +1596,7 @@ function PlayerScene() {
                 <SeekBar currentTime={62} duration={187} onSeek={() => {}} className="flex-1" />
             </PlayerBar>
             <TabBar hideFrom={false}>
-                <TabBarItem href="#" icon={<ChartBar />} active>
+                <TabBarItem href="#" icon={<ChartIcon />} active>
                     Home
                 </TabBarItem>
                 <TabBarItem href="#" icon={<CalendarIcon />}>
@@ -1916,6 +1925,118 @@ function CalendarHeatmapScene() {
     );
 }
 
+function ChartScene() {
+    const months = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'];
+    const balance = [4.2, 5.1, 3.8, 4.6, 6.2, 7.1, 6.4, 7.9, 8.8, 7.6].map((v, i) => ({
+        month: months[i],
+        past: i <= 5 ? v * 1000 : null,
+        next: i >= 5 ? v * 1000 : null,
+    }));
+    const spending = [610, 740, 580, 1030, 660, 710, 690, 800];
+    const cashflow = [920, 920, 980, 980, 980, 1120, 1120, 1120].map((income, i) => ({
+        month: months[i],
+        income,
+        spending: spending[i],
+        net: income - spending[i],
+    }));
+    return (
+        <div className="flex flex-col gap-4">
+            <Chart data={balance} x="month" label="Balance over time" height={140}>
+                <ChartArea dataKey="past" label="Balance" color="oklch(var(--glow))" />
+                <ChartArea dataKey="next" label="Projected" color="oklch(var(--glow-2))" dashed />
+                <ChartReference x="Sep" label="Today" />
+            </Chart>
+            <Chart data={cashflow} x="month" label="Income and spending" height={140}>
+                <ChartBar dataKey="income" label="Income" dim={(_, i) => i > 5} dimLabel="Planned" />
+                <ChartBar dataKey="spending" label="Spending" dim={(_, i) => i > 5} />
+                <ChartLine dataKey="net" label="Net" color="var(--chart-3)" />
+                <ChartReference y={0} tone="negative" />
+            </Chart>
+        </div>
+    );
+}
+
+function DonutScene() {
+    const parts = [
+        { key: 'home', label: 'Home', value: 280 },
+        { key: 'food', label: 'Food', value: 145 },
+        { key: 'travel', label: 'Travel', value: 92 },
+        { key: 'fun', label: 'Fun', value: 61 },
+        { key: 'tips', label: 'Tips', value: 2 },
+    ];
+    const money = (v: number) => `$${v}`;
+    return (
+        <div className="flex flex-col gap-4">
+            <div className="flex items-start gap-6">
+                <DonutChart items={parts} label="Spending by category" formatValue={money}>
+                    <div className="text-lg font-semibold">$580</div>
+                </DonutChart>
+                <DonutChart
+                    items={parts}
+                    label="The same, in the theme's colours"
+                    palette="glow"
+                    thickness={0.5}
+                    size={140}
+                />
+            </div>
+            <AllocationBar items={parts} label="Income" formatValue={money} />
+        </div>
+    );
+}
+
+function CanvasScene() {
+    const card = 'glass text-muted-foreground grid place-items-center rounded-lg text-sm';
+    return (
+        <div className="flex flex-col gap-4">
+            <Canvas
+                aria-label="Layout"
+                width={360}
+                height={140}
+                scale="fit"
+                selected={['b']}
+                onItemsChange={() => {}}
+                items={[
+                    { id: 'a', x: 20, y: 16, w: 120, h: 56 },
+                    { id: 'b', x: 190, y: 40, w: 100, h: 70 },
+                    { id: 'c', x: 306, y: 16, w: 40, h: 40 },
+                ]}
+            >
+                <CanvasItem id="a" label="20, 16" className={card}>
+                    20, 16
+                </CanvasItem>
+                <CanvasItem id="b" label="Selected" className={card}>
+                    Selected
+                </CanvasItem>
+                <CanvasItem id="c" label="Dot">
+                    <div className="bg-primary size-full rounded-full" />
+                </CanvasItem>
+            </Canvas>
+            <Canvas
+                aria-label="Pair"
+                width={448}
+                height={120}
+                selected={['d', 'e']}
+                onItemsChange={() => {}}
+                items={[
+                    { id: 'd', x: 16, y: 16, w: 120, h: 40 },
+                    { id: 'e', x: 200, y: 30, w: 90, h: 60 },
+                    { id: 'f', x: 330, y: 60, w: 90, h: 40 },
+                ]}
+            >
+                <CanvasItem id="d" label="Several" className={card}>
+                    Several
+                </CanvasItem>
+                <CanvasItem id="e" label="Together" className={card}>
+                    Together
+                </CanvasItem>
+                <CanvasItem id="f" label="Alone" className={card}>
+                    Alone
+                </CanvasItem>
+            </Canvas>
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1957,6 +2078,9 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    canvas: CanvasScene,
+    donut: DonutScene,
+    chart: ChartScene,
     'calendar-heatmap': CalendarHeatmapScene,
     carousel: CarouselScene,
     'table-swipe': TableSwipeScene,

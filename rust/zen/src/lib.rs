@@ -11,8 +11,10 @@ mod button;
 mod button_group;
 mod calendar;
 mod calendar_heatmap;
+mod canvas;
 mod card;
 mod carousel;
+mod chart;
 mod checkbox;
 mod chip;
 mod clock;
@@ -131,10 +133,15 @@ pub use button::{Button, ButtonSize, ButtonTone, ButtonVariant};
 pub use button_group::ButtonGroup;
 pub use calendar::{Calendar, RangeCalendar};
 pub use calendar_heatmap::CalendarHeatmap;
+pub use canvas::{Canvas, CanvasItem, CanvasItemRect};
 pub use card::{Card, CardDescription, CardHeader, CardTitle, Stat, StatRow};
 pub use carousel::{
     Carousel, CarouselContent, CarouselControls, CarouselDots, CarouselItem, CarouselNext,
     CarouselPrevious, use_carousel,
+};
+pub use chart::{
+    AllocationBar, Chart, ChartPalette, ChartPart, ChartReference, ChartSeries, ChartTooltipCard,
+    DonutChart, nice_ticks,
 };
 pub use checkbox::Checkbox;
 pub use chip::Chip;

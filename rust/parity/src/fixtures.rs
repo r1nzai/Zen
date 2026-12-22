@@ -10,23 +10,24 @@ use gpui::{
 };
 use zen::intl::{Date, DateRange, ForeignAmount, Month, NumberOptions, NumberStyle, RateTable};
 use zen::{
-    Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
-    BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
-    ButtonVariant, Calendar, CalendarHeatmap, Card, CardDescription, CardHeader, CardTitle,
-    CarouselContent, CarouselControls, CarouselDots, CarouselItem, CarouselNext, CarouselPrevious,
-    Checkbox, Chip, CodeBlock, CodeInput, CodeToken, ColorPanel, ColorPicker, ColorSwatch,
-    Combobox, ComboboxItem, CommandItem, CommandPalette, ConfirmDialog, Contents, ContentsItem,
-    Conversion, DatePicker, Dialog, DialogClose, DialogFooter, Disclosure, EditableCell,
-    EmptyState, Field, FieldSize, FileDrop, FilterBar, FilterChip, GlassExt, Good, Header, Icon,
-    IconChoice, IconName, IconOption, IconPicker, ImageViewer, Input, InputGroup, InputGroupAddon,
-    InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem,
-    MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthDay, MonthPicker, Motion,
-    NavigationMenu, NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation,
-    PageHeader, Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing, Radio, RadioCard,
-    RadioCards, RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ResizablePanel,
-    ResizablePanelGroup, ScrollArea, SeekBar, SeekTimes, Segmented, SegmentedItem, Select,
-    SelectItem, Separator, SheetSide, SideNav, SideNavGroup, SideNavLink, Slider, SliderSize,
-    SortDirection, SortableList, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    Accordion, AccordionItem, Alert, Align, AllocationBar, AnimatedMoney, AnimatedNumber, Avatar,
+    Backdrop, Badge, BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize,
+    ButtonTone, ButtonVariant, Calendar, CalendarHeatmap, Canvas, CanvasItem, CanvasItemRect, Card,
+    CardDescription, CardHeader, CardTitle, CarouselContent, CarouselControls, CarouselDots,
+    CarouselItem, CarouselNext, CarouselPrevious, Chart, ChartPalette, ChartPart, ChartReference,
+    ChartSeries, Checkbox, Chip, CodeBlock, CodeInput, CodeToken, ColorPanel, ColorPicker,
+    ColorSwatch, Combobox, ComboboxItem, CommandItem, CommandPalette, ConfirmDialog, Contents,
+    ContentsItem, Conversion, DatePicker, Dialog, DialogClose, DialogFooter, Disclosure,
+    DonutChart, EditableCell, EmptyState, Field, FieldSize, FileDrop, FilterBar, FilterChip,
+    GlassExt, Good, Header, Icon, IconChoice, IconName, IconOption, IconPicker, ImageViewer, Input,
+    InputGroup, InputGroupAddon, InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu,
+    MenuCheckboxItem, MenuItem, MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthDay,
+    MonthPicker, Motion, NavigationMenu, NavigationMenuItem, NavigationMenuLink, NumberField,
+    Oklch, Orientation, PageHeader, Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing,
+    Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit,
+    ResizablePanel, ResizablePanelGroup, ScrollArea, SeekBar, SeekTimes, Segmented, SegmentedItem,
+    Select, SelectItem, Separator, SheetSide, SideNav, SideNavGroup, SideNavLink, Slider,
+    SliderSize, SortDirection, SortableList, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
     StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Table, TableCell,
     TableContainer, TableHead, TableOfContents, TableRow, TableSwipeAction, Tabs, TabsVariant,
     TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast,
@@ -615,6 +616,9 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "canvas" => canvas(),
+        "donut" => donut(),
+        "chart" => chart(),
         "calendar-heatmap" => calendar_heatmap(),
         "carousel" => carousel(),
         "table-swipe" => table_swipe(),
@@ -2391,6 +2395,150 @@ fn calendar_heatmap() -> AnyElement {
         .into_any_element()
 }
 
+fn chart() -> AnyElement {
+    let balance = [4.2, 5.1, 3.8, 4.6, 6.2, 7.1, 6.4, 7.9, 8.8, 7.6].map(|v| v * 1000.0);
+    let split = |past: bool| {
+        let values = balance.into_iter().enumerate();
+        values.map(move |(i, v)| (if past { i <= 5 } else { i >= 5 }).then_some(v))
+    };
+    let months = [
+        "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan",
+    ];
+    let t = zen::Theme::dark().tokens;
+    let income = [920.0, 920.0, 980.0, 980.0, 980.0, 1120.0, 1120.0, 1120.0];
+    let spending = [610.0, 740.0, 580.0, 1030.0, 660.0, 710.0, 690.0, 800.0];
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            Chart::new("balance", "Balance over time", months)
+                .series(ChartSeries::area("Balance", split(true)).color(t.glow.color(1.0)))
+                .series(
+                    ChartSeries::area("Projected", split(false))
+                        .color(t.glow_2.color(1.0))
+                        .dashed(),
+                )
+                .reference(ChartReference::row(5).label("Today"))
+                .height(px(140.0)),
+        )
+        .child(
+            Chart::new(
+                "cashflow",
+                "Income and spending",
+                months.into_iter().take(8),
+            )
+            .series(
+                ChartSeries::bars("Income", income)
+                    .dim(|i| i > 5)
+                    .dim_label("Planned"),
+            )
+            .series(ChartSeries::bars("Spending", spending).dim(|i| i > 5))
+            .series(
+                ChartSeries::line("Net", income.into_iter().zip(spending).map(|(a, b)| a - b))
+                    .color(t.chart_3),
+            )
+            .reference(ChartReference::value(0.0).negative())
+            .height(px(140.0)),
+        )
+        .into_any_element()
+}
+
+fn donut() -> AnyElement {
+    let parts = [
+        ("Home", 280.0),
+        ("Food", 145.0),
+        ("Travel", 92.0),
+        ("Fun", 61.0),
+        ("Tips", 2.0),
+    ]
+    .map(|(label, value)| ChartPart::new(label, value));
+    let money = |v: f64| format!("${v}");
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            div()
+                .flex()
+                .gap(px(24.0))
+                .child(
+                    DonutChart::new("spending", "Spending by category", parts.clone())
+                        .format_value(money)
+                        .child(
+                            div()
+                                .text(TextSize::Lg)
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child("$580"),
+                        ),
+                )
+                .child(
+                    DonutChart::new("shades", "The same, in the theme's colours", parts.clone())
+                        .palette(ChartPalette::Glow)
+                        .thickness(0.5)
+                        .diameter(px(140.0)),
+                ),
+        )
+        .child(AllocationBar::new("income", "Income", parts).format_value(money))
+        .into_any_element()
+}
+
+fn canvas() -> AnyElement {
+    let tokens = zen::Theme::dark().tokens;
+    let words = |text: &'static str| {
+        div()
+            .text(TextSize::Sm)
+            .text_color(tokens.muted_foreground.color(1.0))
+            .child(text)
+    };
+    let rects = [
+        CanvasItemRect::new("a", 20.0, 16.0, 120.0, 56.0),
+        CanvasItemRect::new("b", 190.0, 40.0, 100.0, 70.0),
+        CanvasItemRect::new("c", 306.0, 16.0, 40.0, 40.0),
+    ];
+    let pair = [
+        CanvasItemRect::new("d", 16.0, 16.0, 120.0, 40.0),
+        CanvasItemRect::new("e", 200.0, 30.0, 90.0, 60.0),
+        CanvasItemRect::new("f", 330.0, 60.0, 90.0, 40.0),
+    ];
+    let card = |id: &'static str, text: &'static str| {
+        CanvasItem::new(id, text)
+            .glass(&zen::Theme::dark())
+            .rounded(px(10.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(words(text))
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(16.0))
+        .child(
+            Canvas::new("fit", "Layout", (360.0, 140.0), rects)
+                .fit()
+                .selected(["b"])
+                .item(card("a", "20, 16"))
+                .item(card("b", "Selected"))
+                .item(
+                    CanvasItem::new("c", "Dot").child(
+                        div()
+                            .size_full()
+                            .rounded_full()
+                            .bg(tokens.primary.color(1.0)),
+                    ),
+                ),
+        )
+        .child(
+            Canvas::new("two", "Pair", (448.0, 120.0), pair)
+                .selected(["d", "e"])
+                .item(card("d", "Several"))
+                .item(card("e", "Together"))
+                .item(card("f", "Alone")),
+        )
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -2450,6 +2598,9 @@ pub const NAMES: &[&str] = &[
     "table-swipe",
     "carousel",
     "calendar-heatmap",
+    "chart",
+    "donut",
+    "canvas",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
