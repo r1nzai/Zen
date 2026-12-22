@@ -106,6 +106,7 @@ impl FieldTrigger {
         let shell = field_box(id, &cx.theme().tokens, self.size, states)
             .role(Role::ComboBox)
             .aria_expanded(open)
+            .when(self.invalid, |f| f.aria_invalid(true))
             .when_some(self.label.clone(), |f, label| f.aria_label(label))
             .when_some(self.description.clone(), |f, d| f.aria_description(d))
             .when_some(value, |f, value| f.aria_value(value))

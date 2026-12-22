@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, StyleRefinement, Window, div,
-    linear_color_stop, linear_gradient, prelude::*, px, relative,
+    AnyElement, App, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString,
+    StyleRefinement, Window, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 
 use crate::{ActiveTheme, TextSize, ZenTextExt, animated_value, css_shadow, ease, styles};
@@ -22,7 +22,8 @@ pub struct Meter {
     id: ElementId,
     value: f64,
     max: f64,
-    label: Option<AnyElement>,
+    label: Option<SharedString>,
+    value_text: Option<SharedString>,
     detail: Option<AnyElement>,
     hint: Option<AnyElement>,
     tone: MeterTone,
@@ -39,6 +40,7 @@ impl Meter {
             value: if value.is_nan() { 0.0 } else { value },
             max: 100.0,
             label: None,
+            value_text: None,
             detail: None,
             hint: None,
             tone: MeterTone::Auto,
@@ -54,8 +56,14 @@ impl Meter {
         self
     }
 
-    pub fn label(mut self, label: impl IntoElement) -> Self {
-        self.label = Some(label.into_any_element());
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// The value in words for screen readers, e.g. "₹8,200 of ₹10,000".
+    pub fn value_text(mut self, text: impl Into<SharedString>) -> Self {
+        self.value_text = Some(text.into());
         self
     }
 
@@ -184,7 +192,17 @@ impl RenderOnce for Meter {
                     t.tint.color(0.25)
                 })
         });
-        let mut meter = div().grid().grid_cols(2).gap_y(px(6.0));
+        let mut meter = div()
+            .id(self.id.clone())
+            .role(Role::Meter)
+            .when_some(self.label.clone(), |m, label| m.aria_label(label))
+            .when_some(self.value_text, |m, text| m.aria_value(text))
+            .aria_min_numeric_value(0.0)
+            .aria_max_numeric_value(max)
+            .aria_numeric_value(value.min(max).max(0.0))
+            .grid()
+            .grid_cols(2)
+            .gap_y(px(6.0));
         meter.style().refine(&self.style);
         meter
             .children(self.label.map(|label| {

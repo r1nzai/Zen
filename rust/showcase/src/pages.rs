@@ -11,7 +11,7 @@ use zen::{
     *,
 };
 
-use crate::fixtures;
+use crate::{fixtures, live};
 
 /// A page: its name, what's on it, and how it's drawn.
 pub type Page = (
@@ -134,6 +134,57 @@ pub const GROUPS: &[(&str, &[Page])] = &[
         ],
     ),
     (
+        "Tables and lists",
+        &[
+            (
+                "Transactions",
+                "Table, sorting, selecting, SelectionBar, TableSwipeAction",
+                live::entries,
+            ),
+            scene!(
+                "Tables",
+                "TableContainer, sticky headings and columns",
+                "table",
+                "table-scrolled"
+            ),
+            ("Ordering", "Sortable lists and table rows", live::ordering),
+            scene!("Tree", "Tree rows that fold", "tree"),
+            (
+                "Filters and files",
+                "FilterBar, EditableCell, FileDrop",
+                live::filters,
+            ),
+        ],
+    ),
+    (
+        "Charts",
+        &[
+            scene!("Charts", "Chart: areas, lines and bars", "chart"),
+            scene!("Donut and allocation", "DonutChart, AllocationBar", "donut"),
+            scene!("Heatmap", "CalendarHeatmap", "calendar-heatmap"),
+        ],
+    ),
+    (
+        "Surfaces",
+        &[
+            (
+                "Canvas",
+                "Drag, resize, snap, Shift-click, draw a box, arrow keys",
+                live::canvas,
+            ),
+            scene!(
+                "Carousel",
+                "Carousel: swipe it, or use its arrows",
+                "carousel"
+            ),
+            scene!("Panels", "Resizable", "resizable"),
+            ("Page transition", "PageTransition", live::page_transition),
+            scene!("Code", "CodeBlock", "code"),
+            scene!("Toolbar", "Toolbar, TableOfContents", "toolbar"),
+            scene!("Player", "PlayerBar", "player"),
+        ],
+    ),
+    (
         "Looks",
         &[
             scene!(
@@ -168,7 +219,7 @@ fn scene(names: &[&'static str], cx: &mut App) -> AnyElement {
 }
 
 /// Demos one under another, each named.
-fn demos<const N: usize>(demos: [(&'static str, AnyElement); N]) -> AnyElement {
+pub fn demos<const N: usize>(demos: [(&'static str, AnyElement); N]) -> AnyElement {
     div()
         .flex()
         .flex_col()
@@ -197,7 +248,7 @@ impl RenderOnce for Muted {
     }
 }
 
-fn row() -> Div {
+pub fn row() -> Div {
     div().flex().flex_wrap().items_center().gap(px(12.0))
 }
 

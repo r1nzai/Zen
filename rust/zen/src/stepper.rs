@@ -73,6 +73,7 @@ impl RenderOnce for Stepper {
         let value = self.value;
         let (muted, foreground) = (t.muted_foreground.color(1.0), t.foreground.color(1.0));
         let inset = |color| css_shadow(color, 0.0, 0.0, 0.0, 1.0, true);
+        let count = self.steps.len();
         let steps: Vec<_> = self
             .steps
             .into_iter()
@@ -80,6 +81,14 @@ impl RenderOnce for Stepper {
             .map(|(i, step)| {
                 let (done, current) = (i < value, i == value);
                 let id = crate::child_id(&self.id, i);
+                let said = if done {
+                    "done"
+                } else if current {
+                    ""
+                } else {
+                    "not started"
+                };
+                let item = id.clone();
                 let line = (i > 0).then(|| {
                     let to = if i <= value { 1.0 } else { 0.0 };
                     let line_id = (id.clone(), "line");
@@ -141,6 +150,12 @@ impl RenderOnce for Stepper {
                     }
                 });
                 div()
+                    .id(item)
+                    .role(Role::ListItem)
+                    .aria_position_in_set(i + 1)
+                    .aria_size_of_set(count)
+                    .aria_current(current)
+                    .when(!said.is_empty(), |step| step.aria_description(said))
                     .relative()
                     .flex()
                     .flex_1()

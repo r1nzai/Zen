@@ -495,6 +495,7 @@ impl RenderOnce for TimeField {
         let label = self.label.or(field.as_ref().and_then(|f| f.label.clone()));
         let mut shell = field_box(self.id, &t, self.size, look)
             .role(Role::Group)
+            .when(invalid, |f| f.aria_invalid(true))
             .when_some(label, |f, label| f.aria_label(label))
             .flex_none()
             .line_height(px(20.0))

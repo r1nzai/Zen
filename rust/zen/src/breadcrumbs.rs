@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px,
+    App, ClickEvent, ElementId, FontWeight, IntoElement, RenderOnce, Role, SharedString, Window,
+    div, prelude::*, px,
 };
 
 use crate::{
-    ActiveTheme, Icon, IconName, TextSize, ZenTextExt, interaction::control_focus, styles,
+    ActiveLocale, ActiveTheme, Icon, IconName, TextSize, ZenTextExt, interaction::control_focus,
+    styles,
 };
 
 /// Where a page sits: its parents as links, then the page itself (the last, `current`).
@@ -60,6 +61,9 @@ impl RenderOnce for Breadcrumbs {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let muted = cx.theme().tokens.muted_foreground;
         let mut list = div()
+            .id("crumbs")
+            .role(Role::Navigation)
+            .aria_label(cx.locale().messages.breadcrumb())
             .flex()
             .flex_wrap()
             .items_center()
@@ -86,6 +90,7 @@ impl RenderOnce for Breadcrumb {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let (focus, focus_visible) = control_focus(&self.id, window, cx);
+        let label = self.label.clone();
         let crumb = div()
             .id(self.id)
             .track_focus(&focus)
@@ -95,11 +100,16 @@ impl RenderOnce for Breadcrumb {
             .child(self.label);
         if self.current {
             return styles::transition(crumb, 150)
+                .role(Role::Label)
+                .aria_label(label)
+                .aria_current(true)
                 .text_color(t.foreground.color(1.0))
                 .font_weight(FontWeight::MEDIUM);
         }
         let on_click = self.on_click;
         styles::transition(crumb, 150)
+            .role(Role::Link)
+            .aria_label(label)
             .cursor_pointer()
             .hover(|c| c.text_color(t.foreground.color(1.0)))
             .when_some(on_click, |c, handler| {

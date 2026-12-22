@@ -1,4 +1,7 @@
-use gpui::{App, IntoElement, RenderOnce, StyleRefinement, Styled, Window, div, prelude::*, px};
+use gpui::{
+    App, ElementId, IntoElement, RenderOnce, Role, StyleRefinement, Styled, Window, div,
+    prelude::*, px,
+};
 
 use crate::ActiveTheme;
 
@@ -14,6 +17,7 @@ pub enum Orientation {
 #[derive(IntoElement, Default)]
 pub struct Separator {
     orientation: Orientation,
+    id: Option<ElementId>,
     style: StyleRefinement,
 }
 
@@ -27,6 +31,12 @@ impl Separator {
             orientation: Orientation::Vertical,
             ..Self::default()
         }
+    }
+
+    /// Screen readers hear of it, as a divider between groups; it's only visual otherwise.
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = Some(id.into());
+        self
     }
 }
 
@@ -45,6 +55,16 @@ impl RenderOnce for Separator {
             Orientation::Vertical => line.w(px(1.0)).self_stretch(),
         };
         line.style().refine(&self.style);
-        line
+        match self.id {
+            Some(id) => line
+                .id(id)
+                .role(Role::Splitter)
+                .aria_orientation(match self.orientation {
+                    Orientation::Horizontal => gpui::Orientation::Horizontal,
+                    Orientation::Vertical => gpui::Orientation::Vertical,
+                })
+                .into_any_element(),
+            None => line.into_any_element(),
+        }
     }
 }

@@ -6,8 +6,8 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use common::*;
 use gpui::{
-    App, ExternalPaths, FileDropEvent, IntoElement, ParentElement, ScrollHandle, Styled,
-    TestAppContext, VisualTestContext, Window, div, px,
+    App, ExternalPaths, FileDropEvent, IntoElement, ParentElement, ScrollHandle, SharedString,
+    Styled, TestAppContext, VisualTestContext, Window, div, px,
 };
 use zen::*;
 
@@ -160,6 +160,27 @@ fn a_cell_swaps_in_its_editor_until_closed(cx: &mut TestAppContext) {
     assert_eq!(*heard.borrow(), [true]);
     click(cx, 10.0, 10.0);
     assert_eq!(*heard.borrow(), [true, false]);
+}
+
+#[gpui::test]
+fn an_editor_opens_ready_to_type_in(cx: &mut TestAppContext) {
+    let heard = log();
+    let h = heard.clone();
+    let cx = stage(cx, move || {
+        let h = h.clone();
+        EditableCell::new("cell", "12", move |close, _, _| {
+            Input::new("editor").auto_focus().on_submit(
+                move |text: &SharedString, window: &mut Window, cx: &mut App| {
+                    h.borrow_mut().push(text.to_string());
+                    close(window, cx);
+                },
+            )
+        })
+    });
+    click(cx, 10.0, 10.0);
+    cx.simulate_input("34");
+    press(cx, "enter");
+    assert_eq!(*heard.borrow(), ["34"]);
 }
 
 #[gpui::test]

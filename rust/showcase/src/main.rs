@@ -11,6 +11,7 @@ mod display;
 #[path = "../../parity/src/fixtures.rs"]
 #[allow(dead_code)]
 mod fixtures;
+mod live;
 mod pages;
 
 struct Showcase {

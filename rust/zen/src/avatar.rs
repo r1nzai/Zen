@@ -1,6 +1,6 @@
 use gpui::{
     App, FontWeight, GradientPosition, ImageSource, IntoElement, ObjectFit, RadialExtent,
-    RadialShape, RenderOnce, SharedString, StyleRefinement, StyledImage, Window, div, img,
+    RadialShape, RenderOnce, Role, SharedString, StyleRefinement, StyledImage, Window, div, img,
     linear_color_stop, prelude::*, px, radial_gradient,
 };
 
@@ -12,6 +12,7 @@ use crate::{ActiveTheme, TextSize, ZenTextExt, css_shadow};
 pub struct Avatar {
     name: SharedString,
     src: Option<ImageSource>,
+    alt: Option<SharedString>,
     style: StyleRefinement,
 }
 
@@ -21,12 +22,19 @@ impl Avatar {
         Self {
             name: name.into(),
             src: None,
+            alt: None,
             style: StyleRefinement::default(),
         }
     }
 
     pub fn src(mut self, src: impl Into<ImageSource>) -> Self {
         self.src = Some(src.into());
+        self
+    }
+
+    /// Who it shows, for screen readers, where no name is beside it; it's decorative otherwise.
+    pub fn alt(mut self, alt: impl Into<SharedString>) -> Self {
+        self.alt = Some(alt.into());
         self
     }
 }
@@ -82,7 +90,7 @@ impl RenderOnce for Avatar {
         // The initial stays under a photo, unseen, so the avatar sits on a line by the initial's
         // baseline either way; it shows in the photo's place if that fails.
         let shown = initial.clone();
-        avatar
+        let avatar = avatar
             .child(
                 div()
                     .when(self.src.is_some(), |d| d.invisible())
@@ -104,6 +112,14 @@ impl RenderOnce for Avatar {
                             .child(shown.clone())
                             .into_any_element()
                     })
-            }))
+            }));
+        match self.alt {
+            Some(alt) => avatar
+                .id(alt.clone())
+                .role(Role::Image)
+                .aria_label(alt)
+                .into_any_element(),
+            None => avatar.into_any_element(),
+        }
     }
 }

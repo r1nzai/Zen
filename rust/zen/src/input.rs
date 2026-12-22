@@ -81,6 +81,12 @@ macro_rules! text_control {
                 self.text.focus = Some(focus.clone());
                 self
             }
+
+            /// Takes the focus when it's first shown: an editor just opened.
+            pub fn auto_focus(mut self) -> Self {
+                self.text.auto_focus = true;
+                self
+            }
         }
     };
 }
@@ -94,6 +100,7 @@ pub(crate) struct TextProps {
     pub invalid: bool,
     pub label: Option<SharedString>,
     pub focus: Option<FocusHandle>,
+    pub auto_focus: bool,
     /// Sees each key first, and says whether it took it.
     pub on_key: Option<OnKey>,
     /// What it is, when it isn't plain text.
@@ -121,6 +128,13 @@ impl TextProps {
         let default = self.default;
         let editor = Editor::of(id, focus, || default, options.clone(), window, cx);
         let focused = editor.read(cx).focus.is_focused(window);
+        if self.auto_focus {
+            let fresh = window.use_keyed_state((id.clone(), "fresh"), cx, |_, _| true);
+            if fresh.update(cx, |fresh, _| std::mem::take(fresh)) {
+                let focus = editor.read(cx).focus.clone();
+                window.defer(cx, move |window, cx| focus.focus(window, cx));
+            }
+        }
         let role = if options.multiline {
             Role::MultilineTextInput
         } else if options.masked {
@@ -154,6 +168,7 @@ impl TextControl {
         let text = editor.read(cx).text();
         let element = element
             .role(self.role)
+            .when(self.look.invalid, |e| e.aria_invalid(true))
             .when_some(self.label.clone(), |e, label| e.aria_label(label))
             .when_some(self.description.clone(), |e, d| e.aria_description(d))
             .when(!options.masked, |e| e.aria_value(text))

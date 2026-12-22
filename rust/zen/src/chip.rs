@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, ClickEvent, CursorStyle, ElementId, IntoElement, RenderOnce, StyleRefinement,
-    Window, div, prelude::*, px,
+    AnyElement, App, ClickEvent, CursorStyle, ElementId, IntoElement, RenderOnce, Role,
+    StyleRefinement, Toggled, Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -78,6 +78,12 @@ impl RenderOnce for Chip {
         let (hover_border, foreground) = (t.tint.color(0.2), t.foreground.color(1.0));
         let pressed = self.pressed;
         let mut chip = transition(div().id(self.id), 150)
+            .role(Role::Button)
+            .aria_toggled(if pressed {
+                Toggled::True
+            } else {
+                Toggled::False
+            })
             .flex()
             .flex_none()
             .items_center()

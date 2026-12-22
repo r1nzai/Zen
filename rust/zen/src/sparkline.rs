@@ -2,11 +2,11 @@ use std::time::Instant;
 
 use gpui::{
     App, Bounds, ContentMask, ElementId, IntoElement, LineCap, LineJoin, PathBuilder, PathStyle,
-    Pixels, Point, RenderOnce, StrokeOptions, StyleRefinement, Window, canvas, cubic_bezier, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px,
+    Pixels, Point, RenderOnce, Role, StrokeOptions, StyleRefinement, Window, canvas, cubic_bezier,
+    div, linear_color_stop, linear_gradient, point, prelude::*, px,
 };
 
-use crate::{ActiveTheme, ease, seen_since};
+use crate::{ActiveLocale, ActiveTheme, ease, seen_since};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SparklineTone {
@@ -82,7 +82,15 @@ fn runs(values: &[f64]) -> Vec<Vec<(f32, f32)>> {
 impl RenderOnce for Sparkline {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
+        let values = || self.values.iter().filter(|v| v.is_finite());
+        let (first, last) = (values().next(), values().last());
+        let said = first.zip(last).map(|(first, last)| {
+            let (first, last) = (first.to_string(), last.to_string());
+            cx.locale().messages.from_to(&first, &last)
+        });
         let mut line = div()
+            .id((self.id.clone(), "line"))
+            .when_some(said, |line, said| line.role(Role::Image).aria_label(said))
             .relative()
             .w(px(96.0))
             .h(px(32.0))

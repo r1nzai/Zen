@@ -25,6 +25,7 @@ pub struct ToggleGroup {
     default_value: Vec<SharedString>,
     items: Vec<ToggleGroupItem>,
     on_change: Option<OnChange>,
+    label: Option<SharedString>,
 }
 
 /// One button: its value and what it shows.
@@ -72,7 +73,14 @@ impl ToggleGroup {
             default_value: Vec::new(),
             items: items.into_iter().collect(),
             on_change: None,
+            label: None,
         }
+    }
+
+    /// Names the group for screen readers: "Text style".
+    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
     }
 
     /// Any number pressed at once, instead of one.
@@ -221,6 +229,9 @@ impl RenderOnce for ToggleGroup {
         });
 
         let track = div()
+            .id((self.id.clone(), "track"))
+            .role(Role::Group)
+            .when_some(self.label, |track, label| track.aria_label(label))
             .relative()
             .flex()
             .flex_wrap()

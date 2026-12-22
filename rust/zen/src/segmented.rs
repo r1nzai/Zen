@@ -199,6 +199,9 @@ impl RenderOnce for Segmented {
             .children(items)
             .glow_edge(window);
         div()
+            .id(self.id)
+            .role(Role::RadioGroup)
+            .when_some(self.label.clone(), |group, label| group.aria_label(label))
             .flex()
             .flex_col()
             .items_start()

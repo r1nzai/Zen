@@ -1,8 +1,8 @@
 use std::{sync::OnceLock, time::Instant};
 
 use gpui::{
-    App, Bounds, Hsla, IntoElement, PathBuilder, Pixels, RenderOnce, SharedString, Styled, Window,
-    canvas, point, px,
+    App, Bounds, Hsla, PathBuilder, Pixels, RenderOnce, Role, SharedString, Window, canvas, div,
+    point, prelude::*, px,
 };
 
 /// Small circular spinner in the current text colour (size-4 by default). Decorative unless
@@ -59,9 +59,9 @@ impl RenderOnce for Spinner {
             size,
             stroke,
             color,
-            label: _,
+            label,
         } = self;
-        canvas(
+        let turning = canvas(
             |_, _, _| {},
             move |bounds: Bounds<Pixels>, _, window, cx| {
                 // animate-spin: a turn a second; still with reduced motion.
@@ -92,6 +92,16 @@ impl RenderOnce for Spinner {
             },
         )
         .size(size)
-        .flex_none()
+        .flex_none();
+        match label {
+            Some(label) => div()
+                .id(label.clone())
+                .role(Role::Status)
+                .aria_label(label)
+                .flex_none()
+                .child(turning)
+                .into_any_element(),
+            None => turning.into_any_element(),
+        }
     }
 }

@@ -158,6 +158,7 @@ impl RenderOnce for Checkbox {
             200,
         )
         .role(Role::CheckBox)
+        .when(self.invalid, |b| b.aria_invalid(true))
         .aria_toggled(match (self.indeterminate, checked) {
             (true, _) => Toggled::Mixed,
             (false, true) => Toggled::True,
