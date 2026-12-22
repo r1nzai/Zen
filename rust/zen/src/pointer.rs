@@ -106,20 +106,20 @@ pub fn pointer_light(window: &mut Window, cx: &mut App) -> (Point<Pixels>, f32) 
 /// An element whose border lights up near the pointer, as the web library's `glow-edge`: the
 /// light sits over its own border and children, along the border, as wide as the border.
 #[derive(IntoElement)]
-pub struct GlowEdge {
-    element: Div,
+pub struct GlowEdge<E: Styled + ParentElement + IntoElement + 'static = Div> {
+    element: E,
     corner_radii: Corners<Pixels>,
     border_widths: Edges<Pixels>,
 }
 
 /// Lights an element's border near the pointer. Last in a chain: the light goes over the
 /// element's children.
-pub trait GlowEdgeExt {
-    fn glow_edge(self, window: &Window) -> GlowEdge;
+pub trait GlowEdgeExt: Styled + ParentElement + IntoElement + 'static {
+    fn glow_edge(self, window: &Window) -> GlowEdge<Self>;
 }
 
-impl GlowEdgeExt for Div {
-    fn glow_edge(mut self, window: &Window) -> GlowEdge {
+impl<E: Styled + ParentElement + IntoElement + 'static> GlowEdgeExt for E {
+    fn glow_edge(mut self, window: &Window) -> GlowEdge<E> {
         let rem = window.rem_size();
         let style = self.style();
         let radii = style.corner_radii.clone();
@@ -151,7 +151,7 @@ impl GlowEdgeExt for Div {
 /// The light's radius, and how far past it the gradient is clear: 65% of it.
 const EDGE_LIGHT: f32 = 360.0;
 
-impl RenderOnce for GlowEdge {
+impl<E: Styled + ParentElement + IntoElement + 'static> RenderOnce for GlowEdge<E> {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let GlowEdge {
             element,

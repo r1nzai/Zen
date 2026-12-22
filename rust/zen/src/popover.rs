@@ -122,6 +122,7 @@ impl RenderOnce for Popover {
             align: self.align,
             offset: self.offset,
             width: PopupWidth::AtLeast,
+            level: 0.0,
         };
         let (id, label, style, children) = (self.id.clone(), self.label, self.style, self.children);
         Anchored::new(

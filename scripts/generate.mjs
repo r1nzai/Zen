@@ -1274,6 +1274,32 @@ ${rpairs(
     Object.entries(languageFirstDays).flatMap(([day, tags]) => tags.map((tag) => [tag, day])),
 )}`;
 
+// Letters without their accents, for fold.rs: as fold.ts, by NFD less U+0300 to U+036F.
+const folded = [];
+for (let c = 0xc0; c < 0xfb50; c++) {
+    if (c >= 0xac00 && c < 0xe000) continue;
+    const letter = String.fromCharCode(c);
+    const plain = letter.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (plain !== letter && letter.toLowerCase() === letter) folded.push([letter, plain]);
+}
+const single = folded.filter(([, plain]) => [...plain].length === 1);
+const foldDataRs = `// ${NOTE}
+//! Letters without their accents, and others taken apart, as Unicode's NFD has them.
+
+/// Each letter followed by what's left of it.
+#[rustfmt::skip]
+pub(super) const PLAIN: &str = ${rstr(single.map((pair) => pair.join('')).join(''))};
+
+/// Those that aren't one letter.
+#[rustfmt::skip]
+pub(super) const APART: &[(char, &str)] = &[
+${folded
+    .filter((pair) => !single.includes(pair))
+    .map(([letter, plain]) => `    ('${letter === "'" ? "\\'" : letter}', ${rstr(plain)}),`)
+    .join('\n')}
+];
+`;
+
 // ── Write (or check) ──
 
 const topo = read('tokens/assets/topo.svg');
@@ -1287,6 +1313,7 @@ const outputs = [
     ['rust/zen/src/tokens.rs', tokensRs],
     ['rust/zen/src/icons.rs', iconsRs],
     ['rust/zen/src/intl/data.rs', intlDataRs],
+    ['rust/zen/src/fold/data.rs', foldDataRs],
     ...Object.entries(iconSet.icons).map(([file, icon]) => [`web/packages/icons/${file}.tsx`, iconTsx(file, icon)]),
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/icons/Icons.kt', iconsKt],
     ['kotlin/zen/src/commonMain/kotlin/dev/rinzai/zen/CldrData.kt', cldrDataKt],

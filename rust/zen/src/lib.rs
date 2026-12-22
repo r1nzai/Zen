@@ -21,6 +21,7 @@ mod editor;
 mod empty_state;
 mod field;
 mod field_context;
+mod fold;
 mod glass;
 mod header;
 mod hover_card;
@@ -38,6 +39,7 @@ mod load_more;
 mod locale;
 mod macros;
 mod marquee;
+mod menu;
 mod messages;
 mod meter;
 mod motion;
@@ -76,6 +78,7 @@ mod toggle_group;
 mod tokens;
 mod tooltip;
 mod trend;
+mod typeahead;
 
 pub use accordion::{Accordion, AccordionItem};
 pub use alert::Alert;
@@ -109,6 +112,9 @@ pub use keypad::Keypad;
 pub use load_more::LoadMore;
 pub use locale::{ActiveLocale, Locale, set_locale};
 pub use marquee::{Marquee, MarqueeTrigger};
+pub use menu::{
+    ContextMenu, Menu, MenuCheckboxItem, MenuEntry, MenuItem, MenuRadioGroup, MenuSub, Menubar,
+};
 pub use messages::{English, Messages};
 pub use meter::{Meter, MeterTone};
 pub use motion::{Motion, MotionExt, Pose, Spring, animated_value, ease, seen_since};

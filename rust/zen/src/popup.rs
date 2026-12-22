@@ -6,9 +6,9 @@ use std::{cell::RefCell, rc::Rc, time::Instant};
 use gpui::{
     AnyElement, App, AvailableSpace, BackdropStyle, Bounds, ClickEvent, ContentMask, DispatchPhase,
     Div, Element, ElementId, Entity, FocusHandle, Global, GlobalElementId, HitboxBehavior,
-    InspectorElementId, IntoElement, KeyDownEvent, LayerEffects, LayoutId, MouseDownEvent,
-    MouseMoveEvent, Pixels, Point, Size, Stateful, Style, Task, WeakEntity, Window, WindowId, div,
-    point, prelude::*, px, size, transparent_black,
+    InspectorElementId, IntoElement, KeyDownEvent, LayerEffects, LayoutId, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Size, Stateful, Style, Task,
+    WeakEntity, Window, WindowId, div, point, prelude::*, px, size, transparent_black,
 };
 
 use crate::{Button, FieldControl, GlassExt, Pose, Spring, Theme, ease, interaction::kept};
@@ -47,6 +47,9 @@ pub(crate) struct Placement {
     pub align: Align,
     pub offset: f32,
     pub width: PopupWidth,
+    /// How far past the trigger's edges it's lined up with, for a submenu level with its item
+    /// inside its own padding.
+    pub level: f32,
 }
 
 /// The way from a popup to its trigger, and the point of its facing edge nearest the trigger, as
@@ -68,6 +71,9 @@ impl Placement {
         window: Size<Pixels>,
     ) -> Bounds<Pixels> {
         let gap = px(self.offset);
+        let mut trigger = trigger;
+        trigger.origin.y -= px(self.level);
+        trigger.size.height += px(self.level * 2.0);
         let fits = |b: Bounds<Pixels>| {
             let mut b = b;
             if self.side == Side::Below {
@@ -207,6 +213,10 @@ pub(crate) struct Popup {
     timer: Option<Task<()>>,
     trigger_focused: bool,
     hovered: (bool, bool),
+    /// Where the pointer asked for it, in place of a trigger: a context menu.
+    point: Option<Point<Pixels>>,
+    /// Whether the focus goes into it as it opens.
+    takes_focus: bool,
 }
 
 /// Those open, in the order they opened.
@@ -257,6 +267,8 @@ impl Popup {
             timer: None,
             trigger_focused: false,
             hovered: (false, false),
+            point: None,
+            takes_focus: false,
         });
         popup.update(cx, |p, _| {
             p.kind = kind;
@@ -296,6 +308,37 @@ impl Popup {
 
     pub fn set_open(popup: &Entity<Popup>, open: bool, window: &mut Window, cx: &mut App) {
         Popup::change(popup, open, true, true, window, cx);
+    }
+
+    /// Opens at `point`, not at its trigger.
+    pub fn open_at(popup: &Entity<Popup>, point: Point<Pixels>, window: &mut Window, cx: &mut App) {
+        popup.update(cx, |p, _| p.point = Some(point));
+        Popup::set_open(popup, true, window, cx);
+    }
+
+    /// Opens from `trigger`, which the focus goes back to.
+    pub fn open_from(
+        popup: &Entity<Popup>,
+        trigger: &FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        Popup::set_open(popup, true, window, cx);
+        popup.update(cx, |p, _| p.returns = Some(trigger.clone()));
+    }
+
+    pub fn takes_focus(popup: &Entity<Popup>, cx: &mut App) {
+        popup.update(cx, |p, _| p.takes_focus = true);
+    }
+
+    /// Whether the pointer is over its panel.
+    pub fn under_pointer(&self, window: &Window) -> bool {
+        self.open && self.panel_bounds.contains(&window.mouse_position())
+    }
+
+    /// Calls off a closing that was to come.
+    pub fn stay(popup: &Entity<Popup>, cx: &mut App) {
+        popup.update(cx, |p, _| p.timer = None);
     }
 
     pub fn toggle(popup: &Entity<Popup>, window: &mut Window, cx: &mut App) {
@@ -374,6 +417,10 @@ impl Popup {
         if let Some(returns) = returns {
             returns.focus(window, cx);
         }
+        let p = popup.read(cx);
+        if open && p.takes_focus {
+            p.panel.clone().focus(window, cx);
+        }
         if tell && let Some(on_open_change) = popup.read(cx).on_open_change.clone() {
             window.defer(cx, move |window, cx| on_open_change(open, window, cx));
         }
@@ -381,7 +428,7 @@ impl Popup {
     }
 
     /// Opens or shuts a hover popup after `ms`.
-    fn after(popup: &Entity<Popup>, open: bool, ms: u32, window: &mut Window, cx: &mut App) {
+    pub fn after(popup: &Entity<Popup>, open: bool, ms: u32, window: &mut Window, cx: &mut App) {
         if ms == 0 {
             return Popup::set_open(popup, open, window, cx);
         }
@@ -551,7 +598,8 @@ fn press_outside(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
         if p.panel_bounds.contains(&position) || p.trigger_bounds.contains(&position) {
             return;
         }
-        Popup::change(&popup, false, false, true, window, cx);
+        // The press then moves the focus itself, if it's on something that takes it.
+        Popup::change(&popup, false, true, true, window, cx);
     }
 }
 
@@ -623,7 +671,13 @@ pub(crate) struct Anchored {
     motion: PopupMotion,
     trigger: AnyElement,
     panel: Option<BuildPanel>,
+    on_trigger_key: Option<OnTriggerKey>,
+    /// A right click on the trigger opens it there.
+    context: bool,
 }
+
+/// A key pressed on the trigger, not in the panel; says whether it took it.
+type OnTriggerKey = Rc<dyn Fn(&KeyDownEvent, &mut Window, &mut App) -> bool>;
 
 impl Anchored {
     pub fn new(
@@ -641,6 +695,70 @@ impl Anchored {
             motion,
             trigger: trigger.into_any_element(),
             panel: Some(Box::new(panel)),
+            on_trigger_key: None,
+            context: false,
+        }
+    }
+
+    pub fn on_trigger_key(
+        mut self,
+        f: impl Fn(&KeyDownEvent, &mut Window, &mut App) -> bool + 'static,
+    ) -> Self {
+        self.on_trigger_key = Some(Rc::new(f));
+        self
+    }
+
+    /// Opens where the trigger is right-clicked, rather than against it.
+    pub fn context(mut self) -> Self {
+        self.context = true;
+        self
+    }
+
+    fn listen(&mut self, bounds: Bounds<Pixels>, trigger: gpui::Hitbox, window: &mut Window) {
+        if let Some(on_key) = self.on_trigger_key.take() {
+            let popup = self.popup.clone();
+            window.on_key_event(move |event: &KeyDownEvent, phase, window, cx| {
+                let p = popup.read(cx);
+                if phase == DispatchPhase::Bubble
+                    && !p.panel.contains_focused(window, cx)
+                    && on_key(event, window, cx)
+                {
+                    cx.stop_propagation();
+                    window.prevent_default();
+                }
+            });
+        }
+        if self.context {
+            let popup = self.popup.clone();
+            let ask = move |button, position, window: &mut Window, cx: &mut App| {
+                if button == MouseButton::Right && trigger.is_hovered(window) {
+                    Popup::open_at(&popup, position, window, cx);
+                    cx.stop_propagation();
+                }
+            };
+            // As the system asks for one: on the press on macOS, on letting go elsewhere.
+            if cfg!(target_os = "macos") {
+                window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Bubble {
+                        ask(event.button, event.position, window, cx);
+                    }
+                });
+            } else {
+                window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                    if phase == DispatchPhase::Bubble {
+                        ask(event.button, event.position, window, cx);
+                    }
+                });
+            }
+            let popup = self.popup.clone();
+            window.on_key_event(move |event: &KeyDownEvent, phase, window, cx| {
+                let key = &event.keystroke;
+                let asks = key.key == "menu" || key.key == "f10" && key.modifiers.shift;
+                if phase == DispatchPhase::Bubble && asks && !popup.read(cx).open {
+                    Popup::open_at(&popup, bounds.bottom_left(), window, cx);
+                    cx.stop_propagation();
+                }
+            });
         }
     }
 
@@ -697,11 +815,6 @@ impl Anchored {
             return;
         };
         let reduce_motion = cx.reduce_motion();
-        // Scrolled out of sight, its popup goes with it.
-        let in_sight = window.content_mask().bounds.intersects(&trigger);
-        if !self.popup.read(cx).visible(reduce_motion) || !in_sight {
-            return;
-        }
         let place = self.place;
         let popup = self.popup.clone();
         let view = window.viewport_size();
@@ -865,7 +978,7 @@ impl Popup {
 
 impl Element for Anchored {
     type RequestLayoutState = ();
-    type PrepaintState = Option<gpui::Hitbox>;
+    type PrepaintState = gpui::Hitbox;
 
     fn id(&self) -> Option<ElementId> {
         Some(self.id.clone())
@@ -887,7 +1000,7 @@ impl Element for Anchored {
 
     fn prepaint(
         &mut self,
-        _: Option<&GlobalElementId>,
+        id: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         _: &mut (),
@@ -897,9 +1010,21 @@ impl Element for Anchored {
         let scope = self.popup.read(cx).trigger.clone();
         window.set_focus_handle(&scope, cx);
         self.trigger.prepaint(window, cx);
-        let hover = matches!(self.popup.read(cx).kind, Kind::Hover { .. });
-        let hitbox = hover.then(|| window.insert_hitbox(bounds, HitboxBehavior::Normal));
-        self.float(bounds, window, cx);
+        let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
+        if !self.popup.read(cx).visible(cx.reduce_motion()) {
+            if let Some(id) = id
+                && self.popup.read(cx).moved.is_some()
+            {
+                window.retain_element_state(id);
+            }
+        } else if let Some(point) = self.popup.read(cx).point.filter(|_| self.context) {
+            self.float(Bounds::new(point, Size::default()), window, cx);
+        } else if window.content_mask().bounds.intersects(&bounds) {
+            // Scrolled out of sight, its popup goes with it.
+            self.float(bounds, window, cx);
+        } else if let Some(id) = id {
+            window.retain_element_state(id);
+        }
         hitbox
     }
 
@@ -907,16 +1032,16 @@ impl Element for Anchored {
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
+        bounds: Bounds<Pixels>,
         _: &mut (),
         hitbox: &mut Self::PrepaintState,
         window: &mut Window,
         cx: &mut App,
     ) {
+        // Before the trigger is painted: after, its dispatch node would be the one listening.
+        self.follow_pointer(hitbox.clone(), window, cx);
+        self.listen(bounds, hitbox.clone(), window);
         self.trigger.paint(window, cx);
-        if let Some(hitbox) = hitbox.take() {
-            self.follow_pointer(hitbox, window, cx);
-        }
     }
 }
 

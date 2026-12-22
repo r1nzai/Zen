@@ -11,14 +11,14 @@ use zen::{
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
     ButtonVariant, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip, CodeInput,
     Disclosure, EmptyState, Field, FieldSize, GlassExt, Good, Header, Icon, IconName, Input,
-    InputGroup, InputGroupAddon, InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Meter,
-    Motion, NumberField, Oklch, Orientation, PageHeader, Pagination, Pill, Pills, Popover,
-    ProgressRing, Radio, RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes,
-    Segmented, SegmentedItem, Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat,
-    StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs,
-    TabsVariant, TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline,
-    TimelineItem, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt,
-    css_shadow,
+    InputGroup, InputGroupAddon, InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu,
+    MenuCheckboxItem, MenuItem, MenuRadioGroup, MenuSub, Menubar, Meter, Motion, NumberField,
+    Oklch, Orientation, PageHeader, Pagination, Pill, Pills, Popover, ProgressRing, Radio,
+    RadioCard, RadioCards, RadioGroup, RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem,
+    Separator, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant,
+    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem,
+    Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -601,6 +601,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "fields" => fields(),
         "entries" => entries(),
         "popups" => popups(),
+        "menus" => menus(),
         "header" => header(),
         "contours" => div()
             .relative()
@@ -1306,6 +1307,49 @@ fn popups() -> AnyElement {
         .into_any_element()
 }
 
+fn menus() -> AnyElement {
+    div()
+        .relative()
+        .h_full()
+        .child(
+            div().absolute().left(px(0.0)).top(px(0.0)).child(
+                Menubar::new("bar")
+                    .menu("File", |m| m.item(MenuItem::new("New")))
+                    .menu("Edit", |m| m.item(MenuItem::new("Undo")))
+                    .menu("View", |m| m.item(MenuItem::new("Week"))),
+            ),
+        )
+        .child(
+            div().absolute().left(px(200.0)).top(px(0.0)).child(
+                Menu::new("menu")
+                    .default_open(true)
+                    .align(Align::Start)
+                    .trigger(
+                        Button::new("open")
+                            .variant(ButtonVariant::Outline)
+                            .child("View"),
+                    )
+                    .w(px(224.0))
+                    .item(
+                        MenuItem::new("Settings")
+                            .icon(Icon::new(IconName::Settings).size(px(16.0))),
+                    )
+                    .item(MenuItem::new("Archive").disabled(true))
+                    .item(MenuCheckboxItem::new("Category").default_checked(true))
+                    .item(MenuCheckboxItem::new("Notes"))
+                    .separator()
+                    .item(
+                        MenuRadioGroup::new()
+                            .default_value("date")
+                            .item("date", "Newest first"),
+                    )
+                    .item(MenuSub::new("Export").item(MenuItem::new("CSV")))
+                    .item(MenuItem::new("Delete").negative()),
+            ),
+        )
+        .into_any_element()
+}
+
 fn header() -> AnyElement {
     div()
         .relative()
@@ -1361,6 +1405,7 @@ pub const NAMES: &[&str] = &[
     "fields",
     "entries",
     "popups",
+    "menus",
     "header",
 ];
 

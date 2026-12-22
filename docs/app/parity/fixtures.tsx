@@ -36,6 +36,18 @@ import {
     Keypad,
     LoadMore,
     Marquee,
+    Menu,
+    Menubar,
+    MenuCheckboxItem,
+    MenuContent,
+    MenuItem,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuSeparator,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
     Meter,
     NumberField,
     PageHeader,
@@ -998,6 +1010,49 @@ function Popups() {
     );
 }
 
+function Menus() {
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            <div style={{ position: 'absolute', left: 0, top: 0 }}>
+                <Menubar aria-label="App">
+                    {['File', 'Edit', 'View'].map((label) => (
+                        <Menu key={label}>
+                            <MenuTrigger>{label}</MenuTrigger>
+                            <MenuContent>
+                                <MenuItem>New</MenuItem>
+                            </MenuContent>
+                        </Menu>
+                    ))}
+                </Menubar>
+            </div>
+            <div style={{ position: 'absolute', left: 200, top: 0 }}>
+                <Menu defaultOpen>
+                    <MenuTrigger asChild>
+                        <Button variant="outline">View</Button>
+                    </MenuTrigger>
+                    <MenuContent align="start" style={{ width: 224 }}>
+                        <MenuItem icon={<Settings className="size-4" />}>Settings</MenuItem>
+                        <MenuItem disabled>Archive</MenuItem>
+                        <MenuCheckboxItem defaultChecked>Category</MenuCheckboxItem>
+                        <MenuCheckboxItem>Notes</MenuCheckboxItem>
+                        <MenuSeparator />
+                        <MenuRadioGroup defaultValue="date">
+                            <MenuRadioItem value="date">Newest first</MenuRadioItem>
+                        </MenuRadioGroup>
+                        <MenuSub>
+                            <MenuSubTrigger>Export</MenuSubTrigger>
+                            <MenuSubContent>
+                                <MenuItem>CSV</MenuItem>
+                            </MenuSubContent>
+                        </MenuSub>
+                        <MenuItem tone="negative">Delete</MenuItem>
+                    </MenuContent>
+                </Menu>
+            </div>
+        </div>
+    );
+}
+
 function Bar() {
     return (
         // Its own scroller: the header is sticky, and the scene's padding would hold it 16px down.
@@ -1050,5 +1105,6 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     fields: Fields,
     entries: Entries,
     popups: Popups,
+    menus: Menus,
     header: Bar,
 };

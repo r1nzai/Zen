@@ -158,3 +158,145 @@ fn hover_cards_wait_and_let_the_pointer_in(cx: &mut TestAppContext) {
     wait(cx, 300);
     assert!(!shows(cx));
 }
+
+fn entries(menu: Menu, chosen: &Log<String>) -> Menu {
+    let say = |what: &'static str| {
+        let chosen = chosen.clone();
+        move |_: &mut gpui::Window, _: &mut gpui::App| chosen.borrow_mut().push(what.into())
+    };
+    let (ticked, sorted) = (chosen.clone(), chosen.clone());
+    menu.item(MenuItem::new("Edit").on_select(say("edit")))
+        .item(MenuItem::new("Gone").disabled(true).on_select(say("gone")))
+        .item(
+            MenuSub::new("Export")
+                .item(MenuItem::new("CSV").on_select(say("csv")))
+                .item(MenuItem::new("PDF").on_select(say("pdf"))),
+        )
+        .separator()
+        .item(
+            MenuCheckboxItem::new("Notes")
+                .on_change(move |on, _, _| ticked.borrow_mut().push(format!("notes {on}"))),
+        )
+        .item(
+            MenuRadioGroup::new()
+                .item("date", "Newest")
+                .item("size", "Largest")
+                .on_change(move |v, _, _| sorted.borrow_mut().push(v.to_string())),
+        )
+}
+
+fn menu_stage<'a>(
+    cx: &'a mut TestAppContext,
+    chosen: &Log<String>,
+    opened: &Log<bool>,
+) -> &'a mut VisualTestContext {
+    let (chosen, opened) = (chosen.clone(), opened.clone());
+    stage(cx, move || {
+        let opened = opened.clone();
+        entries(
+            Menu::new("m")
+                .align(Align::Start)
+                .trigger(Button::new("b").w(px(100.0)).child("View"))
+                .on_open_change(move |open, _, _| opened.borrow_mut().push(open)),
+            &chosen,
+        )
+    })
+}
+
+#[gpui::test]
+fn menus_go_by_the_keyboard(cx: &mut TestAppContext) {
+    let (chosen, opened) = (log(), log());
+    let cx = menu_stage(cx, &chosen, &opened);
+    let said = || chosen.borrow_mut().split_off(0);
+    // ↓ on the trigger opens it at its first item; the disabled one is passed over.
+    press(cx, "tab down enter");
+    assert_eq!(said(), ["edit"]);
+    assert_eq!(opened.borrow_mut().split_off(0), [true, false]);
+    // The focus came back to the trigger.
+    press(cx, "up enter");
+    assert_eq!(said(), ["size"]);
+    assert_eq!(*opened.borrow(), [true]);
+    // Typing jumps; ticking leaves it open; what's ticked stays so when it's opened again.
+    press(cx, "n enter");
+    assert_eq!(said(), ["notes true"]);
+    press(cx, "escape down n enter");
+    assert_eq!(said(), ["notes false"]);
+    // Into the submenu and back, and a choice there closes both.
+    press(cx, "up right down left right enter");
+    assert_eq!(said(), ["csv"]);
+    assert_eq!(*opened.borrow(), [true, false, true, false]);
+}
+
+#[gpui::test]
+fn menus_go_by_the_pointer(cx: &mut TestAppContext) {
+    let (chosen, opened) = (log(), log());
+    let cx = menu_stage(cx, &chosen, &opened);
+    let to = |cx: &mut VisualTestContext, x: f32, y: f32| {
+        cx.simulate_mouse_move(at(x, y), None, Default::default())
+    };
+    click(cx, 50.0, 20.0);
+    // Its items are 36px tall from 53. Pointing at Export opens it beside.
+    to(cx, 50.0, 143.0);
+    to(cx, 200.0, 143.0);
+    click(cx, 250.0, 179.0);
+    assert_eq!(*chosen.borrow(), ["pdf"]);
+    assert_eq!(*opened.borrow(), [true, false]);
+    // Passing over another item closes the submenu, after a moment.
+    click(cx, 50.0, 20.0);
+    to(cx, 50.0, 143.0);
+    to(cx, 50.0, 70.0);
+    cx.executor().advance_clock(Duration::from_millis(300));
+    cx.run_until_parked();
+    click(cx, 250.0, 143.0);
+    assert_eq!(chosen.borrow().len(), 1);
+    assert_eq!(*opened.borrow(), [true, false, true, false]);
+}
+
+#[gpui::test]
+fn context_menus_open_at_the_pointer(cx: &mut TestAppContext) {
+    let chosen = log();
+    let heard = chosen.clone();
+    let cx = stage(cx, move || {
+        let heard = heard.clone();
+        ContextMenu::new("c", |_| div().size(px(300.0)))
+            .item(MenuItem::new("Copy").on_select(move |_, _| heard.borrow_mut().push("copy")))
+    });
+    let none = gpui::Modifiers::default();
+    cx.simulate_mouse_move(at(100.0, 100.0), None, none);
+    cx.simulate_mouse_down(at(100.0, 100.0), gpui::MouseButton::Right, none);
+    cx.simulate_mouse_up(at(100.0, 100.0), gpui::MouseButton::Right, none);
+    click(cx, 130.0, 125.0);
+    assert_eq!(*chosen.borrow(), ["copy"]);
+    click(cx, 130.0, 125.0);
+    assert_eq!(chosen.borrow().len(), 1);
+}
+
+#[gpui::test]
+fn a_menubar_is_one_stop_and_switches_menus(cx: &mut TestAppContext) {
+    let chosen = log();
+    let heard = chosen.clone();
+    let cx = stage(cx, move || {
+        let say = |what: &'static str| {
+            let heard = heard.clone();
+            move |_: &mut gpui::Window, _: &mut gpui::App| heard.borrow_mut().push(what)
+        };
+        let (new, undo, week) = (say("new"), say("undo"), say("week"));
+        Menubar::new("bar")
+            .menu("File", |m| m.item(MenuItem::new("New").on_select(new)))
+            .menu("Edit", |m| m.item(MenuItem::new("Undo").on_select(undo)))
+            .menu("View", |m| m.item(MenuItem::new("Week").on_select(week)))
+    });
+    press(cx, "tab right down enter");
+    assert_eq!(*chosen.borrow(), ["undo"]);
+    // Across, from one open menu to the next.
+    press(cx, "down right enter");
+    assert_eq!(*chosen.borrow(), ["undo", "week"]);
+    press(cx, "right down enter");
+    assert_eq!(*chosen.borrow(), ["undo", "week", "new"]);
+    // Pointing at another with one open.
+    click(cx, 30.0, 20.0);
+    cx.simulate_mouse_move(at(80.0, 20.0), None, Default::default());
+    cx.simulate_mouse_move(at(82.0, 20.0), None, Default::default());
+    press(cx, "down enter");
+    assert_eq!(chosen.borrow().last(), Some(&"undo"));
+}
