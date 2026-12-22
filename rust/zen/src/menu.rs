@@ -296,10 +296,13 @@ pub struct Menu {
     list: List,
 }
 
+type Build = Box<dyn FnOnce(&mut Window, &mut App) -> Vec<MenuEntry>>;
+
 /// What's in a menu, and how its panel looks and says it's open.
 #[derive(Default)]
 struct List {
     entries: Vec<MenuEntry>,
+    build: Option<Build>,
     label: Option<SharedString>,
     on_open_change: Option<OnOpen>,
     style: StyleRefinement,
@@ -321,6 +324,18 @@ macro_rules! menu_list {
                 self.list
                     .entries
                     .extend(entries.into_iter().map(Into::into));
+                self
+            }
+
+            /// Items made only while it's open, after any given before: for a menu on every row of
+            /// a long list.
+            pub fn items_with<I: IntoIterator<Item = MenuEntry>>(
+                mut self,
+                build: impl FnOnce(&mut Window, &mut App) -> I + 'static,
+            ) -> Self {
+                self.list.build = Some(Box::new(move |window, cx| {
+                    build(window, cx).into_iter().collect()
+                }));
                 self
             }
 
@@ -432,17 +447,13 @@ struct Items {
     handles: Vec<FocusHandle>,
     typed: Typeahead,
     scroll: ScrollHandle,
+    /// The end to focus once its items are there.
+    edge: Option<Edge>,
 }
 
 impl Items {
-    fn of(id: &ElementId, count: usize, window: &mut Window, cx: &mut App) -> Entity<Items> {
-        let items = window.use_keyed_state((id.clone(), "items"), cx, |_, _| Items::default());
-        items.update(cx, |items, cx| {
-            while items.handles.len() < count {
-                items.handles.push(cx.focus_handle());
-            }
-        });
-        items
+    fn of(id: &ElementId, window: &mut Window, cx: &mut App) -> Entity<Items> {
+        window.use_keyed_state((id.clone(), "items"), cx, |_, _| Items::default())
     }
 }
 
@@ -490,6 +501,7 @@ struct MenuContext {
     root: Entity<Popup>,
     popup: Entity<Popup>,
     items: Entity<Items>,
+    /// None until its panel is made.
     choices: Rc<[Choice]>,
     /// In a menubar: goes to the menu before or after this one.
     across: Option<Rc<dyn Fn(isize, &mut Window, &mut App)>>,
@@ -524,7 +536,8 @@ impl MenuContext {
             Some(trigger) => Popup::open_from(&self.popup, trigger, window, cx),
             None => Popup::set_open(&self.popup, true, window, cx),
         }
-        self.focus_edge(edge, window, cx);
+        self.items.update(cx, |items, _| items.edge = Some(edge));
+        window.refresh();
     }
 
     /// The item that has the focus; None when it's the menu itself.
@@ -599,7 +612,7 @@ impl MenuContext {
 
     /// The menu's panel, its items in it.
     fn panel(
-        &self,
+        mut self,
         id: ElementId,
         entries: Vec<MenuEntry>,
         label: Option<SharedString>,
@@ -607,6 +620,17 @@ impl MenuContext {
         window: &mut Window,
         cx: &mut App,
     ) -> Panel {
+        self.choices = choices(&entries);
+        let count = self.choices.len();
+        let edge = self.items.update(cx, |items, cx| {
+            while items.handles.len() < count {
+                items.handles.push(cx.focus_handle());
+            }
+            items.edge.take()
+        });
+        if let Some(edge) = edge.filter(|_| self.popup.read(cx).is_open()) {
+            self.focus_edge(edge, window, cx);
+        }
         let (typing, keys) = (self.clone(), self.clone());
         let mut shell = menu_look(div().id((id.clone(), "menu")), cx.theme())
             .role(Role::Menu)
@@ -831,13 +855,12 @@ impl MenuContext {
         /// Long enough to cross another item on the way into a submenu.
         const PASSING_MS: u32 = 250;
 
-        let choices = choices(&sub.entries);
         let popup = Popup::of(&id, Kind::Auto, sub.on_open_change, window, cx);
         let context = MenuContext {
             root: self.root.clone(),
             popup: popup.clone(),
-            items: Items::of(&id, choices.len(), window, cx),
-            choices,
+            items: Items::of(&id, window, cx),
+            choices: Rc::default(),
             across: None,
         };
         let t = cx.theme().tokens;
@@ -961,12 +984,11 @@ impl List {
     fn context(&mut self, id: &ElementId, window: &mut Window, cx: &mut App) -> MenuContext {
         let popup = Popup::of(id, Kind::Auto, self.on_open_change.take(), window, cx);
         Popup::takes_focus(&popup, cx);
-        let choices = choices(&self.entries);
         MenuContext {
             root: popup.clone(),
             popup,
-            items: Items::of(id, choices.len(), window, cx),
-            choices,
+            items: Items::of(id, window, cx),
+            choices: Rc::default(),
             across: None,
         }
     }
@@ -979,7 +1001,8 @@ impl List {
         trigger: AnyElement,
     ) -> Anchored {
         let List {
-            entries,
+            mut entries,
+            build,
             label,
             style,
             ..
@@ -990,7 +1013,10 @@ impl List {
             place,
             PopupMotion::Grow,
             trigger,
-            move |window, cx| context.panel(id, entries, label, &style, window, cx),
+            move |window, cx| {
+                entries.extend(build.map(|build| build(window, cx)).into_iter().flatten());
+                context.panel(id, entries, label, &style, window, cx)
+            },
         )
     }
 }

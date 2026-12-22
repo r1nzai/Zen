@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use gpui::{
     BoxShadow, Corners, Div, Edges, ElementId, Hsla, Pixels, Stateful, StatefulInteractiveElement,
-    Styled, div, hsla, prelude::*, px,
+    StyleRefinement, Styled, div, hsla, prelude::*, px,
 };
 
 use crate::{Tokens, css_shadow, motion::ease, pointer::edge_light_layer};
@@ -141,6 +141,18 @@ pub(crate) fn field_box(
         .when(disabled, |field| field.layer_opacity(0.5))
         .child(edge_cover(id, radius, over));
     transition(field, 200)
+}
+
+/// The corners a style asks for, `radius` where it doesn't say.
+pub(crate) fn corners(style: &StyleRefinement, radius: Pixels, rem: Pixels) -> Corners<Pixels> {
+    let given = &style.corner_radii;
+    let or = |given: Option<gpui::AbsoluteLength>| given.map_or(radius, |r| r.to_pixels(rem));
+    Corners {
+        top_left: or(given.top_left),
+        top_right: or(given.top_right),
+        bottom_right: or(given.bottom_right),
+        bottom_left: or(given.bottom_left),
+    }
 }
 
 /// The pointer light along a field's border, under `over`: the border drawn over it all.

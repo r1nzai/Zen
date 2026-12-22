@@ -300,3 +300,29 @@ fn a_menubar_is_one_stop_and_switches_menus(cx: &mut TestAppContext) {
     press(cx, "down enter");
     assert_eq!(chosen.borrow().last(), Some(&"undo"));
 }
+
+#[gpui::test]
+fn a_menus_items_can_wait_until_it_opens(cx: &mut TestAppContext) {
+    let (chosen, made) = (log(), log());
+    let (heard, making) = (chosen.clone(), made.clone());
+    let cx = stage(cx, move || {
+        let (heard, making) = (heard.clone(), making.clone());
+        Menu::new("m")
+            .trigger(Button::new("b").child("More"))
+            .items_with(move |_, _| {
+                making.borrow_mut().push(());
+                ["Edit", "Delete"].map(|what| {
+                    let heard = heard.clone();
+                    MenuItem::new(what)
+                        .on_select(move |_, _| heard.borrow_mut().push(what))
+                        .into()
+                })
+            })
+    });
+    press(cx, "tab");
+    assert!(made.borrow().is_empty());
+    press(cx, "down enter");
+    assert_eq!(*chosen.borrow(), ["Edit"]);
+    press(cx, "up enter");
+    assert_eq!(*chosen.borrow(), ["Edit", "Delete"]);
+}

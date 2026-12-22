@@ -3,13 +3,13 @@
 use std::{cell::Cell, time::Instant};
 
 use gpui::{
-    Along, AnyElement, App, Axis, Bounds, DispatchPhase, ElementId, HitboxBehavior, Hsla,
-    IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathBuilder, Pixels,
-    Point, RenderOnce, ScrollHandle, StyleRefinement, Window, canvas, div, fill, point, prelude::*,
-    px, size,
+    AbsoluteLength, Along, AnyElement, App, Axis, Bounds, Corners, DispatchPhase, Edges, ElementId,
+    HitboxBehavior, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    PathBuilder, Pixels, Point, RenderOnce, ScrollHandle, StyleRefinement, Window, canvas, div,
+    fill, point, prelude::*, px, size,
 };
 
-use crate::{ActiveTheme, ease, macros::styled_parent};
+use crate::{ActiveTheme, ease, macros::styled_parent, rounded_clip, styles::corners};
 
 /// How much room a scrollbar takes.
 pub(crate) const BAR: f32 = 10.0;
@@ -20,12 +20,14 @@ const SHORTEST: f32 = 17.0;
 const LINE: f32 = 40.0;
 
 /// A box that scrolls when its content is larger than it, with Zen's scrollbars. Give it a height
-/// (or a width, for `horizontal`).
+/// (or a width, for `horizontal`). Rounded, it clips what scrolls to its corners, as
+/// [`rounded_clip`] does; `mask_image` fades its edges.
 #[derive(IntoElement)]
 pub struct ScrollArea {
     id: ElementId,
     vertical: bool,
     horizontal: bool,
+    stable_gutter: bool,
     handle: Option<ScrollHandle>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
@@ -37,6 +39,7 @@ impl ScrollArea {
             id: id.into(),
             vertical: true,
             horizontal: false,
+            stable_gutter: false,
             handle: None,
             style: StyleRefinement::default(),
             children: Vec::new(),
@@ -52,6 +55,13 @@ impl ScrollArea {
     /// Scrolls both ways.
     pub fn both(mut self) -> Self {
         (self.vertical, self.horizontal) = (true, true);
+        self
+    }
+
+    /// Keeps the scrollbar's room when there's nothing to scroll, so what's in it doesn't shift
+    /// when there is: CSS's `scrollbar-gutter: stable`.
+    pub fn stable_gutter(mut self) -> Self {
+        self.stable_gutter = true;
         self
     }
 
@@ -71,6 +81,10 @@ impl RenderOnce for ScrollArea {
         let handle = self.handle.unwrap_or_else(|| own.read(cx).clone());
         let gutters = Gutters::of(&self.id, window, cx);
         let shown = *gutters.0.read(cx);
+        let room = Point {
+            x: shown.x || self.stable_gutter && self.vertical,
+            y: shown.y || self.stable_gutter && self.horizontal,
+        };
         let mut content = div()
             .id((self.id.clone(), "view"))
             .size_full()
@@ -89,9 +103,31 @@ impl RenderOnce for ScrollArea {
         // The scrollbars have room of their own, which nothing scrolls into.
         let content = div()
             .size_full()
-            .when(shown.x, |d| d.pr(px(BAR)))
-            .when(shown.y, |d| d.pb(px(BAR)))
+            .when(room.x, |d| d.pr(px(BAR)))
+            .when(room.y, |d| d.pb(px(BAR)))
             .child(content);
+        let rem = window.rem_size();
+        let border = |width: Option<AbsoluteLength>| width.map_or(px(0.0), |w| w.to_pixels(rem));
+        let widths = &self.style.border_widths;
+        let edges = Edges {
+            top: border(widths.top),
+            right: border(widths.right),
+            bottom: border(widths.bottom),
+            left: border(widths.left),
+        };
+        let outer = corners(&self.style, px(0.0), rem);
+        let inside = |radius: Pixels, a: Pixels, b: Pixels| (radius - a.max(b)).max(px(0.0));
+        let radii = Corners {
+            top_left: inside(outer.top_left, edges.top, edges.left),
+            top_right: inside(outer.top_right, edges.top, edges.right),
+            bottom_right: inside(outer.bottom_right, edges.bottom, edges.right),
+            bottom_left: inside(outer.bottom_left, edges.bottom, edges.left),
+        };
+        let content = if radii == Corners::default() {
+            content.into_any_element()
+        } else {
+            rounded_clip(content, radii).into_any_element()
+        };
         root.child(content).child(bars(
             self.id,
             handle,

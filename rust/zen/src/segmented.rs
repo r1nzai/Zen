@@ -20,6 +20,7 @@ use crate::{
 pub struct Segmented {
     id: ElementId,
     label: Option<SharedString>,
+    aria_label: Option<SharedString>,
     value: Option<Option<SharedString>>,
     default_value: Option<SharedString>,
     disabled: bool,
@@ -60,12 +61,19 @@ impl Segmented {
         Self {
             id: id.into(),
             label: None,
+            aria_label: None,
             value: None,
             default_value: None,
             disabled: false,
             items: items.into_iter().collect(),
             on_change: None,
         }
+    }
+
+    /// Its name for assistive technology, when a heading beside it already shows it.
+    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.aria_label = Some(label.into());
+        self
     }
 
     /// Shown above, naming the options.
@@ -201,7 +209,9 @@ impl RenderOnce for Segmented {
         div()
             .id(self.id)
             .role(Role::RadioGroup)
-            .when_some(self.label.clone(), |group, label| group.aria_label(label))
+            .when_some(self.aria_label.or(self.label.clone()), |group, label| {
+                group.aria_label(label)
+            })
             .flex()
             .flex_col()
             .items_start()

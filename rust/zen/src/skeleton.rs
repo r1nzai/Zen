@@ -6,6 +6,7 @@ use gpui::{
     prelude::*, px,
 };
 
+use crate::styles::corners;
 use crate::{ActiveTheme, Motion, MotionExt, motion::ease};
 
 /// Shimmering placeholder in the shape of content that's on its way. Size it as any element.
@@ -71,15 +72,7 @@ impl RenderOnce for Skeleton {
         let tint = t.tint;
         let mut placeholder = div().relative().rounded(px(t.radius - 2.0));
         placeholder.style().refine(&self.style);
-        let rem = window.rem_size();
-        let radii = placeholder.style().corner_radii.clone();
-        let radius = |r: Option<gpui::AbsoluteLength>| r.map_or(px(0.0), |r| r.to_pixels(rem));
-        let corners = gpui::Corners {
-            top_left: radius(radii.top_left),
-            top_right: radius(radii.top_right),
-            bottom_right: radius(radii.bottom_right),
-            bottom_left: radius(radii.bottom_left),
-        };
+        let corners = corners(placeholder.style(), px(0.0), window.rem_size());
         placeholder
             .child(
                 canvas(

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.29.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Marquee::rich** makes a line of parts, some of them links (`MarqueePart::link`), e.g. a song's artists: each is underlined when pointed at and a Tab stop, moving or not. An always-moving Marquee starts by itself; it waited for something else to draw.
+- **Menu** and **ContextMenu** have `items_with`: items made only while the menu is open, for one on every row of a long list.
+- **ScrollArea** clips what scrolls to its rounded corners, and `stable_gutter` keeps the scrollbar's room when there's nothing to scroll. `rounded_clip` does the clipping for anything else.
+- **Button**: its shine and edge light follow the corners it's given, e.g. `rounded_full()`.
+- **Segmented** has `aria_label`, for one with its heading already beside it.
+
+### Kotlin (not published yet)
+
+- **Marquee** takes an AnnotatedString, so links work in it, moving or not.
+
 ## 0.28.0
 
 For GPUI only: the web library is still 0.27.0.

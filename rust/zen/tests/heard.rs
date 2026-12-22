@@ -27,6 +27,7 @@ fn what_is_drawn_is_said_too(cx: &mut TestAppContext) {
             ]))
             .child(Chip::new("chip").pressed(true).child("Paid"))
             .child(Segmented::new("size", [SegmentedItem::new("s").child("S")]).label("Size"))
+            .child(Segmented::new("days", [SegmentedItem::new("d").child("D")]).aria_label("Days"))
             .child(
                 ToggleGroup::new("style", [ToggleGroupItem::new("b").child("B")])
                     .aria_label("Text style"),
@@ -52,6 +53,7 @@ fn what_is_drawn_is_said_too(cx: &mut TestAppContext) {
         "Breadcrumb",
         "Budgets",
         "Size",
+        "Days",
         "Text style",
         "not started",
     ] {

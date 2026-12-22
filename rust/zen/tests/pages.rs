@@ -6,8 +6,9 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use common::*;
 use gpui::{
-    App, ExternalPaths, FileDropEvent, IntoElement, ParentElement, ScrollHandle, SharedString,
-    Styled, TestAppContext, VisualTestContext, Window, div, px,
+    App, ExternalPaths, FileDropEvent, InteractiveElement, IntoElement, ParentElement,
+    ScrollHandle, SharedString, StatefulInteractiveElement, Styled, TestAppContext,
+    VisualTestContext, Window, div, px,
 };
 use zen::*;
 
@@ -295,4 +296,90 @@ fn a_heatmaps_days_are_picked(cx: &mut TestAppContext) {
     click(cx, 100.0, 50.0);
     click(cx, 100.0, 90.0);
     assert_eq!(*picked.borrow(), [1, 8]);
+}
+
+/// 160px wide, in a row that hears what gets past it.
+fn artists<'a>(cx: &'a mut TestAppContext, said: &Log<&'static str>) -> &'a mut VisualTestContext {
+    let said = said.clone();
+    stage(cx, move || {
+        let say = |what| {
+            let said = said.clone();
+            move |_: &gpui::ClickEvent, _: &mut Window, _: &mut App| said.borrow_mut().push(what)
+        };
+        div()
+            .id("row")
+            .on_click(say("row"))
+            .w(px(160.0))
+            .text_size(px(12.0))
+            .child(
+                Marquee::rich(
+                    "artists",
+                    [
+                        MarqueePart::link("Shashwat Sachdev", say("shashwat")),
+                        MarqueePart::text(", "),
+                        MarqueePart::link("Arijit Singh", say("arijit")),
+                    ],
+                )
+                .trigger(MarqueeTrigger::Always),
+            )
+    })
+}
+
+#[gpui::test]
+fn a_marquees_links_are_each_their_own(cx: &mut TestAppContext) {
+    let said = log();
+    let cx = artists(cx, &said);
+    click(cx, 20.0, 10.0);
+    click(cx, 140.0, 8.0);
+    press(cx, "tab enter tab enter");
+    assert_eq!(*said.borrow(), ["shashwat", "arijit", "shashwat", "arijit"]);
+}
+
+#[gpui::test]
+fn a_marquees_links_are_where_it_has_moved_them(cx: &mut TestAppContext) {
+    let said = log();
+    let cx = artists(cx, &said);
+    click(cx, 100.0, 10.0);
+    cx.update(|_, cx| cx.set_reduce_motion(false));
+    run(cx, &[16, 1200, 1200, 1200]);
+    click(cx, 100.0, 10.0);
+    assert_eq!(*said.borrow(), ["shashwat", "arijit"]);
+}
+
+#[gpui::test]
+fn a_scrollbars_room_can_always_be_kept(cx: &mut TestAppContext) {
+    let widths = log();
+    let w = widths.clone();
+    stage(cx, move || {
+        let area = |id: &'static str| {
+            let w = w.clone();
+            ScrollArea::new(id).size(px(100.0)).child(
+                div()
+                    .w_full()
+                    .h(px(20.0))
+                    .on_children_prepainted(move |bounds, _, _| {
+                        w.borrow_mut().push((id, f32::from(bounds[0].size.width)))
+                    })
+                    .child(div().size_full()),
+            )
+        };
+        div()
+            .child(area("as needed"))
+            .child(area("kept").stable_gutter())
+    });
+    assert_eq!(*widths.borrow(), [("as needed", 100.0), ("kept", 90.0)]);
+}
+
+#[gpui::test]
+fn a_marquee_always_moving_starts_by_itself(cx: &mut TestAppContext) {
+    let frames = |cx: &mut TestAppContext, trigger| {
+        let cx = stage(cx, move || {
+            div().mt(px(50.0)).w(px(60.0)).child(
+                Marquee::new("title", "A title far too long to fit in its box").trigger(trigger),
+            )
+        });
+        cx.update(|window, cx| window.simulate_next_frame(cx))
+    };
+    let still = frames(cx, MarqueeTrigger::Hover);
+    assert_eq!(frames(cx, MarqueeTrigger::Always), still + 1);
 }

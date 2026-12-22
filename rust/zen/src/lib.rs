@@ -83,6 +83,7 @@ mod radio_group;
 mod repeat;
 mod repeat_picker;
 mod resizable;
+mod rounded_clip;
 mod scroll;
 mod seek_bar;
 mod segmented;
@@ -178,7 +179,7 @@ pub use kbd::Kbd;
 pub use keypad::Keypad;
 pub use load_more::LoadMore;
 pub use locale::{ActiveLocale, Locale, set_locale};
-pub use marquee::{Marquee, MarqueeTrigger};
+pub use marquee::{Marquee, MarqueePart, MarqueeTrigger};
 pub use menu::{
     ContextMenu, Menu, MenuCheckboxItem, MenuEntry, MenuItem, MenuRadioGroup, MenuSub, Menubar,
 };
@@ -203,6 +204,7 @@ pub use radio_group::{Radio, RadioGroup};
 pub use repeat::{MonthDay, Repeat, RepeatUnit, describe_repeat, next_occurrences};
 pub use repeat_picker::RepeatPicker;
 pub use resizable::{ResizablePanel, ResizablePanelGroup};
+pub use rounded_clip::{RoundedClip, rounded_clip};
 pub use scroll::ScrollArea;
 pub use seek_bar::{SeekBar, SeekTimes, format_duration};
 pub use segmented::{Segmented, SegmentedItem};

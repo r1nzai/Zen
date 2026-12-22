@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Entity, FontWeight, IntoElement, SharedString, Window, div, linear_color_stop,
-    linear_gradient, prelude::*, px, rgb,
+    linear_gradient, linear_gradient_stops, prelude::*, px, rgb,
 };
 use zen::*;
 
@@ -627,6 +627,104 @@ pub fn icons(window: &mut Window, cx: &mut App) -> AnyElement {
                     ])
                     .hide_from(None),
                 )
+                .into_any_element(),
+        ),
+    ])
+}
+
+pub fn scrolling(window: &mut Window, cx: &mut App) -> AnyElement {
+    let t = cx.theme().tokens;
+    let many = kept("many rows", || true, window, cx);
+    let count = if *many.read(cx) { 12 } else { 2 };
+    let rows = move |count: usize| {
+        (0..count).map(move |i| {
+            div()
+                .flex_none()
+                .px(px(12.0))
+                .py(px(8.0))
+                .bg(t.primary.color(if i % 2 == 0 { 0.35 } else { 0.15 }))
+                .child(format!("Row {}", i + 1))
+        })
+    };
+    let area = |id: &'static str| {
+        ScrollArea::new(id)
+            .flex()
+            .flex_col()
+            .w(px(200.0))
+            .h(px(110.0))
+    };
+    let fade = linear_gradient_stops(
+        180.0,
+        &[
+            linear_color_stop(gpui::transparent_black(), 0.0),
+            linear_color_stop(gpui::black(), 0.1),
+            linear_color_stop(gpui::black(), 0.9),
+            linear_color_stop(gpui::transparent_black(), 1.0),
+        ],
+    );
+    let said = |name: &'static str| {
+        move |_: &gpui::ClickEvent, window: &mut Window, cx: &mut App| {
+            Toast::new(name).show(window, cx);
+        }
+    };
+    let round = |id: &'static str, variant| {
+        Button::new(id)
+            .variant(variant)
+            .size(ButtonSize::IconLg)
+            .rounded_full()
+            .label("Play")
+            .child(Icon::new(IconName::Play).size(px(20.0)))
+    };
+    demos([
+        (
+            "Rounded, and faded",
+            row()
+                .child(
+                    area("rounded")
+                        .rounded(px(24.0))
+                        .border_1()
+                        .border_color(t.tint.color(0.3))
+                        .children(rows(12)),
+                )
+                .child(area("faded").mask_image(fade).children(rows(12)))
+                .into_any_element(),
+        ),
+        (
+            "Its scrollbar's room kept, scrolling or not",
+            row()
+                .child(area("kept").stable_gutter().children(rows(count)))
+                .child(
+                    Button::new("rows")
+                        .variant(ButtonVariant::Outline)
+                        .on_click(move |_, _, cx| set(&many, cx, |many| *many = !*many))
+                        .child("More or fewer rows"),
+                )
+                .into_any_element(),
+        ),
+        (
+            "A Marquee of links",
+            div()
+                .w(px(160.0))
+                .text_size(px(14.0))
+                .child(
+                    Marquee::rich(
+                        "artists",
+                        [
+                            MarqueePart::link("Mira Vale", said("Mira Vale")),
+                            MarqueePart::text(", "),
+                            MarqueePart::link("The Harbour Lights", said("The Harbour Lights")),
+                        ],
+                    )
+                    .trigger(MarqueeTrigger::Always),
+                )
+                .into_any_element(),
+        ),
+        (
+            "Round buttons",
+            row()
+                .child(round("play", ButtonVariant::Default))
+                .child(round("play-outline", ButtonVariant::Outline))
+                .child(round("play-secondary", ButtonVariant::Secondary))
                 .into_any_element(),
         ),
     ])

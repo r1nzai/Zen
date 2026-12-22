@@ -13,6 +13,7 @@ use gpui::{
     px, quad, radial_gradient, transparent_black,
 };
 
+use crate::styles::corners;
 use crate::{ActiveTheme, ease};
 
 /// How long the light takes to fade out when the pointer leaves the window, and back in.
@@ -122,18 +123,11 @@ impl<E: Styled + ParentElement + IntoElement + 'static> GlowEdgeExt for E {
     fn glow_edge(mut self, window: &Window) -> GlowEdge<E> {
         let rem = window.rem_size();
         let style = self.style();
-        let radii = style.corner_radii.clone();
+        let corner_radii = corners(style, Pixels::ZERO, rem);
         let widths = style.border_widths.clone();
-        let length = |length: Option<gpui::AbsoluteLength>| {
+        let width = |length: Option<gpui::AbsoluteLength>| {
             length.map_or(Pixels::ZERO, |length| length.to_pixels(rem))
         };
-        let corner_radii = Corners {
-            top_left: length(radii.top_left),
-            top_right: length(radii.top_right),
-            bottom_right: length(radii.bottom_right),
-            bottom_left: length(radii.bottom_left),
-        };
-        let width = |width: Option<gpui::AbsoluteLength>| length(width);
         let border_widths = Edges {
             top: width(widths.top),
             right: width(widths.right),
@@ -190,7 +184,7 @@ pub(crate) fn edge_light_layer(
             window.paint_quad(
                 quad(
                     bounds,
-                    corner_radii,
+                    corner_radii.clamp_radii_for_quad_size(bounds.size),
                     edge_light(
                         t.glow.color(0.7 * strength),
                         t.glow_2.color(0.2 * strength),

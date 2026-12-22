@@ -9,7 +9,7 @@ use crate::{
     interaction::control_focus,
     motion::ease,
     pointer::edge_light_layer,
-    styles::{ring, spread, top_light},
+    styles::{corners, ring, spread, top_light},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -215,6 +215,8 @@ impl RenderOnce for Button {
             _ if self.size == ButtonSize::IconXs => t.radius - 2.0,
             _ => t.radius,
         });
+        // Its own, or those it's been given: what's drawn over it follows them.
+        let corners = corners(&self.style, radius, window.rem_size());
         let k = t.glow_k();
         let glow =
             |blur: f32, spread: f32, color: Hsla| css_shadow(color, 0.0, 0.0, blur, spread, false);
@@ -326,7 +328,10 @@ impl RenderOnce for Button {
                         div()
                             .absolute()
                             .inset_0()
-                            .rounded(radius)
+                            .rounded_tl(corners.top_left)
+                            .rounded_tr(corners.top_right)
+                            .rounded_br(corners.bottom_right)
+                            .rounded_bl(corners.bottom_left)
                             .bg(linear_gradient(
                                 180.0,
                                 linear_color_stop(white(0.16), 0.0),
@@ -359,7 +364,7 @@ impl RenderOnce for Button {
                         b.hover(move |s| s.bg(hover_bg).border_color(hover_border))
                     })
                     .child(
-                        edge_light_layer(gpui::Corners::all(radius), gpui::Edges::all(px(1.0)))
+                        edge_light_layer(corners, gpui::Edges::all(px(1.0)))
                             .absolute()
                             .inset_0(),
                     );

@@ -45,6 +45,11 @@ pub const GROUPS: &[(&str, &[Page])] = &[
                 },
             ),
             (
+                "Scrolling",
+                "ScrollArea: rounded, faded at its edges, with room kept for the scrollbar",
+                |window, cx| live::scrolling(window, cx),
+            ),
+            (
                 "Icons",
                 "Icon: Zen's own, and an app's by path",
                 live::icons,
