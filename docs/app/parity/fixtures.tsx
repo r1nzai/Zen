@@ -149,6 +149,12 @@ import {
     TreeCell,
     TreeLabel,
     useTree,
+    ResizableHandle,
+    ResizablePanel,
+    ResizablePanelGroup,
+    SortableHandle,
+    SortableItem,
+    SortableList,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
@@ -1758,6 +1764,40 @@ function TreeScene() {
     );
 }
 
+function ResizableScene() {
+    return (
+        <div className="flex flex-col gap-4 p-4">
+            <ResizablePanelGroup className="border-tint/10 h-40 rounded-xl border">
+                <ResizablePanel defaultSize={30} minSize={20} maxSize={50}>
+                    <div className="p-4 text-sm">Accounts</div>
+                </ResizablePanel>
+                <ResizableHandle />
+                <ResizablePanel>
+                    <ResizablePanelGroup orientation="vertical">
+                        <ResizablePanel defaultSize={65}>
+                            <div className="flex h-full items-center justify-center text-sm">Transactions</div>
+                        </ResizablePanel>
+                        <ResizableHandle />
+                        <ResizablePanel>
+                            <div className="flex h-full items-center justify-center text-sm">Details</div>
+                        </ResizablePanel>
+                    </ResizablePanelGroup>
+                </ResizablePanel>
+            </ResizablePanelGroup>
+            <SortableList value={['Rent', 'Groceries', 'Transport']} onValueChange={() => {}} className="gap-1">
+                {['Rent', 'Groceries', 'Transport'].map((name) => (
+                    <SortableItem key={name} id={name}>
+                        <div className="border-tint/[0.07] flex items-center gap-2 rounded-xl border p-1 text-sm">
+                            <SortableHandle id={name} label={name} />
+                            {name}
+                        </div>
+                    </SortableItem>
+                ))}
+            </SortableList>
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1799,6 +1839,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    resizable: ResizableScene,
     tree: TreeScene,
     'table-scrolled': TableScrolledScene,
     table: TableScene,

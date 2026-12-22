@@ -62,6 +62,7 @@ const names = args.length
           'menus',
           'selects',
           'combobox',
+          'resizable',
           'tree',
           'table-scrolled',
           'table',

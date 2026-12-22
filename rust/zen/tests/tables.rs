@@ -6,8 +6,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use common::*;
 use gpui::{
-    AnyElement, App, IntoElement, Modifiers, ParentElement, RenderOnce, ScrollHandle, Styled,
-    TestAppContext, VisualTestContext, Window, div, px,
+    AnyElement, App, IntoElement, Modifiers, ParentElement, RenderOnce, ScrollHandle, SharedString,
+    Styled, TestAppContext, VisualTestContext, Window, div, px,
 };
 use zen::*;
 
@@ -286,4 +286,191 @@ fn a_tree_row_folds_away_before_it_goes(cx: &mut TestAppContext) {
     click(cx, 20.0, 18.0);
     run(cx, &[0, 100, 300, 300]);
     assert_eq!(shown.borrow().len(), 6);
+}
+
+#[gpui::test]
+fn panels_are_resized_by_pointer_and_keyboard(cx: &mut TestAppContext) {
+    let layouts = log();
+    let l = layouts.clone();
+    let cx = stage(cx, move || {
+        let l = l.clone();
+        ResizablePanelGroup::new("g")
+            .panel(
+                ResizablePanel::new("a")
+                    .default_size(30.0)
+                    .min_size(20.0)
+                    .max_size(50.0),
+            )
+            .panel(ResizablePanel::new("b"))
+            .on_layout(move |sizes, _, _| l.borrow_mut().push(sizes.to_vec()))
+            .w(px(201.0))
+            .h(px(100.0))
+    });
+    drag(cx, 60.0, &[70.0, 80.0, 400.0], 50.0);
+    assert_eq!(
+        *layouts.borrow(),
+        [[35.0, 65.0], [40.0, 60.0], [50.0, 50.0]]
+    );
+    layouts.borrow_mut().clear();
+    // It has the focus now.
+    press(cx, "left home left end");
+    assert_eq!(
+        *layouts.borrow(),
+        [[45.0, 55.0], [20.0, 80.0], [50.0, 50.0]]
+    );
+}
+
+/// Four rows 40px tall in a list, with their handles at the start.
+fn list_stage<'a>(
+    cx: &'a mut TestAppContext,
+    order: &Rc<RefCell<Vec<SharedString>>>,
+) -> &'a mut VisualTestContext {
+    let order = order.clone();
+    stage(cx, move || {
+        let order = order.clone();
+        with(move |window: &mut Window, cx: &mut App| {
+            let ids = order.borrow().clone();
+            let on_change = move |ids: &[SharedString], _: &mut Window, _: &mut App| {
+                *order.borrow_mut() = ids.to_vec();
+            };
+            let sorting = use_sortable("s", ids.clone(), on_change, window, cx);
+            ids.into_iter()
+                .fold(SortableList::new(&sorting), |list, id| {
+                    let row = div()
+                        .h(px(40.0))
+                        .child(sorting.handle(id.clone(), id.clone()));
+                    list.item(id, row)
+                })
+                .w(px(200.0))
+        })
+    })
+}
+
+fn order(ids: &str) -> Rc<RefCell<Vec<SharedString>>> {
+    let ids = ids.chars().map(|c| c.to_string().into());
+    Rc::new(RefCell::new(ids.collect()))
+}
+
+fn read(order: &Rc<RefCell<Vec<SharedString>>>) -> String {
+    order.borrow().concat()
+}
+
+#[gpui::test]
+fn a_list_is_put_in_order_by_dragging(cx: &mut TestAppContext) {
+    let set = order("abcd");
+    let cx = list_stage(cx, &set);
+    // Past the middle of the next is where it takes its place.
+    hold(cx, (16.0, 20.0), &[(16.0, 40.0), (16.0, 59.0)]);
+    let_go(cx, 16.0, 59.0);
+    assert_eq!(read(&set), "abcd");
+    hold(cx, (16.0, 20.0), &[(16.0, 40.0), (16.0, 105.0)]);
+    assert_eq!(read(&set), "abcd");
+    let_go(cx, 16.0, 105.0);
+    assert_eq!(read(&set), "bcad");
+    hold(cx, (16.0, 140.0), &[(16.0, 100.0), (16.0, -50.0)]);
+    let_go(cx, 16.0, -50.0);
+    assert_eq!(read(&set), "dbca");
+}
+
+#[gpui::test]
+fn a_list_is_put_in_order_from_the_keyboard(cx: &mut TestAppContext) {
+    let set = order("abcd");
+    let cx = list_stage(cx, &set);
+    // Arrows do nothing until it's picked up; the focus goes along.
+    press(cx, "tab down space down down space down");
+    assert_eq!(read(&set), "bcad");
+    press(cx, "enter up up up escape");
+    assert_eq!(read(&set), "bcad");
+    press(cx, "enter up enter");
+    assert_eq!(read(&set), "bacd");
+}
+
+#[gpui::test]
+fn a_dragged_row_and_its_neighbours_move_and_settle(cx: &mut TestAppContext) {
+    let set = order("abcd");
+    let cx = list_stage(cx, &set);
+    cx.update(|_, cx| cx.set_reduce_motion(false));
+    hold(cx, (16.0, 20.0), &[(16.0, 70.0)]);
+    run(cx, &[0, 100, 100, 100]);
+    let_go(cx, 16.0, 70.0);
+    run(cx, &[0, 100, 100, 100]);
+    assert_eq!(read(&set), "bacd");
+}
+
+/// home (rent, power), food (coffee) as a table's rows, 41px each, under no header.
+fn planner_stage<'a>(
+    cx: &'a mut TestAppContext,
+    nodes: &Rc<RefCell<Vec<SortableNode>>>,
+) -> &'a mut VisualTestContext {
+    let nodes = nodes.clone();
+    stage(cx, move || {
+        let nodes = nodes.clone();
+        with(move |window: &mut Window, cx: &mut App| {
+            let tree = nodes.borrow().clone();
+            let on_change = move |next: &[SortableNode], _: &mut Window, _: &mut App| {
+                *nodes.borrow_mut() = next.to_vec();
+            };
+            let groups = |id: &str| id == "home" || id == "food";
+            let sorting = use_sortable_tree("s", tree.clone(), on_change, window, cx)
+                .accepts(move |id, parent| groups(id) == parent.is_none());
+            let rows = flatten_tree(&tree, &|n| n.id.clone(), &|n| &n.children, &|_| true);
+            let rows = rows.into_iter().map(|row| {
+                let handle = sorting.handle(row.key.clone(), row.key.clone());
+                let cell = TableCell::new().py(px(4.0)).child(handle);
+                sorting.row(row.key.clone(), TableRow::new(row.key).cell(cell))
+            });
+            let rows: Vec<_> = rows.collect();
+            TableContainer::new("c", Table::new("t").rows(rows)).w(px(300.0))
+        })
+    })
+}
+
+fn plan() -> Rc<RefCell<Vec<SortableNode>>> {
+    let n = |id: &'static str| SortableNode::new(id);
+    Rc::new(RefCell::new(vec![
+        n("home").children([n("rent"), n("power")]),
+        n("food").children([n("coffee")]),
+    ]))
+}
+
+fn written(nodes: &[SortableNode]) -> String {
+    let nodes = nodes.iter().map(|node| match node.children.as_slice() {
+        [] => node.id.to_string(),
+        children => format!("{}({})", node.id, written(children)),
+    });
+    nodes.collect::<Vec<_>>().join(" ")
+}
+
+#[gpui::test]
+fn table_rows_are_dragged_into_other_groups(cx: &mut TestAppContext) {
+    let nodes = plan();
+    let cx = planner_stage(cx, &nodes);
+    assert_eq!(written(&nodes.borrow()), "home(rent power) food(coffee)");
+    // Rent, to under coffee's middle: into food, after coffee.
+    let y = |row: f32| 1.0 + 41.0 * (row + 0.5);
+    hold(cx, (30.0, y(1.0)), &[(30.0, y(2.0)), (30.0, y(4.3))]);
+    let_go(cx, 30.0, y(4.3));
+    assert_eq!(written(&nodes.borrow()), "home(power) food(coffee rent)");
+    // Food with what's in it, to the top.
+    hold(cx, (30.0, y(2.0)), &[(30.0, y(1.0)), (30.0, 5.0)]);
+    let_go(cx, 30.0, 5.0);
+    assert_eq!(written(&nodes.borrow()), "food(coffee rent) home(power)");
+    // Under the one over it, a level in.
+    hold(cx, (30.0, y(2.0)), &[(40.0, y(2.0)), (54.0, y(2.0))]);
+    let_go(cx, 54.0, y(2.0));
+    assert_eq!(written(&nodes.borrow()), "food(coffee(rent)) home(power)");
+}
+
+#[gpui::test]
+fn table_rows_are_moved_between_groups_from_the_keyboard(cx: &mut TestAppContext) {
+    let nodes = plan();
+    let cx = planner_stage(cx, &nodes);
+    press(cx, "tab tab space down");
+    assert_eq!(written(&nodes.borrow()), "home(power rent) food(coffee)");
+    press(cx, "right");
+    assert_eq!(written(&nodes.borrow()), "home(power(rent)) food(coffee)");
+    press(cx, "left down");
+    assert_eq!(written(&nodes.borrow()), "home(power) food(rent coffee)");
+    press(cx, "escape");
+    assert_eq!(written(&nodes.borrow()), "home(rent power) food(coffee)");
 }

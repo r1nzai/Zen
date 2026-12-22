@@ -15,7 +15,7 @@ use gpui::{
 };
 
 use crate::{
-    ActiveLocale, ActiveTheme, Icon, IconName, TextSize, Tokens, ZenTextExt,
+    ActiveLocale, ActiveTheme, Icon, IconName, Sortable, TextSize, Tokens, ZenTextExt,
     interaction::control_focus, macros::styled_parent, styles::ring, tree::Fold,
 };
 use container::View;
@@ -152,6 +152,7 @@ pub struct TableRow {
     pub(crate) line: f32,
     pub(crate) focus: Option<FocusHandle>,
     pub(crate) shell: Option<Shell>,
+    pub(crate) sorting: Option<(Sortable, SharedString)>,
 }
 
 impl TableRow {
@@ -168,6 +169,7 @@ impl TableRow {
             line: 1.0,
             focus: None,
             shell: None,
+            sorting: None,
         }
     }
 
@@ -275,6 +277,10 @@ impl TableRow {
             folding: self.folding,
             line: self.line,
             focus: self.focus,
+            sorting: self.sorting.map(|(sortable, id)| {
+                let look = sortable.look(&id);
+                (sortable, id, look)
+            }),
         }
     }
 }

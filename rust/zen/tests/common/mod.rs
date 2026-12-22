@@ -63,6 +63,20 @@ pub fn drag(cx: &mut VisualTestContext, from: f32, to: &[f32], y: f32) {
     cx.simulate_mouse_up(at(end, y), MouseButton::Left, none);
 }
 
+/// Takes hold at `from` and goes through `to`, without letting go.
+pub fn hold(cx: &mut VisualTestContext, from: (f32, f32), to: &[(f32, f32)]) {
+    let none = Modifiers::default();
+    cx.simulate_mouse_move(at(from.0, from.1), None, none);
+    cx.simulate_mouse_down(at(from.0, from.1), MouseButton::Left, none);
+    for &(x, y) in to {
+        cx.simulate_mouse_move(at(x, y), MouseButton::Left, none);
+    }
+}
+
+pub fn let_go(cx: &mut VisualTestContext, x: f32, y: f32) {
+    cx.simulate_mouse_up(at(x, y), MouseButton::Left, Modifiers::default());
+}
+
 /// Presses keys and lets them go: Space and Enter click as they come up.
 pub fn press(cx: &mut VisualTestContext, keys: &'static str) {
     for key in keys.split(' ') {

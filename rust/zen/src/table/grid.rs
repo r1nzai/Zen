@@ -8,15 +8,15 @@ use std::{
 };
 
 use gpui::{
-    AnyElement, App, AvailableSpace, Background, BorderStyle, Bounds, Corners, Display, Element,
-    ElementId, FlexDirection, FocusHandle, GlobalElementId, Hitbox, HitboxBehavior, Hsla,
-    InspectorElementId, IntoElement, LayerEffects, LayoutId, Length, Painted, Pixels, Point,
-    Refineable, Role, Stateful, Style, StyleRefinement, Window, fill, linear_color_stop,
-    linear_gradient, outline, point, prelude::*, px, relative,
+    AnyElement, App, AvailableSpace, BackdropStyle, Background, BorderStyle, Bounds, Corners,
+    Display, Element, ElementId, FlexDirection, FocusHandle, GlobalElementId, Hitbox,
+    HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayerEffects, LayoutId, Length, Painted,
+    Pixels, Point, Refineable, Role, SharedString, Stateful, Style, StyleRefinement, Window, fill,
+    linear_color_stop, linear_gradient, outline, point, prelude::*, px, relative,
 };
 
 use super::{Part, container::View};
-use crate::{ActiveTheme, Motion, Pose, ease};
+use crate::{ActiveTheme, Motion, Pose, Sortable, ease, sortable::Look};
 
 const MOVE_MS: f32 = 320.0;
 const ENTER_MS: f32 = 260.0;
@@ -52,7 +52,11 @@ pub(super) struct Row {
     /// How much of its divider shows.
     pub line: f32,
     pub focus: Option<FocusHandle>,
+    pub sorting: Option<Sorting>,
 }
+
+/// A row put in order by dragging: by what, its id in that, and how it shows now.
+type Sorting = (Sortable, SharedString, Look);
 
 pub(super) struct Cell {
     pub child: Option<AnyElement>,
@@ -117,6 +121,7 @@ struct Board {
 struct Seen {
     /// From the table's top.
     top: Pixels,
+    height: Pixels,
     /// Where the table was when it was painted.
     origin: Point<Pixels>,
     painted: Option<Painted>,
@@ -152,6 +157,7 @@ pub(super) struct Placed {
     index: usize,
     folding: bool,
     focus: Option<FocusHandle>,
+    sorting: Option<Sorting>,
 }
 
 /// Where the sticky parts are, and which have rows under them.
@@ -285,6 +291,11 @@ impl Element for Grid {
                 (_, Flow::Cells) => t.tint.color(0.07),
                 _ => t.tint.color(0.0),
             };
+            let look = row
+                .sorting
+                .as_ref()
+                .map(|sorting| sorting.2)
+                .unwrap_or_default();
             let cells = Cells {
                 cells: cells.collect(),
                 part: row.part,
@@ -294,9 +305,10 @@ impl Element for Grid {
                 },
                 line: line.opacity(row.line),
                 divided: row.flow == Flow::Cells,
+                lifted: look.lifted.then(|| t.primary.color(0.6)),
                 ring: focused.then(|| t.ring.color(0.6)),
                 tint: (row.part == Part::Body && row.flow == Flow::Cells).then(|| {
-                    if row.selected {
+                    if row.selected || look.lifted || look.lit {
                         (t.primary.color(0.09), t.primary.color(0.09))
                     } else {
                         (t.tint.color(0.0), t.tint.color(0.035))
@@ -325,6 +337,7 @@ impl Element for Grid {
                 index: index.saturating_sub(heads),
                 folding: row.folding,
                 focus: row.focus,
+                sorting: row.sorting,
             });
         }
         let mut style = Style {
@@ -374,6 +387,7 @@ impl Element for Grid {
             }
         };
         self.follow(bounds, rows, window, cx);
+        self.sort(bounds, rows, edges.view, window, cx);
         self.reveal(rows, edges.view, window);
         for row in rows.iter_mut().filter(|row| row.part == Part::Body) {
             row.element.prepaint(window, cx);
@@ -409,8 +423,26 @@ impl Element for Grid {
         cx: &mut App,
     ) {
         let now = cx.background_executor().now();
+        let sortable = sorting(rows);
+        if let Some(sortable) = &sortable {
+            sortable.listen(window);
+        }
+        let above = |row: &Placed| {
+            row.sorting
+                .as_ref()
+                .is_some_and(|sorting| sorting.2.above())
+        };
         for row in rows.iter_mut().filter(|row| row.part == Part::Body) {
-            let effects = self.effects(row, now, cx);
+            if above(row) {
+                continue;
+            }
+            let mut effects = self.effects(row, now, cx);
+            if let Some((sortable, id, _)) = &row.sorting {
+                let by = sortable.offset(id, window, cx);
+                if by != px(0.0) {
+                    effects.get_or_insert_default().translate.y += by;
+                }
+            }
             let mut painted = None;
             let mut paint = |window: &mut Window| {
                 painted = Some(window.record_painted(|window| row.element.paint(window, cx)));
@@ -440,6 +472,12 @@ impl Element for Grid {
             (Part::Foot, edges.foot, edges.bottom),
         ];
         for (part, strip, under) in sticky {
+            // Rows being dragged go over the header, as over the other rows.
+            if part == Part::Foot {
+                for row in rows.iter_mut().filter(|row| above(row)) {
+                    self.paint_dragged(row, bounds, window, cx);
+                }
+            }
             if let Some(mut strip) = strip.filter(|_| under) {
                 strip.origin.x = edges.view.left();
                 strip.size.width = edges.view.size.width;
@@ -449,7 +487,15 @@ impl Element for Grid {
                 row.element.paint(window, cx);
             }
         }
+        if let Some(sortable) = sortable {
+            sortable.paint_line(window, cx);
+        }
     }
+}
+
+fn sorting(rows: &[Placed]) -> Option<Sortable> {
+    let mut sorting = rows.iter().filter_map(|row| row.sorting.as_ref());
+    sorting.next().map(|sorting| sorting.0.clone())
 }
 
 /// The header or footer frosting the rows under it, which fade out as they reach it.
@@ -533,13 +579,16 @@ impl Grid {
             .iter()
             .filter(|row| row.part == Part::Body)
             .map(|row| {
-                let top = window.layout_bounds(row.node).top() - table.top();
-                (row.id.clone(), top)
+                let place = window.layout_bounds(row.node);
+                (
+                    row.id.clone(),
+                    (place.top() - table.top(), place.size.height),
+                )
             })
             .collect();
         let changed = body.iter().map(|(id, _)| id).ne(board.order.iter());
         let mut before = std::mem::take(&mut board.seen);
-        for ((id, top), folding_now) in body.iter().zip(folds) {
+        for ((id, (top, height)), folding_now) in body.iter().zip(folds) {
             let was = before.remove(id);
             if changed && !still && !first && !folding {
                 let motion = match &was {
@@ -561,6 +610,7 @@ impl Grid {
             }
             let seen = Seen {
                 top: *top,
+                height: *height,
                 origin: table.origin,
                 painted: None,
                 folding: folding_now,
@@ -576,6 +626,33 @@ impl Grid {
         if changed {
             board.order = body.into_iter().map(|(id, _)| id).collect();
         }
+    }
+
+    /// Tells what puts the rows in order where they are; it moves them, not the table, while they
+    /// are being put in order.
+    fn sort(
+        &self,
+        bounds: Bounds<Pixels>,
+        rows: &[Placed],
+        view: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &App,
+    ) {
+        let Some(sortable) = sorting(rows) else {
+            return;
+        };
+        let places: Vec<_> = rows
+            .iter()
+            .filter_map(|row| {
+                let id = row.sorting.as_ref()?.1.clone();
+                Some((id, window.layout_bounds(row.node)))
+            })
+            .collect();
+        if sortable.is_active() {
+            self.board.borrow_mut().moving.clear();
+        }
+        let scroll = self.view.as_ref().map(|view| &view.scroll);
+        sortable.follow(places, bounds.origin, view, scroll, window, cx);
     }
 
     /// Scrolls a row the keyboard has just moved to into view, between the header and the footer.
@@ -608,6 +685,41 @@ impl Grid {
             scroll.set_offset(to);
             window.request_animation_frame();
         }
+    }
+
+    /// A row on its way with the pointer, frosting what it passes over.
+    fn paint_dragged(
+        &self,
+        row: &mut Placed,
+        table: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some((sortable, id, _)) = &row.sorting else {
+            return;
+        };
+        let place = self.board.borrow();
+        let place = place.seen.get(&row.id).map(|seen| (seen.top, seen.height));
+        let (top, height) = place.unwrap_or_default();
+        let bounds = Bounds {
+            origin: table.origin + point(px(0.0), top),
+            size: gpui::size(table.size.width, height),
+        };
+        let effects = LayerEffects {
+            translate: point(px(0.0), sortable.offset(id, window, cx)),
+            backdrop: Some(BackdropStyle {
+                bounds,
+                corner_radii: Corners::default(),
+                blur: BLUR,
+                saturation: SATURATION,
+            }),
+            ..LayerEffects::default()
+        };
+        let card = cx.theme().tokens.card.color(0.8);
+        window.paint_effects(effects, |window| {
+            window.paint_quad(fill(bounds, card));
+            row.element.paint(window, cx);
+        });
     }
 
     fn effects(&self, row: &Placed, now: Instant, cx: &App) -> Option<LayerEffects> {
@@ -684,6 +796,8 @@ struct Cells {
     /// The row's colour at rest and under the pointer.
     tint: Option<(Hsla, Hsla)>,
     frost: Hsla,
+    /// The lines along a picked-up row's top and bottom.
+    lifted: Option<Hsla>,
     /// The focused row's outline.
     ring: Option<Hsla>,
     /// The line along a sticky cell's end.
@@ -855,6 +969,15 @@ impl Element for Cells {
                 line.size.width -= left + right;
             }
             window.paint_quad(fill(line, self.line));
+        }
+        if let Some(color) = self.lifted {
+            for y in [bounds.top(), bounds.bottom() - px(3.0)] {
+                let line = Bounds::new(
+                    point(bounds.left(), y),
+                    gpui::size(bounds.size.width, px(2.0)),
+                );
+                window.paint_quad(fill(line, color));
+            }
         }
         if let Some(ring) = self.ring {
             window.paint_quad(outline(bounds, ring, BorderStyle::Solid).border_widths(px(2.0)));

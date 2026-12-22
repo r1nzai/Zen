@@ -22,14 +22,15 @@ use zen::{
     MenuSub, Menubar, Meter, MoneyInput, MonthDay, MonthPicker, Motion, NavigationMenu,
     NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader,
     Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing, Radio, RadioCard, RadioCards,
-    RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ScrollArea, SeekBar, SeekTimes,
-    Segmented, SegmentedItem, Select, SelectItem, Separator, SheetSide, SideNav, SideNavGroup,
-    SideNavLink, Slider, SliderSize, SortDirection, Sparkline, SparklineTone, Stat, StatRow,
-    StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Table,
-    TableCell, TableContainer, TableEmpty, TableHead, TableOfContents, TableRow, Tabs, TabsVariant,
-    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast,
-    Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Toolbar, ToolbarSeparator,
-    TreeOptions, Trend, ZenTextExt, css_shadow, use_tree,
+    RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ResizablePanel, ResizablePanelGroup,
+    ScrollArea, SeekBar, SeekTimes, Segmented, SegmentedItem, Select, SelectItem, Separator,
+    SheetSide, SideNav, SideNavGroup, SideNavLink, Slider, SliderSize, SortDirection, SortableList,
+    Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab,
+    TabBar, TabBarItem, TabPanel, Table, TableCell, TableContainer, TableEmpty, TableHead,
+    TableOfContents, TableRow, Tabs, TabsVariant, TagInput, TextSize, Textarea, ThemeToggle,
+    TimeField, TimeOfDay, Timeline, TimelineItem, Toast, Toaster, Toggle, ToggleGroup,
+    ToggleGroupItem, Tokens, Tone, Toolbar, ToolbarSeparator, TreeOptions, Trend, ZenTextExt,
+    css_shadow, use_sortable, use_tree,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -613,6 +614,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "resizable" => resizable(),
         "tree" => tree(),
         "table-scrolled" => table_scrolled(),
         "table" => table(),
@@ -2182,6 +2184,78 @@ fn tree() -> AnyElement {
     PlannerTree.into_any_element()
 }
 
+#[derive(IntoElement)]
+struct Panels;
+
+impl RenderOnce for Panels {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let t = zen::ActiveTheme::theme(cx).tokens;
+        let middle = |text: &'static str| {
+            div()
+                .size_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text(TextSize::Sm)
+                .child(text)
+        };
+        let inner = ResizablePanelGroup::new("inner")
+            .vertical()
+            .panel(
+                ResizablePanel::new("list")
+                    .default_size(65.0)
+                    .child(middle("Transactions")),
+            )
+            .panel(ResizablePanel::new("details").child(middle("Details")));
+        let panels = ResizablePanelGroup::new("outer")
+            .panel(
+                ResizablePanel::new("accounts")
+                    .default_size(30.0)
+                    .min_size(20.0)
+                    .max_size(50.0)
+                    .child(div().p(px(16.0)).text(TextSize::Sm).child("Accounts")),
+            )
+            .panel(ResizablePanel::new("main").child(inner))
+            .h(px(160.0))
+            .flex_none()
+            .rounded(px(t.radius + 2.0))
+            .border_1()
+            .border_color(t.tint.color(0.1));
+        let names = ["Rent", "Groceries", "Transport"];
+        let sorting = use_sortable("list", names, |_, _, _| {}, window, cx);
+        let list = names
+            .into_iter()
+            .fold(SortableList::new(&sorting), |list, name| {
+                list.item(
+                    name,
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .rounded(px(t.radius + 2.0))
+                        .border_1()
+                        .border_color(t.tint.color(0.07))
+                        .p(px(4.0))
+                        .text(TextSize::Sm)
+                        .child(sorting.handle(name, name))
+                        .child(name),
+                )
+            });
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .gap(px(16.0))
+            .p(px(16.0))
+            .child(panels)
+            .child(list.gap(px(4.0)))
+    }
+}
+
+fn resizable() -> AnyElement {
+    Panels.into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -2237,6 +2311,7 @@ pub const NAMES: &[&str] = &[
     "table",
     "table-scrolled",
     "tree",
+    "resizable",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {
