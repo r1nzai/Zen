@@ -7,6 +7,10 @@ For GPUI only: the web library is still 0.27.0.
 ### GPUI
 
 - **Skeleton**: a round one (`rounded_full()`) drew nothing, and a thin one had pointed ends.
+- Moving the focus in one scrolling list no longer scrolls others.
+- **Carousel**: a slide the keyboard focuses settles whole in view, where it could snap back to half cut off.
+- A Button inside a `WindowControlArea::Max` counts as the maximize button again, so Windows 11 shows its snap layouts.
+- The engine is at a new `rev`: change it in both lines.
 
 ## 0.30.0
 

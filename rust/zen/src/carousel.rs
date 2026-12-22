@@ -136,6 +136,9 @@ impl Carousel {
             return;
         }
         state.moved = None;
+        let index = self
+            .keeps_focus_in_view(state, stops, most, window, cx)
+            .unwrap_or(index);
         if let Some(&start) = state.starts.get(index) {
             let to = start.min(most);
             if (to - scrolled).abs() > px(0.5) {
@@ -144,6 +147,37 @@ impl Carousel {
                 window.request_animation_frame();
             }
         }
+    }
+
+    /// The nearest stop that has the whole of what the keyboard's focus is on in the slides: the
+    /// nearest of all can cut it off again.
+    fn keeps_focus_in_view(
+        &self,
+        state: &State,
+        stops: usize,
+        most: Pixels,
+        window: &Window,
+        cx: &App,
+    ) -> Option<usize> {
+        let focused = window
+            .focused(cx)
+            .filter(|_| window.last_input_was_keyboard())
+            .filter(|_| {
+                self.focus.contains_focused(window, cx) && !self.focus.is_focused(window)
+            })?;
+        let (at, view) = (window.focus_bounds(&focused)?, state.scroll.bounds());
+        let scrolled = -state.scroll.offset().x;
+        let half = px(0.5);
+        let shows = |to: Pixels| {
+            let left = at.left() + scrolled - to;
+            left >= view.left() - half && left + at.size.width <= view.right() + half
+        };
+        let away = |to: Pixels| f32::from((to - scrolled).abs());
+        (0..stops.min(state.starts.len()))
+            .map(|i| (i, state.starts[i].min(most)))
+            .filter(|(_, to)| shows(*to))
+            .min_by(|(_, a), (_, b)| away(*a).total_cmp(&away(*b)))
+            .map(|(i, _)| i)
     }
 
     fn listen(&self, window: &mut Window) {

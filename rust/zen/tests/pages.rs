@@ -2,7 +2,11 @@
 
 mod common;
 
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    rc::Rc,
+};
 
 use common::*;
 use gpui::{
@@ -389,4 +393,43 @@ fn a_marquee_always_moving_starts_by_itself(cx: &mut TestAppContext) {
     };
     assert!(!moves(cx, MarqueeTrigger::Hover));
     assert!(moves(cx, MarqueeTrigger::Always));
+}
+
+#[gpui::test]
+fn a_focused_tile_settles_whole_in_view(cx: &mut TestAppContext) {
+    let at = Rc::new(Cell::new(px(0.0)));
+    let seen = at.clone();
+    let cx = &mut stage(cx, move || {
+        let seen = seen.clone();
+        with(move |window: &mut Window, cx: &mut App| {
+            let slides = use_carousel("shelf", window, cx);
+            // 100px tiles 16px apart in a 400px row: the fourth is half in view.
+            let tiles = (0..10).map(|i| {
+                let seen = seen.clone();
+                CarouselItem::new().w(px(100.0)).child(
+                    div()
+                        .on_children_prepainted(move |bounds, _, _| {
+                            if i == 3 {
+                                seen.set(bounds[0].right())
+                            }
+                        })
+                        .child(div().size_full())
+                        .id(("tile", i as usize))
+                        .h(px(50.0))
+                        .tab_index(0),
+                )
+            });
+            div()
+                .w(px(400.0))
+                .child(CarouselContent::new(&slides).items(tiles))
+        })
+    });
+    // The row, then its tiles.
+    press(cx, "tab tab tab tab tab");
+    run(cx, &[16; 60]);
+    assert!(
+        (px(100.0)..=px(400.5)).contains(&at.get()),
+        "{:?}",
+        at.get()
+    );
 }
