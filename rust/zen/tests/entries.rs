@@ -10,7 +10,7 @@ use zen::*;
 fn number_fields_step_type_and_settle_in_range(cx: &mut TestAppContext) {
     let (changes, commits) = (log(), log());
     let (heard, done) = (changes.clone(), commits.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (heard, done) = (heard.clone(), done.clone());
         div().w(px(200.0)).child(
             NumberField::new("n")
@@ -40,11 +40,11 @@ fn number_fields_step_type_and_settle_in_range(cx: &mut TestAppContext) {
     changes.borrow_mut().clear();
     commits.borrow_mut().clear();
     press(cx, "ctrl-a");
-    cx.simulate_input("99");
+    type_in(cx, "99");
     assert_eq!(changes.borrow().last(), Some(&(Some(99.0), Input)));
     assert!(commits.borrow().is_empty());
     cx.update(|window, cx| window.blur(cx));
-    cx.run_until_parked();
+    cx.run_until_parked_with_frame();
     assert_eq!(changes.borrow().last(), Some(&(Some(20.0), Input)));
     assert_eq!(*commits.borrow(), [Some(20.0)]);
     // At its most, + does nothing.
@@ -56,7 +56,7 @@ fn number_fields_step_type_and_settle_in_range(cx: &mut TestAppContext) {
 fn code_inputs_fill_from_typing_and_pasting(cx: &mut TestAppContext) {
     let (typed, codes) = (log(), log());
     let (heard, done) = (typed.clone(), codes.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (heard, done) = (heard.clone(), done.clone());
         CodeInput::new("c")
             .length(4)
@@ -65,11 +65,11 @@ fn code_inputs_fill_from_typing_and_pasting(cx: &mut TestAppContext) {
     });
     // Whichever box is pressed, typing goes on from the end.
     click(cx, 160.0, 20.0);
-    cx.simulate_input("1x2");
+    type_in(cx, "1x2");
     assert_eq!(*typed.borrow(), ["1", "12"]);
     press(cx, "left backspace");
     assert_eq!(typed.borrow().last().unwrap(), "1");
-    cx.write_to_clipboard(ClipboardItem::new_string("2-3 4 5".into()));
+    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("2-3 4 5".into())));
     press(cx, "ctrl-v");
     assert_eq!(*codes.borrow(), ["1234"]);
 }
@@ -78,7 +78,7 @@ fn code_inputs_fill_from_typing_and_pasting(cx: &mut TestAppContext) {
 fn tag_inputs_add_take_back_and_remove(cx: &mut TestAppContext) {
     let tags = log();
     let heard = tags.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         div().w(px(300.0)).child(
             TagInput::new("t")
@@ -88,24 +88,24 @@ fn tag_inputs_add_take_back_and_remove(cx: &mut TestAppContext) {
     });
     let last = || tags.borrow().last().cloned().unwrap_or_default();
     click(cx, 100.0, 20.0);
-    cx.simulate_input("food,");
+    type_in(cx, "food,");
     assert_eq!(last(), "food");
-    cx.simulate_input("rent");
+    type_in(cx, "rent");
     press(cx, "enter");
     assert_eq!(last(), "food rent");
     // Refused, it stays to be put right.
-    cx.simulate_input("x,");
-    cx.simulate_input("y,");
+    type_in(cx, "x,");
+    type_in(cx, "y,");
     assert_eq!(last(), "food rent xy");
     press(cx, "backspace");
     assert_eq!(last(), "food rent");
     press(cx, "ctrl-a");
-    cx.write_to_clipboard(ClipboardItem::new_string("fun, gifts\nz".into()));
+    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("fun, gifts\nz".into())));
     press(cx, "ctrl-v");
     assert_eq!(last(), "food rent fun gifts");
-    cx.simulate_input("oo");
+    type_in(cx, "oo");
     cx.update(|window, cx| window.blur(cx));
-    cx.run_until_parked();
+    cx.run_until_parked_with_frame();
     assert_eq!(last(), "food rent fun gifts zoo");
     // The first ×.
     click(cx, 55.0, 18.0);
@@ -116,7 +116,7 @@ fn tag_inputs_add_take_back_and_remove(cx: &mut TestAppContext) {
 fn time_fields_fill_a_part_at_a_time(cx: &mut TestAppContext) {
     let times = log();
     let heard = times.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         TimeField::new("t")
             .locale("en-US")
@@ -139,7 +139,7 @@ fn time_fields_fill_a_part_at_a_time(cx: &mut TestAppContext) {
 fn keypads_type_amounts(cx: &mut TestAppContext) {
     let amounts = log();
     let heard = amounts.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Keypad::new("k")
             .w(px(316.0))

@@ -77,7 +77,7 @@ impl Desk {
 fn desk(
     cx: &mut TestAppContext,
     with: impl Fn(Canvas) -> Canvas + 'static,
-) -> (Rc<Desk>, &mut VisualTestContext) {
+) -> (Rc<Desk>, VisualTestContext) {
     let desk = Desk::new();
     let shown = desk.clone();
     let cx = stage(cx, move || with(shown.canvas()).into_any_element());
@@ -86,7 +86,8 @@ fn desk(
 
 #[gpui::test]
 fn drags_in_its_own_units(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c);
+    let (desk, mut cx) = desk(cx, |c| c);
+    let cx = &mut cx;
     // Two on screen is one of its own, and a shaky click moves nothing.
     hold(cx, (100.0, 80.0), &[(102.0, 80.0)]);
     let_go(cx, 102.0, 80.0);
@@ -100,12 +101,14 @@ fn drags_in_its_own_units(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn escape_puts_a_drag_back(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c);
+    let (desk, mut cx) = desk(cx, |c| c);
+    let cx = &mut cx;
     hold(cx, (100.0, 80.0), &[(140.0, 100.0)]);
     assert_eq!(desk.at(1).0, 30.0);
     press(cx, "escape");
     assert_eq!(desk.at(1).0, 10.0);
     cx.simulate_mouse_move(at(180.0, 100.0), MouseButton::Left, Modifiers::default());
+    cx.run_until_parked_with_frame();
     let_go(cx, 180.0, 100.0);
     assert_eq!((desk.at(1).0, desk.ends.borrow().len()), (10.0, 0));
     assert_eq!(desk.selected(), ["a"]);
@@ -113,7 +116,8 @@ fn escape_puts_a_drag_back(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_handle_resizes_and_shift_keeps_the_shape(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c);
+    let (desk, mut cx) = desk(cx, |c| c);
+    let cx = &mut cx;
     click(cx, 100.0, 80.0);
     // Its bottom right corner is at (90, 50): (180, 100) on screen.
     hold(cx, (183.0, 103.0), &[(203.0, 103.0)]);
@@ -123,15 +127,18 @@ fn a_handle_resizes_and_shift_keeps_the_shape(cx: &mut TestAppContext) {
         pressed_button: Some(MouseButton::Left),
         modifiers: Modifiers::shift(),
     });
+    cx.run_until_parked_with_frame();
     assert_eq!(desk.at(1), (10.0, 10.0, 100.0, 50.0));
     let_go(cx, 223.0, 103.0);
 }
 
 #[gpui::test]
 fn several_are_selected_and_moved_together(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c);
+    let (desk, mut cx) = desk(cx, |c| c);
+    let cx = &mut cx;
     click(cx, 100.0, 80.0);
     cx.simulate_click(at(480.0, 240.0), Modifiers::shift());
+    cx.run_until_parked_with_frame();
     assert_eq!(desk.selected(), ["a", "b"]);
     hold(cx, (480.0, 240.0), &[(500.0, 240.0)]);
     let_go(cx, 500.0, 240.0);
@@ -148,7 +155,8 @@ fn several_are_selected_and_moved_together(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn what_is_in_an_item_is_used_and_not_dragged(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c);
+    let (desk, mut cx) = desk(cx, |c| c);
+    let cx = &mut cx;
     click(cx, 40.0, 30.0);
     assert_eq!(desk.pressed.borrow().len(), 1);
     hold(cx, (40.0, 30.0), &[(100.0, 30.0)]);
@@ -159,7 +167,8 @@ fn what_is_in_an_item_is_used_and_not_dragged(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_keyboard_moves_resizes_and_selects(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c);
+    let (desk, mut cx) = desk(cx, |c| c);
+    let cx = &mut cx;
     press(cx, "tab");
     assert_eq!(desk.selected(), ["back"]);
     press(cx, "right");
@@ -178,7 +187,8 @@ fn the_keyboard_moves_resizes_and_selects(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn snaps_within_reach_on_screen(cx: &mut TestAppContext) {
-    let (desk, cx) = desk(cx, |c| c.snap(true));
+    let (desk, mut cx) = desk(cx, |c| c.snap(true));
+    let cx = &mut cx;
     // Its right edge comes to 197.5, 5px on screen from b's left edge at 200.
     hold(cx, (100.0, 80.0), &[(315.0, 80.0)]);
     assert_eq!(desk.at(1).0, 120.0);
@@ -200,7 +210,7 @@ fn chart(shown: Log<usize>) -> impl IntoElement {
 fn a_chart_reads_out_the_row_pointed_at_or_reached(cx: &mut TestAppContext) {
     let shown = log();
     let s = shown.clone();
-    let cx = stage(cx, move || chart(s.clone()));
+    let cx = &mut stage(cx, move || chart(s.clone()));
     let last = |cx: &mut VisualTestContext| {
         shown.borrow_mut().clear();
         run(cx, &[16]);
@@ -209,10 +219,13 @@ fn a_chart_reads_out_the_row_pointed_at_or_reached(cx: &mut TestAppContext) {
     let none = Modifiers::default();
     assert_eq!(last(cx), None);
     cx.simulate_mouse_move(at(60.0, 100.0), None, none);
+    cx.run_until_parked_with_frame();
     assert_eq!(last(cx), Some(0));
     cx.simulate_mouse_move(at(380.0, 100.0), None, none);
+    cx.run_until_parked_with_frame();
     assert_eq!(last(cx), Some(3));
     cx.simulate_mouse_move(at(500.0, 500.0), None, none);
+    cx.run_until_parked_with_frame();
     assert_eq!(last(cx), None);
     press(cx, "tab right right");
     assert_eq!(last(cx), Some(1));

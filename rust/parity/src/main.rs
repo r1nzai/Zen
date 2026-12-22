@@ -76,6 +76,8 @@ fn main() {
             ..display::on_secondary_display(size(px(fixtures::WIDTH), px(fixtures::HEIGHT)), cx)
         };
         cx.open_window(options, move |window, cx| {
+            // Its bounds count its frame on Windows; the scenes fill what's inside it.
+            window.resize(size(px(fixtures::WIDTH), px(fixtures::HEIGHT)));
             let view = cx.new(|_| Scene { names, at: 0, out });
             capture(view.clone(), window);
             view
@@ -119,7 +121,10 @@ fn settle(view: Entity<Scene>, window: &mut Window, since: std::time::Instant) {
             return settle(view, window, since);
         }
         window.on_next_frame(move |window, cx| {
-            let image = window.render_to_image().expect("the frame renders");
+            let frame = window.render_to_image().expect("the frame renders");
+            let (width, height) = (frame.size().width.0 as u32, frame.size().height.0 as u32);
+            let image = image::RgbaImage::from_raw_bgra(width, height, frame.into_bytes())
+                .expect("the bytes fill the frame");
             let scale = window.scale_factor();
             let (w, h) = (
                 (fixtures::WIDTH * scale).round() as u32,

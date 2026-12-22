@@ -1691,7 +1691,7 @@ fn navigation_menu() -> AnyElement {
 
 fn image_viewer() -> AnyElement {
     let picture = include_bytes!("../../../docs/public/og.png").to_vec();
-    let picture = Arc::new(Image::from_bytes(ImageFormat::Png, picture));
+    let picture = Arc::new(Image::from_bytes(ImageFormat::PNG, picture));
     div()
         .flex()
         .items_start()

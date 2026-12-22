@@ -3,9 +3,9 @@
 use std::cell::RefCell;
 
 use gpui::{
-    AnyElement, App, Bounds, Element, ElementId, Entity, FocusHandle, GlobalElementId,
-    InspectorElementId, IntoElement, LayoutId, Pixels, RenderOnce, Role, RovingStep, SharedString,
-    StyleRefinement, Window, div, prelude::*, px,
+    AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement,
+    LayoutId, Pixels, RenderOnce, Role, RovingGroup, RovingStep, SharedString, StyleRefinement,
+    Window, div, prelude::*, px,
 };
 
 use crate::{ActiveTheme, GlowEdgeExt, Orientation, Separator, macros::styled_parent};
@@ -60,7 +60,12 @@ impl RenderOnce for Toolbar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let vertical = self.orientation == Orientation::Vertical;
-        let last = window.use_keyed_state((self.id.clone(), "last"), cx, |_, _| None);
+        let group = window
+            .use_keyed_state((self.id.clone(), "roving"), cx, |_, _| {
+                RovingGroup::default()
+            })
+            .read(cx)
+            .clone();
         let mut bar = div()
             .relative()
             .flex()
@@ -98,7 +103,7 @@ impl RenderOnce for Toolbar {
             .glow_edge(window);
         div().flex().child(Roving {
             orientation: self.orientation,
-            last,
+            group,
             bar: bar.into_any_element(),
         })
     }
@@ -106,7 +111,7 @@ impl RenderOnce for Toolbar {
 
 struct Roving {
     orientation: Orientation,
-    last: Entity<Option<FocusHandle>>,
+    group: RovingGroup,
     bar: AnyElement,
 }
 
@@ -163,11 +168,8 @@ impl Element for Roving {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let last = self.last.read(cx).clone();
-        let ((), stop) = window.with_roving_group(last.as_ref(), |window| {
-            self.within(|bar| bar.paint(window, cx))
-        });
-        self.last.update(cx, |last, _| *last = stop);
+        let group = self.group.clone();
+        window.with_roving_group(&group, |window| self.within(|bar| bar.paint(window, cx)));
     }
 }
 

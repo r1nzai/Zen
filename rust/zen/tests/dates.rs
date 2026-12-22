@@ -34,7 +34,7 @@ fn calendars_go_by_the_keyboard(cx: &mut TestAppContext) {
     clock(cx);
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         Calendar::new("c")
             .auto_focus()
@@ -60,7 +60,7 @@ fn a_calendar_jumps_by_month_and_year(cx: &mut TestAppContext) {
     clock(cx);
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         Calendar::new("c")
             .default_value(date("2026-09-30"))
@@ -87,7 +87,7 @@ fn ranges_take_two_picks_either_way_round(cx: &mut TestAppContext) {
     clock(cx);
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         Calendar::range("c").months(2).on_change(move |r, _, _| {
             p.borrow_mut()
@@ -117,7 +117,7 @@ fn date_pickers_open_on_their_date_and_close_on_a_pick(cx: &mut TestAppContext) 
     clock(cx);
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         div().w(px(224.0)).child(
             DatePicker::new("d")
@@ -146,7 +146,7 @@ fn range_pickers_close_once_the_range_is_whole(cx: &mut TestAppContext) {
     clock(cx);
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         let ranges = intl::CommonRanges::new(date("2026-10-06"), 0);
         DateRangePicker::new("d")
@@ -181,7 +181,7 @@ fn month_pickers_pick_a_month(cx: &mut TestAppContext) {
     clock(cx);
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         MonthPicker::new("m")
             .max(Month::new(2027, 3).unwrap())

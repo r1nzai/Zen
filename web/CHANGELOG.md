@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.30.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **The engine follows Zed's `main`**, 338 commits on from 0.3.0, and will keep up with it. An app names the new `rev` in both its `gpui` lines. What changed for apps is in [GPUI's release notes](https://github.com/r1nzai/gpui/tree/zen/release_notes/breaking); on Windows, `WindowOptions::window_bounds` now counts the window's frame, so use `Window::resize` for the size inside it.
+- What the keyboard focuses is scrolled into view, as in a browser.
+- **PressableExt**: `pressable("Play Halo", cx)` makes a box of your own (a cover, a tile) a button, with Zen's focus ring, Enter and Space, and its name for screen readers.
+- **Dialog**: one in a view drawn after its button crashed a debug build with a screen reader on. The focus moves once the frame is drawn.
+- Buttons inside a `WindowControlArea::Drag`, such as a Header used as the title bar, get their clicks without `occlude()`.
+- On Windows, dragging a window no longer redraws it all the way, `zoom_window` restores a maximized one, and an app that drew a colour emoji no longer crashes as it quits.
+
 ## 0.29.0
 
 For GPUI only: the web library is still 0.27.0.

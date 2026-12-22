@@ -6,7 +6,7 @@ use common::*;
 use gpui::{ParentElement, Styled, TestAppContext, VisualTestContext, div, px};
 use zen::*;
 
-fn select_stage<'a>(cx: &'a mut TestAppContext, chosen: &Log<String>) -> &'a mut VisualTestContext {
+fn select_stage(cx: &mut TestAppContext, chosen: &Log<String>) -> VisualTestContext {
     let chosen = chosen.clone();
     stage(cx, move || {
         let chosen = chosen.clone();
@@ -30,7 +30,7 @@ fn select_stage<'a>(cx: &'a mut TestAppContext, chosen: &Log<String>) -> &'a mut
 #[gpui::test]
 fn selects_go_by_the_keyboard(cx: &mut TestAppContext) {
     let chosen = log();
-    let cx = select_stage(cx, &chosen);
+    let cx = &mut select_stage(cx, &chosen);
     let said = || chosen.borrow_mut().split_off(0);
     // Opens at the first; past the disabled one.
     press(cx, "tab enter down enter");
@@ -52,7 +52,7 @@ fn selects_go_by_the_keyboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn typing_jumps_in_a_select(cx: &mut TestAppContext) {
     let chosen = log();
-    let cx = select_stage(cx, &chosen);
+    let cx = &mut select_stage(cx, &chosen);
     // Closed, it opens at the match; again moves on.
     press(cx, "tab f enter");
     assert_eq!(*chosen.borrow(), ["food"]);
@@ -63,7 +63,7 @@ fn typing_jumps_in_a_select(cx: &mut TestAppContext) {
 #[gpui::test]
 fn selects_go_by_the_pointer(cx: &mut TestAppContext) {
     let chosen = log();
-    let cx = select_stage(cx, &chosen);
+    let cx = &mut select_stage(cx, &chosen);
     // From 44: 4 of padding, 28 of label, then rows of 36.
     click(cx, 100.0, 20.0);
     click(cx, 100.0, 130.0);
@@ -85,14 +85,14 @@ const TAGS: [&str; 5] = ["Food", "Rent", "Café", "Gifts", "Fun"];
 fn comboboxes_search_and_choose(cx: &mut TestAppContext) {
     let (chosen, queries) = (log(), log());
     let (c, q) = (chosen.clone(), queries.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (c, q) = (c.clone(), q.clone());
         Combobox::new("c", TAGS.map(ComboboxItem::from))
             .on_change(move |v, _, _| c.borrow_mut().push(v.to_string()))
             .on_query_change(move |v, _, _| q.borrow_mut().push(v.to_string()))
     });
     press(cx, "tab down");
-    cx.simulate_input("cafe");
+    type_in(cx, "cafe");
     press(cx, "down enter");
     assert_eq!(*chosen.borrow(), ["Café"]);
     assert_eq!(
@@ -118,7 +118,7 @@ fn long_lists_scroll_to_where_the_keys_go(cx: &mut TestAppContext) {
     let items: std::rc::Rc<[_]> = (0..3000)
         .map(|i| ComboboxItem::new(i.to_string(), format!("Item {i}")))
         .collect();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let c = c.clone();
         Combobox::new("c", items.clone())
             .on_change(move |v, _, _| c.borrow_mut().push(v.to_string()))
@@ -137,7 +137,7 @@ fn long_lists_scroll_to_where_the_keys_go(cx: &mut TestAppContext) {
 fn several_can_be_chosen_removed_and_created(cx: &mut TestAppContext) {
     let (values, created) = (log(), log());
     let (v, n) = (values.clone(), created.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (v, n) = (v.clone(), n.clone());
         Combobox::new("c", TAGS.map(ComboboxItem::from))
             .multiple()
@@ -148,7 +148,7 @@ fn several_can_be_chosen_removed_and_created(cx: &mut TestAppContext) {
     let said = || values.borrow_mut().split_off(0);
     press(cx, "tab enter down enter down enter enter down enter");
     assert_eq!(said(), ["Food", "Food,Rent", "Food", "Food,Café"]);
-    cx.simulate_input("Pets");
+    type_in(cx, "Pets");
     press(cx, "enter");
     assert_eq!(*created.borrow(), ["Pets"]);
     // The first chip's ×, by the keyboard: the list stays shut, and the focus goes to the field.
@@ -162,7 +162,7 @@ fn several_can_be_chosen_removed_and_created(cx: &mut TestAppContext) {
 fn chips_that_do_not_fit_go_behind_a_button(cx: &mut TestAppContext) {
     let values = log();
     let v = values.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let v = v.clone();
         Combobox::new("c", TAGS.map(ComboboxItem::from))
             .multiple()

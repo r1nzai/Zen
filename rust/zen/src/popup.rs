@@ -311,7 +311,7 @@ impl Popup {
         if let Some(target) = target
             && target != popup.read(cx).open
         {
-            Popup::change(popup, target, true, false, window, cx);
+            Popup::change(popup, target, true, true, window, cx);
         }
     }
 
@@ -336,7 +336,7 @@ impl Popup {
             }
             return;
         }
-        Popup::change(popup, open, true, true, window, cx);
+        Popup::change(popup, open, true, false, window, cx);
     }
 
     /// Opens at `point`, not at its trigger.
@@ -406,11 +406,12 @@ impl Popup {
         here.filter_map(|(_, p)| p.upgrade()).collect()
     }
 
+    /// `drawing` says its owner's state changed it, as it draws, rather than what someone did.
     fn change(
         popup: &Entity<Popup>,
         open: bool,
         return_focus: bool,
-        tell: bool,
+        drawing: bool,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -428,7 +429,7 @@ impl Popup {
                 other.read(cx).inside(popup, cx)
             };
             if gives_way && other != *popup {
-                Popup::change(&other, false, false, true, window, cx);
+                Popup::change(&other, false, false, false, window, cx);
             }
         }
         let had_focus = popup.read(cx).panel.contains_focused(window, cx);
@@ -455,14 +456,16 @@ impl Popup {
         if open {
             stack.push((id, weak));
         }
-        if let Some(returns) = returns {
-            returns.focus(window, cx);
-        }
         let p = popup.read(cx);
-        if open && p.takes_focus {
-            p.panel.clone().focus(window, cx);
+        let takes = (open && p.takes_focus).then(|| p.panel.clone());
+        if let Some(to) = takes.or(returns) {
+            if drawing {
+                focus_after_draw(to, window, cx);
+            } else {
+                to.focus(window, cx);
+            }
         }
-        if tell && let Some(on_open_change) = popup.read(cx).on_open_change.clone() {
+        if !drawing && let Some(on_open_change) = popup.read(cx).on_open_change.clone() {
             window.defer(cx, move |window, cx| on_open_change(open, window, cx));
         }
         window.refresh();
@@ -566,6 +569,11 @@ impl Popup {
     }
 }
 
+/// Focuses `handle` once the frame being drawn is done: what had the focus may be drawn already.
+fn focus_after_draw(handle: FocusHandle, window: &mut Window, cx: &mut App) {
+    window.defer(cx, move |window, cx| handle.focus(window, cx));
+}
+
 /// What a key does that nothing in the window took: Tab goes through the tab stops, in and out of
 /// an open popup from its trigger; Escape closes the one opened last.
 pub(crate) fn unhandled_key(event: &KeyDownEvent, window: &mut Window, cx: &mut App) -> bool {
@@ -653,7 +661,7 @@ fn press_outside(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
             return;
         }
         // The press then moves the focus itself, if it's on something that takes it.
-        Popup::change(&popup, false, true, true, window, cx);
+        Popup::change(&popup, false, true, false, window, cx);
     }
 }
 

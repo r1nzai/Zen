@@ -9,9 +9,10 @@ mod tooltip;
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
 use gpui::{
-    AnyElement, App, Bounds, ElementId, FontFeatures, Hsla, IntoElement, PathBuilder, Pixels,
-    Point, RenderOnce, Role, SharedString, StyleRefinement, TextAlign, TextRun, Window, canvas,
-    deferred, div, fill, linear_color_stop, linear_gradient, point, prelude::*, px, size,
+    AnyElement, App, Bounds, ElementId, FontFeatureTag, FontFeatures, Hsla, IntoElement,
+    PathBuilder, Pixels, Point, RenderOnce, Role, SharedString, StyleRefinement, TextAlign,
+    TextRun, Window, canvas, deferred, div, fill, linear_color_stop, linear_gradient, point,
+    prelude::*, px, size,
 };
 
 use crate::{
@@ -666,7 +667,7 @@ fn write(
 ) {
     let mut font = window.text_style().font();
     if tabular {
-        font.features = FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]));
+        font.features = FontFeatures::new([(FontFeatureTag::expect_valid(*b"tnum"), 1)]);
     }
     let run = TextRun {
         len: text.len(),

@@ -19,11 +19,11 @@ struct Heard {
     cancels: RefCell<usize>,
 }
 
-fn money<'a>(
-    cx: &'a mut TestAppContext,
+fn money(
+    cx: &mut TestAppContext,
     heard: &Rc<Heard>,
     look: impl Fn(MoneyInput) -> MoneyInput + 'static,
-) -> &'a mut VisualTestContext {
+) -> VisualTestContext {
     let heard = heard.clone();
     stage(cx, move || {
         let (v, c, x) = (heard.clone(), heard.clone(), heard.clone());
@@ -42,7 +42,7 @@ fn retype(cx: &mut VisualTestContext, text: &str) {
     if text.is_empty() {
         press(cx, "backspace");
     }
-    cx.simulate_input(text);
+    type_in(cx, text);
 }
 
 fn last<T: Clone>(log: &RefCell<Vec<T>>) -> Option<T> {
@@ -52,7 +52,7 @@ fn last<T: Clone>(log: &RefCell<Vec<T>>) -> Option<T> {
 #[gpui::test]
 fn amounts_commit_on_enter_and_escape_goes_back(cx: &mut TestAppContext) {
     let heard = Rc::new(Heard::default());
-    let cx = money(cx, &heard, |m| m.default_value(100_000));
+    let cx = &mut money(cx, &heard, |m| m.default_value(100_000));
     press(cx, "tab");
     retype(cx, "1200 + 450.50 - 1k");
     assert_eq!(last(&heard.values), Some(Some(65_050)));
@@ -69,14 +69,14 @@ fn amounts_commit_on_enter_and_escape_goes_back(cx: &mut TestAppContext) {
     );
     // What it shows is tidied: more typed at its end carries on from it.
     press(cx, "end");
-    cx.simulate_input("+1");
+    type_in(cx, "+1");
     assert_eq!(last(&heard.values), Some(Some(65_150)));
 }
 
 #[gpui::test]
 fn what_is_not_an_amount_is_not_committed(cx: &mut TestAppContext) {
     let heard = Rc::new(Heard::default());
-    let cx = money(cx, &heard, |m| m);
+    let cx = &mut money(cx, &heard, |m| m);
     press(cx, "tab");
     for text in ["five bananas", "-50", ""] {
         retype(cx, text);
@@ -98,11 +98,11 @@ fn table() -> RateTable {
     }
 }
 
-fn converting<'a>(
-    cx: &'a mut TestAppContext,
+fn converting(
+    cx: &mut TestAppContext,
     heard: &Rc<Heard>,
     rates: fn() -> Option<RateTable>,
-) -> &'a mut VisualTestContext {
+) -> VisualTestContext {
     let originals = heard.clone();
     money(cx, heard, move |m| {
         let originals = originals.clone();
@@ -117,10 +117,10 @@ fn converting<'a>(
 #[gpui::test]
 fn foreign_amounts_are_converted(cx: &mut TestAppContext) {
     let heard = Rc::new(Heard::default());
-    let cx = converting(cx, &heard, || Some(table()));
+    let cx = &mut converting(cx, &heard, || Some(table()));
     // The switch, then USD, found by typing; the amount there is read in it.
     press(cx, "tab down u enter");
-    cx.run_until_parked();
+    cx.run_until_parked_with_frame();
     assert_eq!(last(&heard.values), Some(Some(400_000)));
     press(cx, "tab");
     retype(cx, "10");
@@ -144,7 +144,7 @@ fn foreign_amounts_are_converted(cx: &mut TestAppContext) {
 #[gpui::test]
 fn nothing_is_committed_without_a_rate(cx: &mut TestAppContext) {
     let heard = Rc::new(Heard::default());
-    let cx = converting(cx, &heard, || {
+    let cx = &mut converting(cx, &heard, || {
         let mut table = table();
         table.rates[1].1 = 0.0;
         Some(table)

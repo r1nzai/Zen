@@ -6,26 +6,10 @@ use std::{cell::RefCell, rc::Rc};
 
 use common::*;
 use gpui::{
-    AnyElement, App, IntoElement, Modifiers, ParentElement, RenderOnce, ScrollHandle, SharedString,
-    Styled, TestAppContext, VisualTestContext, Window, div, px,
+    App, Modifiers, ParentElement, ScrollHandle, SharedString, Styled, TestAppContext,
+    VisualTestContext, Window, div, px,
 };
 use zen::*;
-
-type Build = Box<dyn FnOnce(&mut Window, &mut App) -> AnyElement>;
-
-/// Lets a test use the window as a component does.
-#[derive(IntoElement)]
-struct With(Build);
-
-fn with<E: IntoElement>(build: impl FnOnce(&mut Window, &mut App) -> E + 'static) -> With {
-    With(Box::new(|window, cx| build(window, cx).into_any_element()))
-}
-
-impl RenderOnce for With {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        (self.0)(window, cx)
-    }
-}
 
 fn row(id: usize) -> TableRow {
     TableRow::new(id).cell(TableCell::new().child(format!("Row {id}")))
@@ -35,7 +19,7 @@ fn row(id: usize) -> TableRow {
 fn a_heading_sorts_reverses_and_clears(cx: &mut TestAppContext) {
     let shown = Rc::new(RefCell::new(Vec::new()));
     let s = shown.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let s = s.clone();
         with(move |window: &mut Window, cx: &mut App| {
             let sort = use_sort("by", None, window, cx);
@@ -60,7 +44,7 @@ fn a_heading_sorts_reverses_and_clears(cx: &mut TestAppContext) {
 fn rows_are_selected_one_by_one_in_runs_and_all_at_once(cx: &mut TestAppContext) {
     let selected = Rc::new(RefCell::new(Vec::new()));
     let s = selected.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let s = s.clone();
         with(move |window: &mut Window, cx: &mut App| {
             let selection = use_selection("picked", 1..=5usize, window, cx);
@@ -87,6 +71,7 @@ fn rows_are_selected_one_by_one_in_runs_and_all_at_once(cx: &mut TestAppContext)
     assert_eq!(*selected.borrow(), [2]);
     cx.simulate_modifiers_change(Modifiers::shift());
     cx.simulate_click(common::at(20.0, at(4)), Modifiers::shift());
+    cx.run_until_parked_with_frame();
     cx.simulate_modifiers_change(Modifiers::default());
     assert_eq!(*selected.borrow(), [2, 3, 4]);
     // Some are, so the header clears them; then it selects them all.
@@ -100,7 +85,7 @@ fn rows_are_selected_one_by_one_in_runs_and_all_at_once(cx: &mut TestAppContext)
 fn the_header_stays_put_and_covers_the_rows_under_it(cx: &mut TestAppContext) {
     let (scroll, clicked) = (ScrollHandle::new(), log());
     let (s, c) = (scroll.clone(), clicked.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let c = c.clone();
         let rows = (0..30).map(move |n| {
             let c = c.clone();
@@ -134,7 +119,7 @@ fn head() -> TableRow {
 fn a_wide_table_scrolls_sideways_under_its_first_column(cx: &mut TestAppContext) {
     let (scroll, clicked) = (ScrollHandle::new(), log());
     let (s, c) = (scroll.clone(), clicked.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let button = |id: usize, width: f32| {
             let c = c.clone();
             div()
@@ -154,7 +139,7 @@ fn a_wide_table_scrolls_sideways_under_its_first_column(cx: &mut TestAppContext)
         scroll.set_offset(gpui::point(px(-90.0), px(0.0)));
         window.refresh();
     });
-    cx.run_until_parked();
+    cx.run_until_parked_with_frame();
     // The second column's button is under the first column, which is where it was.
     click(cx, 20.0, 30.0);
     assert_eq!(*clicked.borrow(), [0]);
@@ -164,7 +149,7 @@ fn a_wide_table_scrolls_sideways_under_its_first_column(cx: &mut TestAppContext)
 fn rows_come_go_and_change_places(cx: &mut TestAppContext) {
     let set = Rc::new(RefCell::new(vec![1, 2, 3, 4]));
     let s = set.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         Table::new("t")
             .rise()
             .rows(s.borrow().iter().copied().map(row))
@@ -181,7 +166,7 @@ fn rows_come_go_and_change_places(cx: &mut TestAppContext) {
 fn only_the_rows_in_view_are_rendered(cx: &mut TestAppContext) {
     let (scroll, seen) = (ScrollHandle::new(), Rc::new(RefCell::new(0..0)));
     let (s, r) = (scroll.clone(), seen.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (s, r) = (s.clone(), r.clone());
         with(move |window: &mut Window, _: &mut App| {
             let rows = virtual_rows(&s, 10_000, px(41.0), window);
@@ -216,7 +201,7 @@ fn item(name: &'static str, children: Vec<Item>) -> Item {
 }
 
 /// Home (Rent, Power (Day)), Food (Coffee): what's shown, and the focused row.
-fn tree_stage<'a>(cx: &'a mut TestAppContext, shown: &Log<String>) -> &'a mut VisualTestContext {
+fn tree_stage(cx: &mut TestAppContext, shown: &Log<String>) -> VisualTestContext {
     let shown = shown.clone();
     stage(cx, move || {
         let shown = shown.clone();
@@ -257,7 +242,7 @@ fn tree_stage<'a>(cx: &'a mut TestAppContext, shown: &Log<String>) -> &'a mut Vi
 #[gpui::test]
 fn the_keyboard_opens_closes_and_moves_through_a_tree(cx: &mut TestAppContext) {
     let shown = log();
-    let cx = tree_stage(cx, &shown);
+    let cx = &mut tree_stage(cx, &shown);
     let all = ["home", "rent", "power", "day", "food", "coffee"];
     assert_eq!(*shown.borrow(), all);
     // Left closes the open row, Right opens it, then goes to its first child.
@@ -275,7 +260,7 @@ fn the_keyboard_opens_closes_and_moves_through_a_tree(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_tree_row_folds_away_before_it_goes(cx: &mut TestAppContext) {
     let shown = log();
-    let cx = tree_stage(cx, &shown);
+    let cx = &mut tree_stage(cx, &shown);
     cx.update(|_, cx| cx.set_reduce_motion(false));
     // The top row's chevron.
     click(cx, 20.0, 18.0);
@@ -292,7 +277,7 @@ fn a_tree_row_folds_away_before_it_goes(cx: &mut TestAppContext) {
 fn panels_are_resized_by_pointer_and_keyboard(cx: &mut TestAppContext) {
     let layouts = log();
     let l = layouts.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let l = l.clone();
         ResizablePanelGroup::new("g")
             .panel(
@@ -321,10 +306,10 @@ fn panels_are_resized_by_pointer_and_keyboard(cx: &mut TestAppContext) {
 }
 
 /// Four rows 40px tall in a list, with their handles at the start.
-fn list_stage<'a>(
-    cx: &'a mut TestAppContext,
+fn list_stage(
+    cx: &mut TestAppContext,
     order: &Rc<RefCell<Vec<SharedString>>>,
-) -> &'a mut VisualTestContext {
+) -> VisualTestContext {
     let order = order.clone();
     stage(cx, move || {
         let order = order.clone();
@@ -358,7 +343,7 @@ fn read(order: &Rc<RefCell<Vec<SharedString>>>) -> String {
 #[gpui::test]
 fn a_list_is_put_in_order_by_dragging(cx: &mut TestAppContext) {
     let set = order("abcd");
-    let cx = list_stage(cx, &set);
+    let cx = &mut list_stage(cx, &set);
     // Past the middle of the next is where it takes its place.
     hold(cx, (16.0, 20.0), &[(16.0, 40.0), (16.0, 59.0)]);
     let_go(cx, 16.0, 59.0);
@@ -375,7 +360,7 @@ fn a_list_is_put_in_order_by_dragging(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_list_is_put_in_order_from_the_keyboard(cx: &mut TestAppContext) {
     let set = order("abcd");
-    let cx = list_stage(cx, &set);
+    let cx = &mut list_stage(cx, &set);
     // Arrows do nothing until it's picked up; the focus goes along.
     press(cx, "tab down space down down space down");
     assert_eq!(read(&set), "bcad");
@@ -388,7 +373,7 @@ fn a_list_is_put_in_order_from_the_keyboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_dragged_row_and_its_neighbours_move_and_settle(cx: &mut TestAppContext) {
     let set = order("abcd");
-    let cx = list_stage(cx, &set);
+    let cx = &mut list_stage(cx, &set);
     cx.update(|_, cx| cx.set_reduce_motion(false));
     hold(cx, (16.0, 20.0), &[(16.0, 70.0)]);
     run(cx, &[0, 100, 100, 100]);
@@ -398,10 +383,10 @@ fn a_dragged_row_and_its_neighbours_move_and_settle(cx: &mut TestAppContext) {
 }
 
 /// home (rent, power), food (coffee) as a table's rows, 41px each, under no header.
-fn planner_stage<'a>(
-    cx: &'a mut TestAppContext,
+fn planner_stage(
+    cx: &mut TestAppContext,
     nodes: &Rc<RefCell<Vec<SortableNode>>>,
-) -> &'a mut VisualTestContext {
+) -> VisualTestContext {
     let nodes = nodes.clone();
     stage(cx, move || {
         let nodes = nodes.clone();
@@ -444,7 +429,7 @@ fn written(nodes: &[SortableNode]) -> String {
 #[gpui::test]
 fn table_rows_are_dragged_into_other_groups(cx: &mut TestAppContext) {
     let nodes = plan();
-    let cx = planner_stage(cx, &nodes);
+    let cx = &mut planner_stage(cx, &nodes);
     assert_eq!(written(&nodes.borrow()), "home(rent power) food(coffee)");
     // Rent, to under coffee's middle: into food, after coffee.
     let y = |row: f32| 1.0 + 41.0 * (row + 0.5);
@@ -464,7 +449,7 @@ fn table_rows_are_dragged_into_other_groups(cx: &mut TestAppContext) {
 #[gpui::test]
 fn table_rows_are_moved_between_groups_from_the_keyboard(cx: &mut TestAppContext) {
     let nodes = plan();
-    let cx = planner_stage(cx, &nodes);
+    let cx = &mut planner_stage(cx, &nodes);
     press(cx, "tab tab space down");
     assert_eq!(written(&nodes.borrow()), "home(power rent) food(coffee)");
     press(cx, "right");
@@ -476,7 +461,7 @@ fn table_rows_are_moved_between_groups_from_the_keyboard(cx: &mut TestAppContext
 }
 
 /// Two rows with Delete behind the first, and what happens to them.
-fn swiped(cx: &mut TestAppContext) -> (&mut VisualTestContext, Log<&'static str>) {
+fn swiped(cx: &mut TestAppContext) -> (VisualTestContext, Log<&'static str>) {
     let said = log();
     let s = said.clone();
     let cx = stage(cx, move || {
@@ -497,7 +482,8 @@ fn swiped(cx: &mut TestAppContext) -> (&mut VisualTestContext, Log<&'static str>
 
 #[gpui::test]
 fn a_swiped_row_shows_its_actions_until_tapped(cx: &mut TestAppContext) {
-    let (cx, said) = swiped(cx);
+    let (mut cx, said) = swiped(cx);
+    let cx = &mut cx;
     // Nothing is behind the row before.
     click(cx, 290.0, 20.0);
     assert_eq!(said.take(), ["row"]);
@@ -519,7 +505,8 @@ fn a_swiped_row_shows_its_actions_until_tapped(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn only_a_far_or_quick_swipe_to_the_start_opens_a_row(cx: &mut TestAppContext) {
-    let (cx, said) = swiped(cx);
+    let (mut cx, said) = swiped(cx);
+    let cx = &mut cx;
     let mut opens = |path: &[(f32, f32)], ms| {
         swipe(cx, path, ms);
         said.borrow_mut().clear();
@@ -535,7 +522,8 @@ fn only_a_far_or_quick_swipe_to_the_start_opens_a_row(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_rows_actions_come_out_for_the_keyboard(cx: &mut TestAppContext) {
-    let (cx, said) = swiped(cx);
+    let (mut cx, said) = swiped(cx);
+    let cx = &mut cx;
     press(cx, "tab");
     click(cx, 290.0, 20.0);
     assert_eq!(said.take(), ["delete"]);
@@ -549,7 +537,7 @@ fn only_the_columns_in_view_are_drawn(cx: &mut TestAppContext) {
     let d = drawn.clone();
     let scroll = ScrollHandle::new();
     let s = scroll.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (d, s) = (d.clone(), s.clone());
         with(move |window: &mut Window, _: &mut App| {
             let columns = virtual_columns(&s, 100, px(100.0), window);

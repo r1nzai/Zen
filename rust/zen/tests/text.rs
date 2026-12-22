@@ -18,25 +18,29 @@ fn click_times(cx: &mut VisualTestContext, x: f32, y: f32, times: usize) {
             click_count,
             first_mouse: false,
         });
+        cx.run_until_parked_with_frame();
         cx.simulate_event(MouseUpEvent {
             position: at(x, y),
             button: MouseButton::Left,
             modifiers: Modifiers::default(),
             click_count,
         });
+        cx.run_until_parked_with_frame();
     }
 }
 
 fn copied(cx: &mut VisualTestContext) -> Option<String> {
     cx.simulate_keystrokes("ctrl-c");
-    cx.read_from_clipboard().and_then(|item| item.text())
+    cx.run_until_parked_with_frame();
+    cx.update(|_, cx| cx.read_from_clipboard())
+        .and_then(|item| item.text())
 }
 
 /// An Input that keeps its own text, and everything it said it changed to.
-fn field<'a>(
-    cx: &'a mut TestAppContext,
+fn field(
+    cx: &mut TestAppContext,
     build: impl Fn(Input) -> Input + 'static,
-) -> (Log<String>, &'a mut VisualTestContext) {
+) -> (Log<String>, VisualTestContext) {
     let seen = log();
     let heard = seen.clone();
     let cx = stage(cx, move || {
@@ -54,13 +58,14 @@ fn last(seen: &Log<String>) -> String {
 
 #[gpui::test]
 fn typing_deleting_and_undoing(cx: &mut TestAppContext) {
-    let (seen, cx) = field(cx, |i| i);
+    let (seen, mut cx) = field(cx, |i| i);
+    let cx = &mut cx;
     click(cx, 100.0, 20.0);
-    cx.simulate_input("rent");
+    type_in(cx, "rent");
     assert_eq!(*seen.borrow(), ["r", "re", "ren", "rent"]);
     press(cx, "backspace home delete");
     assert_eq!(last(&seen), "en");
-    cx.simulate_input("t");
+    type_in(cx, "t");
     assert_eq!(last(&seen), "ten");
     press(cx, "ctrl-z ctrl-z ctrl-z");
     assert_eq!(last(&seen), "rent");
@@ -70,14 +75,15 @@ fn typing_deleting_and_undoing(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn selections_by_key_click_and_drag_replace_what_they_hold(cx: &mut TestAppContext) {
-    let (seen, cx) = field(cx, |i| i.default_value("Rent and food"));
+    let (seen, mut cx) = field(cx, |i| i.default_value("Rent and food"));
+    let cx = &mut cx;
     click_times(cx, 20.0, 20.0, 2);
     assert_eq!(copied(cx).as_deref(), Some("Rent"));
     click_times(cx, 20.0, 20.0, 3);
     assert_eq!(copied(cx).as_deref(), Some("Rent and food"));
     press(cx, "end ctrl-shift-left");
     assert_eq!(copied(cx).as_deref(), Some("food"));
-    cx.simulate_input("fuel");
+    type_in(cx, "fuel");
     assert_eq!(last(&seen), "Rent and fuel");
     drag(cx, 13.0, &[60.0, 190.0], 20.0);
     press(cx, "ctrl-x");
@@ -88,9 +94,10 @@ fn selections_by_key_click_and_drag_replace_what_they_hold(cx: &mut TestAppConte
 
 #[gpui::test]
 fn pastes_go_on_one_line_and_no_longer_than_allowed(cx: &mut TestAppContext) {
-    let (seen, cx) = field(cx, |i| i.max_length(6));
+    let (seen, mut cx) = field(cx, |i| i.max_length(6));
+    let cx = &mut cx;
     click(cx, 100.0, 20.0);
-    cx.write_to_clipboard(ClipboardItem::new_string("ab\r\ncd\nefgh".into()));
+    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("ab\r\ncd\nefgh".into())));
     press(cx, "ctrl-v");
     assert_eq!(last(&seen), "abcdef");
 }
@@ -99,7 +106,7 @@ fn pastes_go_on_one_line_and_no_longer_than_allowed(cx: &mut TestAppContext) {
 fn a_value_its_owner_holds_changes_only_as_it_does(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Input::new("i")
             .value("10")
@@ -107,16 +114,17 @@ fn a_value_its_owner_holds_changes_only_as_it_does(cx: &mut TestAppContext) {
             .w(px(200.0))
     });
     click(cx, 100.0, 20.0);
-    cx.simulate_input("5");
-    cx.simulate_input("6");
+    type_in(cx, "5");
+    type_in(cx, "6");
     assert_eq!(*seen.borrow(), ["105", "106"]);
 }
 
 #[gpui::test]
 fn read_only_and_disabled_fields_do_not_change(cx: &mut TestAppContext) {
-    let (seen, cx) = field(cx, |i| i.default_value("Paid").read_only(true));
+    let (seen, mut cx) = field(cx, |i| i.default_value("Paid").read_only(true));
+    let cx = &mut cx;
     click_times(cx, 20.0, 20.0, 2);
-    cx.simulate_input("x");
+    type_in(cx, "x");
     press(cx, "backspace");
     assert_eq!(copied(cx).as_deref(), Some("Paid"));
     assert!(seen.borrow().is_empty());
@@ -124,7 +132,8 @@ fn read_only_and_disabled_fields_do_not_change(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_password_is_never_copied(cx: &mut TestAppContext) {
-    let (_, cx) = field(cx, |i| i.default_value("héllo").password());
+    let (_, mut cx) = field(cx, |i| i.default_value("héllo").password());
+    let cx = &mut cx;
     click(cx, 100.0, 20.0);
     press(cx, "ctrl-a");
     assert_eq!(copied(cx), None);
@@ -136,7 +145,7 @@ fn enter_submits_a_line_and_breaks_one_in_a_textarea(cx: &mut TestAppContext) {
     let heard = sent.clone();
     let typed = log();
     let wrote = typed.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (heard, wrote) = (heard.clone(), wrote.clone());
         div()
             .w(px(200.0))
@@ -146,18 +155,18 @@ fn enter_submits_a_line_and_breaks_one_in_a_textarea(cx: &mut TestAppContext) {
             )
     });
     click(cx, 100.0, 20.0);
-    cx.simulate_input("go");
+    type_in(cx, "go");
     press(cx, "enter");
     assert_eq!(*sent.borrow(), ["go"]);
     click(cx, 100.0, 80.0);
-    cx.simulate_input("ab");
+    type_in(cx, "ab");
     press(cx, "enter");
-    cx.simulate_input("cd");
+    type_in(cx, "cd");
     press(cx, "up end");
-    cx.simulate_input("!");
+    type_in(cx, "!");
     assert_eq!(last(&typed), "ab!\ncd");
     press(cx, "down home");
-    cx.simulate_input("-");
+    type_in(cx, "-");
     assert_eq!(last(&typed), "ab!\n-cd");
 }
 
@@ -165,7 +174,7 @@ fn enter_submits_a_line_and_breaks_one_in_a_textarea(cx: &mut TestAppContext) {
 fn labels_and_addons_focus_the_input(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Field::new("f", "Amount").w(px(200.0)).child(
             InputGroup::new("g")
@@ -177,10 +186,10 @@ fn labels_and_addons_focus_the_input(cx: &mut TestAppContext) {
         )
     });
     click(cx, 10.0, 7.0);
-    cx.simulate_input("1");
+    type_in(cx, "1");
     cx.update(|window, cx| window.blur(cx));
     click(cx, 20.0, 42.0);
-    cx.simulate_input("2");
+    type_in(cx, "2");
     assert_eq!(last(&seen), "12");
 }
 
@@ -188,7 +197,7 @@ fn labels_and_addons_focus_the_input(cx: &mut TestAppContext) {
 fn scroll_areas_scroll_by_wheel_and_thumb(cx: &mut TestAppContext) {
     let handle = ScrollHandle::new();
     let shown = handle.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         ScrollArea::new("s")
             .track_scroll(&shown)
             .w(px(100.0))
@@ -200,11 +209,15 @@ fn scroll_areas_scroll_by_wheel_and_thumb(cx: &mut TestAppContext) {
         delta: ScrollDelta::Pixels(at(0.0, -60.0)),
         ..ScrollEvent::default()
     });
+    cx.run_until_parked_with_frame();
     assert_eq!(handle.offset().y, px(-60.0));
     let none = Modifiers::default();
     cx.simulate_mouse_down(at(95.0, 30.0), MouseButton::Left, none);
+    cx.run_until_parked_with_frame();
     cx.simulate_mouse_move(at(95.0, 200.0), MouseButton::Left, none);
+    cx.run_until_parked_with_frame();
     cx.simulate_mouse_up(at(95.0, 200.0), MouseButton::Left, none);
+    cx.run_until_parked_with_frame();
     assert_eq!(handle.offset().y, px(-300.0));
     click(cx, 95.0, 15.0);
     assert_eq!(handle.offset().y, px(-212.5));
@@ -212,7 +225,7 @@ fn scroll_areas_scroll_by_wheel_and_thumb(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn tab_goes_through_the_controls_and_selects_a_lines_text(cx: &mut TestAppContext) {
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         div()
             .w(px(200.0))
             .child(Input::new("a").default_value("one"))

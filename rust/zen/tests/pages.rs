@@ -16,7 +16,7 @@ use zen::*;
 fn a_toolbar_is_one_tab_stop_moved_through_with_the_arrows(cx: &mut TestAppContext) {
     let pressed = log();
     let p = pressed.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let button = |id: &'static str| {
             let p = p.clone();
             Button::new(id)
@@ -59,7 +59,7 @@ fn a_toolbar_is_one_tab_stop_moved_through_with_the_arrows(cx: &mut TestAppConte
 fn removing_a_filter_moves_the_focus_to_the_next(cx: &mut TestAppContext) {
     let set = Rc::new(RefCell::new(vec!["one", "two", "three"]));
     let s = set.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let chips = s.borrow().clone().into_iter().map(|name| {
             let s = s.clone();
             FilterChip::new(name, name, move |_, _| {
@@ -81,7 +81,7 @@ fn removing_a_filter_moves_the_focus_to_the_next(cx: &mut TestAppContext) {
 fn removed_filters_leave_and_the_rest_slide_over(cx: &mut TestAppContext) {
     let set = Rc::new(RefCell::new(vec!["one", "two", "three"]));
     let s = set.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let chips = s
             .borrow()
             .clone()
@@ -99,7 +99,7 @@ fn a_table_of_contents_follows_and_goes_to_sections(cx: &mut TestAppContext) {
     let scroll = ScrollHandle::new();
     let contents = Contents::new(&scroll);
     let s = scroll.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let sections = ["a", "b", "c"].map(|id| {
             div()
                 .relative()
@@ -135,7 +135,7 @@ fn a_table_of_contents_follows_and_goes_to_sections(cx: &mut TestAppContext) {
 fn a_page_gives_way_to_another(cx: &mut TestAppContext) {
     let page = Rc::new(RefCell::new("one"));
     let p = page.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let page = *p.borrow();
         PageTransition::new("pages", page).child(page)
     });
@@ -148,7 +148,7 @@ fn a_page_gives_way_to_another(cx: &mut TestAppContext) {
 fn a_cell_swaps_in_its_editor_until_closed(cx: &mut TestAppContext) {
     let heard = log();
     let h = heard.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let h = h.clone();
         EditableCell::new("cell", "12", |close, _, _| {
             Button::new("done")
@@ -167,7 +167,7 @@ fn a_cell_swaps_in_its_editor_until_closed(cx: &mut TestAppContext) {
 fn an_editor_opens_ready_to_type_in(cx: &mut TestAppContext) {
     let heard = log();
     let h = heard.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let h = h.clone();
         EditableCell::new("cell", "12", move |close, _, _| {
             Input::new("editor").auto_focus().on_submit(
@@ -179,14 +179,14 @@ fn an_editor_opens_ready_to_type_in(cx: &mut TestAppContext) {
         })
     });
     click(cx, 10.0, 10.0);
-    cx.simulate_input("34");
+    type_in(cx, "34");
     press(cx, "enter");
     assert_eq!(*heard.borrow(), ["34"]);
 }
 
 #[gpui::test]
 fn code_is_copied(cx: &mut TestAppContext) {
-    let cx = stage(cx, || CodeBlock::new("code", "\nlet x = 1;\n").w(px(300.0)));
+    let cx = &mut stage(cx, || CodeBlock::new("code", "\nlet x = 1;\n").w(px(300.0)));
     click(cx, 270.0, 20.0);
     let copied = cx
         .update(|_, cx| cx.read_from_clipboard())
@@ -198,7 +198,7 @@ fn code_is_copied(cx: &mut TestAppContext) {
 fn dropped_files_are_taken_or_refused(cx: &mut TestAppContext) {
     let (taken, refused) = (log(), log());
     let (t, r) = (taken.clone(), refused.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (t, r) = (t.clone(), r.clone());
         FileDrop::new("d", move |files, _, _| {
             t.borrow_mut().extend(files.to_vec())
@@ -213,7 +213,9 @@ fn dropped_files_are_taken_or_refused(cx: &mut TestAppContext) {
         position,
         paths: ExternalPaths(paths.iter().cloned().collect()),
     });
+    cx.run_until_parked_with_frame();
     cx.simulate_event(FileDropEvent::Submit { position });
+    cx.run_until_parked_with_frame();
     assert_eq!(*taken.borrow(), [paths[0].clone()]);
     assert_eq!(*refused.borrow(), [paths[1].clone(), paths[2].clone()]);
 }
@@ -222,7 +224,7 @@ fn dropped_files_are_taken_or_refused(cx: &mut TestAppContext) {
 fn a_carousel_moves_by_its_buttons_dots_and_keys_and_snaps(cx: &mut TestAppContext) {
     let kept: Rc<RefCell<Option<Carousel>>> = Rc::default();
     let k = kept.clone();
-    let cx = stage(cx, move || Slides(k.clone()));
+    let cx = &mut stage(cx, move || Slides(k.clone()));
     let index = |cx: &mut VisualTestContext| {
         run(cx, &[16, 16, 16]);
         kept.borrow().as_ref().map(|c| (c.index(), c.stops()))
@@ -245,6 +247,7 @@ fn a_carousel_moves_by_its_buttons_dots_and_keys_and_snaps(cx: &mut TestAppConte
             delta: gpui::ScrollDelta::Pixels(at(by, 0.0)),
             ..Default::default()
         });
+        cx.run_until_parked_with_frame();
         run(cx, &[16, 200]);
     };
     // Not half of the way: back; more than half: on.
@@ -284,7 +287,7 @@ impl gpui::RenderOnce for Slides {
 fn a_heatmaps_days_are_picked(cx: &mut TestAppContext) {
     let picked = log();
     let p = picked.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let p = p.clone();
         let month = intl::Month::new(2026, 9).unwrap();
         CalendarHeatmap::new("h", month, [(month.first_day(), 5.0)])
@@ -299,7 +302,7 @@ fn a_heatmaps_days_are_picked(cx: &mut TestAppContext) {
 }
 
 /// 160px wide, in a row that hears what gets past it.
-fn artists<'a>(cx: &'a mut TestAppContext, said: &Log<&'static str>) -> &'a mut VisualTestContext {
+fn artists(cx: &mut TestAppContext, said: &Log<&'static str>) -> VisualTestContext {
     let said = said.clone();
     stage(cx, move || {
         let say = |what| {
@@ -328,7 +331,7 @@ fn artists<'a>(cx: &'a mut TestAppContext, said: &Log<&'static str>) -> &'a mut 
 #[gpui::test]
 fn a_marquees_links_are_each_their_own(cx: &mut TestAppContext) {
     let said = log();
-    let cx = artists(cx, &said);
+    let cx = &mut artists(cx, &said);
     click(cx, 20.0, 10.0);
     click(cx, 140.0, 8.0);
     press(cx, "tab enter tab enter");
@@ -338,7 +341,7 @@ fn a_marquees_links_are_each_their_own(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_marquees_links_are_where_it_has_moved_them(cx: &mut TestAppContext) {
     let said = log();
-    let cx = artists(cx, &said);
+    let cx = &mut artists(cx, &said);
     click(cx, 100.0, 10.0);
     cx.update(|_, cx| cx.set_reduce_motion(false));
     run(cx, &[16, 1200, 1200, 1200]);
@@ -372,14 +375,18 @@ fn a_scrollbars_room_can_always_be_kept(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_marquee_always_moving_starts_by_itself(cx: &mut TestAppContext) {
-    let frames = |cx: &mut TestAppContext, trigger| {
-        let cx = stage(cx, move || {
+    let moves = |cx: &mut TestAppContext, trigger| {
+        let cx = &mut moving_stage(cx, move || {
             div().mt(px(50.0)).w(px(60.0)).child(
                 Marquee::new("title", "A title far too long to fit in its box").trigger(trigger),
             )
         });
-        cx.update(|window, cx| window.simulate_next_frame(cx))
+        (0..5).all(|_| {
+            let drew = cx.run_frame();
+            cx.run_until_parked();
+            drew
+        })
     };
-    let still = frames(cx, MarqueeTrigger::Hover);
-    assert_eq!(frames(cx, MarqueeTrigger::Always), still + 1);
+    assert!(!moves(cx, MarqueeTrigger::Hover));
+    assert!(moves(cx, MarqueeTrigger::Always));
 }

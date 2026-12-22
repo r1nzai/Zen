@@ -123,7 +123,7 @@ impl Modal {
         if open != popup.read(cx).open {
             let mut shown = moves.read(cx).shown(place, !open);
             let sheet = popup.read(cx).panel_bounds.size;
-            Popup::change(&popup, open, true, false, window, cx);
+            Popup::change(&popup, open, true, true, window, cx);
             let returns = popup.read(cx).returns.clone();
             let origin = returns.and_then(|trigger| window.focus_bounds(&trigger));
             let level = Popup::stack(window, cx).iter().position(|p| *p == popup);
@@ -145,7 +145,7 @@ impl Modal {
                 }
             });
             if open {
-                panel.focus(window, cx);
+                focus_after_draw(panel, window, cx);
             }
         }
         Self {

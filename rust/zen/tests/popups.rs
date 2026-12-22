@@ -5,7 +5,10 @@ mod common;
 use std::time::Duration;
 
 use common::*;
-use gpui::{ParentElement, Styled, TestAppContext, VisualTestContext, div, px};
+use gpui::{
+    ParentElement, Styled, TestAppContext, TestBackgroundExecutorExt as _, VisualTestContext, div,
+    px,
+};
 use zen::*;
 
 fn popover(opened: &Log<bool>, typed: &Log<String>) -> impl gpui::IntoElement + use<> {
@@ -22,7 +25,7 @@ fn popover(opened: &Log<bool>, typed: &Log<String>) -> impl gpui::IntoElement + 
 
 fn typed_in(cx: &mut VisualTestContext, typed: &Log<String>) -> bool {
     typed.borrow_mut().clear();
-    cx.simulate_input("x");
+    type_in(cx, "x");
     !typed.borrow().is_empty()
 }
 
@@ -30,7 +33,7 @@ fn typed_in(cx: &mut VisualTestContext, typed: &Log<String>) -> bool {
 fn popovers_open_and_close(cx: &mut TestAppContext) {
     let (opened, typed) = (log(), log());
     let (o, t) = (opened.clone(), typed.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         div()
             .child(popover(&o, &t))
             .child(Input::new("after").w(px(200.0)))
@@ -61,7 +64,7 @@ fn popovers_open_and_close(cx: &mut TestAppContext) {
 fn tab_goes_into_a_popover_and_on_from_its_trigger(cx: &mut TestAppContext) {
     let (opened, typed, after) = (log(), log(), log());
     let (o, t, a) = (opened.clone(), typed.clone(), after.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let a = a.clone();
         div().child(popover(&o, &t)).child(
             Input::new("after")
@@ -88,7 +91,7 @@ fn tab_goes_into_a_popover_and_on_from_its_trigger(cx: &mut TestAppContext) {
 fn a_popover_in_a_popover_keeps_it_open(cx: &mut TestAppContext) {
     let (outer, inner) = (log(), log());
     let (o, i) = (outer.clone(), inner.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (o, i) = (o.clone(), i.clone());
         Popover::new("outer")
             .trigger(Button::new("b").child("Outer"))
@@ -124,7 +127,7 @@ fn a_popover_in_a_popover_keeps_it_open(cx: &mut TestAppContext) {
 fn hover_cards_wait_and_let_the_pointer_in(cx: &mut TestAppContext) {
     let clicks = log();
     let heard = clicks.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         HoverCard::new("h")
             .trigger(Button::new("b").w(px(100.0)).child("Ana"))
@@ -135,7 +138,7 @@ fn hover_cards_wait_and_let_the_pointer_in(cx: &mut TestAppContext) {
     };
     let wait = |cx: &mut VisualTestContext, ms| {
         cx.executor().advance_clock(Duration::from_millis(ms));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     };
     let shows = |cx: &mut VisualTestContext| {
         clicks.borrow_mut().clear();
@@ -185,11 +188,11 @@ fn entries(menu: Menu, chosen: &Log<String>) -> Menu {
         )
 }
 
-fn menu_stage<'a>(
-    cx: &'a mut TestAppContext,
+fn menu_stage(
+    cx: &mut TestAppContext,
     chosen: &Log<String>,
     opened: &Log<bool>,
-) -> &'a mut VisualTestContext {
+) -> VisualTestContext {
     let (chosen, opened) = (chosen.clone(), opened.clone());
     stage(cx, move || {
         let opened = opened.clone();
@@ -206,7 +209,7 @@ fn menu_stage<'a>(
 #[gpui::test]
 fn menus_go_by_the_keyboard(cx: &mut TestAppContext) {
     let (chosen, opened) = (log(), log());
-    let cx = menu_stage(cx, &chosen, &opened);
+    let cx = &mut menu_stage(cx, &chosen, &opened);
     let said = || chosen.borrow_mut().split_off(0);
     // ↓ on the trigger opens it at its first item; the disabled one is passed over.
     press(cx, "tab down enter");
@@ -230,7 +233,7 @@ fn menus_go_by_the_keyboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn menus_go_by_the_pointer(cx: &mut TestAppContext) {
     let (chosen, opened) = (log(), log());
-    let cx = menu_stage(cx, &chosen, &opened);
+    let cx = &mut menu_stage(cx, &chosen, &opened);
     let to = |cx: &mut VisualTestContext, x: f32, y: f32| {
         cx.simulate_mouse_move(at(x, y), None, Default::default())
     };
@@ -246,7 +249,7 @@ fn menus_go_by_the_pointer(cx: &mut TestAppContext) {
     to(cx, 50.0, 143.0);
     to(cx, 50.0, 70.0);
     cx.executor().advance_clock(Duration::from_millis(300));
-    cx.run_until_parked();
+    cx.run_until_parked_with_frame();
     click(cx, 250.0, 143.0);
     assert_eq!(chosen.borrow().len(), 1);
     assert_eq!(*opened.borrow(), [true, false, true, false]);
@@ -256,15 +259,18 @@ fn menus_go_by_the_pointer(cx: &mut TestAppContext) {
 fn context_menus_open_at_the_pointer(cx: &mut TestAppContext) {
     let chosen = log();
     let heard = chosen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         ContextMenu::new("c", |_| div().size(px(300.0)))
             .item(MenuItem::new("Copy").on_select(move |_, _| heard.borrow_mut().push("copy")))
     });
     let none = gpui::Modifiers::default();
     cx.simulate_mouse_move(at(100.0, 100.0), None, none);
+    cx.run_until_parked_with_frame();
     cx.simulate_mouse_down(at(100.0, 100.0), gpui::MouseButton::Right, none);
+    cx.run_until_parked_with_frame();
     cx.simulate_mouse_up(at(100.0, 100.0), gpui::MouseButton::Right, none);
+    cx.run_until_parked_with_frame();
     click(cx, 130.0, 125.0);
     assert_eq!(*chosen.borrow(), ["copy"]);
     click(cx, 130.0, 125.0);
@@ -275,7 +281,7 @@ fn context_menus_open_at_the_pointer(cx: &mut TestAppContext) {
 fn a_menubar_is_one_stop_and_switches_menus(cx: &mut TestAppContext) {
     let chosen = log();
     let heard = chosen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let say = |what: &'static str| {
             let heard = heard.clone();
             move |_: &mut gpui::Window, _: &mut gpui::App| heard.borrow_mut().push(what)
@@ -296,7 +302,9 @@ fn a_menubar_is_one_stop_and_switches_menus(cx: &mut TestAppContext) {
     // Pointing at another with one open.
     click(cx, 30.0, 20.0);
     cx.simulate_mouse_move(at(80.0, 20.0), None, Default::default());
+    cx.run_until_parked_with_frame();
     cx.simulate_mouse_move(at(82.0, 20.0), None, Default::default());
+    cx.run_until_parked_with_frame();
     press(cx, "down enter");
     assert_eq!(chosen.borrow().last(), Some(&"undo"));
 }
@@ -305,7 +313,7 @@ fn a_menubar_is_one_stop_and_switches_menus(cx: &mut TestAppContext) {
 fn a_menus_items_can_wait_until_it_opens(cx: &mut TestAppContext) {
     let (chosen, made) = (log(), log());
     let (heard, making) = (chosen.clone(), made.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (heard, making) = (heard.clone(), making.clone());
         Menu::new("m")
             .trigger(Button::new("b").child("More"))

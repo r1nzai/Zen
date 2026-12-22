@@ -5,7 +5,10 @@ mod common;
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 use common::*;
-use gpui::{ParentElement, Styled, TestAppContext, VisualTestContext, Window, div, px};
+use gpui::{
+    AnyView, Context, IntoElement, ParentElement, Render, StyleRefinement, Styled, TestAppContext,
+    TestBackgroundExecutorExt as _, VisualTestContext, Window, div, px,
+};
 use zen::*;
 
 type Flag = Rc<Cell<bool>>;
@@ -20,7 +23,7 @@ fn set(flag: &Flag) -> impl Fn(bool, &mut Window, &mut gpui::App) + 'static {
 
 fn typed(cx: &mut VisualTestContext, log: &Log<String>) -> bool {
     log.borrow_mut().clear();
-    cx.simulate_input("x");
+    type_in(cx, "x");
     !log.borrow().is_empty()
 }
 
@@ -35,7 +38,7 @@ fn field(id: &'static str, log: &Log<String>) -> Input {
 fn page(
     cx: &mut TestAppContext,
     dismissible: bool,
-) -> (&mut VisualTestContext, Flag, Log<String>, Log<String>) {
+) -> (VisualTestContext, Flag, Log<String>, Log<String>) {
     let (open, inside, outside) = (Flag::default(), log(), log());
     let (o, i, p) = (open.clone(), inside.clone(), outside.clone());
     let cx = stage(cx, move || {
@@ -63,7 +66,8 @@ fn page(
 
 #[gpui::test]
 fn a_dialog_takes_the_focus_and_keeps_it(cx: &mut TestAppContext) {
-    let (cx, open, inside, outside) = page(cx, true);
+    let (mut cx, open, inside, outside) = page(cx, true);
+    let cx = &mut cx;
     press(cx, "tab enter");
     assert!(open.get());
     assert!(typed(cx, &inside));
@@ -87,7 +91,8 @@ fn a_dialog_takes_the_focus_and_keeps_it(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_dialog_closes_from_its_buttons(cx: &mut TestAppContext) {
-    let (cx, open, ..) = page(cx, true);
+    let (mut cx, open, ..) = page(cx, true);
+    let cx = &mut cx;
     press(cx, "tab enter tab enter");
     assert!(!open.get());
     press(cx, "enter shift-tab enter");
@@ -96,7 +101,8 @@ fn a_dialog_closes_from_its_buttons(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_dialog_to_finish_closes_only_from_what_is_in_it(cx: &mut TestAppContext) {
-    let (cx, open, inside, _) = page(cx, false);
+    let (mut cx, open, inside, _) = page(cx, false);
+    let cx = &mut cx;
     press(cx, "tab enter escape");
     assert!(open.get());
     click(cx, 5.0, 300.0);
@@ -112,7 +118,7 @@ fn popups_in_a_dialog_close_before_it(cx: &mut TestAppContext) {
     open.set(true);
     let opened = log();
     let (o, l) = (open.clone(), opened.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let l = l.clone();
         Dialog::new("d", o.get(), "Edit")
             .on_open_change(set(&o))
@@ -140,7 +146,7 @@ fn confirming_waits_for_what_it_does(cx: &mut TestAppContext) {
     let (open, goes_well, ran) = (Flag::default(), Flag::default(), log());
     open.set(true);
     let (o, g, r) = (open.clone(), goes_well.clone(), ran.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (g, r) = (g.clone(), r.clone());
         ConfirmDialog::new("c", o.get(), "Delete it?", "Delete")
             .tone(ButtonTone::Negative)
@@ -159,7 +165,7 @@ fn confirming_waits_for_what_it_does(cx: &mut TestAppContext) {
     });
     let wait = |cx: &mut VisualTestContext| {
         cx.executor().advance_clock(Duration::from_secs(1));
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
     };
     // Cancel has the focus.
     press(cx, "tab enter");
@@ -181,7 +187,7 @@ fn confirming_waits_for_what_it_does(cx: &mut TestAppContext) {
 fn the_command_palette_finds_and_runs(cx: &mut TestAppContext) {
     let (open, ran) = (Flag::default(), log::<&'static str>());
     let (o, r) = (open.clone(), ran.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let item = |label: &'static str| {
             let r = r.clone();
             CommandItem::new(label, move |_, _| r.borrow_mut().push(label))
@@ -203,16 +209,16 @@ fn the_command_palette_finds_and_runs(cx: &mut TestAppContext) {
     assert!(!open.get());
     // It starts afresh, and narrows; those starting with what's typed are first.
     press(cx, "ctrl-k");
-    cx.simulate_input("goals");
+    type_in(cx, "goals");
     press(cx, "enter ctrl-k");
-    cx.simulate_input("savings");
+    type_in(cx, "savings");
     press(cx, "enter ctrl-k up enter ctrl-k");
     assert_eq!(
         *ran.borrow(),
         ["Open goals", "Goals", "Open goals", "Goals"]
     );
     // Nothing found: Enter leaves it open.
-    cx.simulate_input("zzz");
+    type_in(cx, "zzz");
     press(cx, "enter");
     assert!(open.get());
     press(cx, "escape");
@@ -223,7 +229,7 @@ fn the_command_palette_finds_and_runs(cx: &mut TestAppContext) {
 fn a_picture_closes_from_anywhere(cx: &mut TestAppContext) {
     let (open, asked) = (Flag::default(), log());
     let (o, a) = (open.clone(), asked.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (opens, closes, a) = (set(&o), set(&o), a.clone());
         div()
             .child(
@@ -261,7 +267,7 @@ fn a_sheet_is_swiped_away_or_springs_back(cx: &mut TestAppContext) {
     let open = Flag::default();
     open.set(true);
     let o = open.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         Dialog::new("d", o.get(), "Sheet")
             .side(SheetSide::Right)
             .on_open_change(set(&o))
@@ -280,5 +286,42 @@ fn a_sheet_is_swiped_away_or_springs_back(cx: &mut TestAppContext) {
     swipe(cx, &path(-60.0), 200);
     assert!(open.get());
     swipe(cx, &path(100.0), 200);
+    assert!(!open.get());
+}
+
+/// A dialog in a view of its own, drawn after the page is.
+struct Later(Flag);
+
+impl Render for Later {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Dialog::new("d", self.0.get(), "Edit").on_open_change(set(&self.0))
+    }
+}
+
+#[gpui::test]
+fn a_dialog_drawn_after_its_button_takes_the_focus(cx: &mut TestAppContext) {
+    let open = Flag::default();
+    let o = open.clone();
+    let cx = &mut stage(cx, move || {
+        let (opens, o) = (set(&o), o.clone());
+        div()
+            .child(
+                Button::new("open")
+                    .on_click(move |_, window, cx| opens(true, window, cx))
+                    .child("Open"),
+            )
+            .child(with(move |window, cx| {
+                let later = window.use_keyed_state("later", cx, |_, _| Later(o));
+                AnyView::from(later).cached(StyleRefinement::default().size(px(10.0)))
+            }))
+    });
+    cx.simulate_accessibility_activation();
+    run(cx, &[16]);
+    // Two things focused in one frame panic.
+    press(cx, "tab enter");
+    run(cx, &[16, 16]);
+    assert!(open.get());
+    press(cx, "escape");
+    run(cx, &[16, 16]);
     assert!(!open.get());
 }

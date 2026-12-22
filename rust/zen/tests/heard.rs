@@ -8,7 +8,7 @@ use zen::*;
 
 #[gpui::test]
 fn what_is_drawn_is_said_too(cx: &mut TestAppContext) {
-    let cx = stage(cx, || {
+    let cx = &mut stage(cx, || {
         div()
             .child(Spinner::new().label("Loading entries"))
             .child(Avatar::new("Ada").alt("Ada Lovelace"))
@@ -63,7 +63,7 @@ fn what_is_drawn_is_said_too(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_button_says_if_its_on(cx: &mut TestAppContext) {
-    let cx = stage(cx, || {
+    let cx = &mut stage(cx, || {
         div()
             .child(Button::new("like").label("Like").pressed(true))
             .child(Button::new("save").label("Save"))

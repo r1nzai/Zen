@@ -436,7 +436,7 @@ impl RenderOnce for Dialogs {
         };
         let picture = include_bytes!("../../../docs/public/og.png").to_vec();
         let picture = window.use_keyed_state("picture", cx, |_, _| {
-            Arc::new(Image::from_bytes(ImageFormat::Png, picture))
+            Arc::new(Image::from_bytes(ImageFormat::PNG, picture))
         });
         let picture = picture.read(cx).clone();
         div()

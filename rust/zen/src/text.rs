@@ -1,7 +1,7 @@
 //! Zen's type: Tailwind's scale as the web library uses it, and its text effects.
 
 use gpui::{
-    BackgroundClip, ColorSpace, FontFeatures, Styled, Window, linear_color_stop,
+    BackgroundClip, ColorSpace, FontFeatureTag, FontFeatures, Styled, Window, linear_color_stop,
     linear_gradient_stops, point, px,
 };
 
@@ -104,7 +104,10 @@ pub trait ZenTextExt: Styled + Sized {
 
     /// Figures of one width, so numbers line up and don't jitter as they change.
     fn tabular_nums(self) -> Self {
-        self.font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])))
+        self.font_features(FontFeatures::new([(
+            FontFeatureTag::expect_valid(*b"tnum"),
+            1,
+        )]))
     }
 
     /// The system's monospace face, as `ui-monospace` and its fallbacks pick one.

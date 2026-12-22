@@ -5,14 +5,17 @@ mod common;
 use std::{cell::Cell, rc::Rc};
 
 use common::*;
-use gpui::{ParentElement, Styled, TestAppContext, div, px};
+use gpui::{
+    App, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled, TestAppContext,
+    Window, div, px,
+};
 use zen::*;
 
 #[gpui::test]
 fn toggle_flips_by_click_space_and_enter(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Toggle::new("t").on_change(move |on, _, _| heard.borrow_mut().push(on))
     });
@@ -25,7 +28,7 @@ fn toggle_flips_by_click_space_and_enter(cx: &mut TestAppContext) {
 fn checkbox_flips_by_its_label_and_space_but_not_enter(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Checkbox::new("c")
             .child("Email me a summary")
@@ -41,7 +44,7 @@ fn checkbox_flips_by_its_label_and_space_but_not_enter(cx: &mut TestAppContext) 
 fn a_controlled_checkbox_keeps_its_owners_value(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Checkbox::new("c")
             .checked(true)
@@ -56,7 +59,7 @@ fn a_controlled_checkbox_keeps_its_owners_value(cx: &mut TestAppContext) {
 fn radios_move_and_choose_with_the_arrows_past_disabled_ones(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         RadioGroup::new(
             "r",
@@ -77,7 +80,7 @@ fn radios_move_and_choose_with_the_arrows_past_disabled_ones(cx: &mut TestAppCon
 fn tabs_open_with_the_arrows_home_and_end(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Tabs::new(
             "t",
@@ -99,7 +102,7 @@ fn tabs_open_with_the_arrows_home_and_end(cx: &mut TestAppContext) {
 fn toggle_group_arrows_move_without_pressing(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         let item = |v: &'static str| ToggleGroupItem::new(v).child(v);
         ToggleGroup::new("g", [item("a"), item("b")])
@@ -115,7 +118,7 @@ fn toggle_group_arrows_move_without_pressing(cx: &mut TestAppContext) {
 fn accordion_opens_one_section_at_a_time(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Accordion::new(
             "a",
@@ -136,7 +139,7 @@ fn accordion_opens_one_section_at_a_time(cx: &mut TestAppContext) {
 fn slider_commits_once_let_go_and_moves_by_keys(cx: &mut TestAppContext) {
     let (moved, committed) = (log(), log());
     let (m, c) = (moved.clone(), committed.clone());
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (m, c) = (m.clone(), c.clone());
         // 220px: a thumb's centre runs 200px, 2px a step.
         div().w(px(220.0)).child(
@@ -159,7 +162,7 @@ fn slider_commits_once_let_go_and_moves_by_keys(cx: &mut TestAppContext) {
 fn range_thumbs_stop_at_each_other_and_part_either_way(cx: &mut TestAppContext) {
     let committed = log();
     let c = committed.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let c = c.clone();
         div().w(px(220.0)).child(
             RangeSlider::new("r", "Price")
@@ -180,7 +183,7 @@ fn range_thumbs_stop_at_each_other_and_part_either_way(cx: &mut TestAppContext) 
 fn seek_bar_seeks_when_let_go(cx: &mut TestAppContext) {
     let seeks = log();
     let s = seeks.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let s = s.clone();
         div().w(px(220.0)).child(
             SeekBar::new("s", 0.0, 200.0, move |to, _, _| s.borrow_mut().push(to))
@@ -196,7 +199,7 @@ fn seek_bar_seeks_when_let_go(cx: &mut TestAppContext) {
 fn pagination_goes_to_pages_but_not_the_current_one(cx: &mut TestAppContext) {
     let seen = log();
     let heard = seen.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let heard = heard.clone();
         Pagination::new("p", 1, 9).on_change(move |p, _, _| heard.borrow_mut().push(p))
     });
@@ -211,18 +214,18 @@ fn pagination_goes_to_pages_but_not_the_current_one(cx: &mut TestAppContext) {
 fn load_more_loads_once_in_view(cx: &mut TestAppContext) {
     let loads = log();
     let l = loads.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let l = l.clone();
         LoadMore::new("l", true, move |_, _| l.borrow_mut().push(()))
     });
-    cx.refresh().unwrap();
-    cx.run_until_parked();
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked_with_frame();
     assert_eq!(loads.borrow().len(), 1);
 }
 
 #[gpui::test]
 fn theme_toggle_switches_the_theme(cx: &mut TestAppContext) {
-    let cx = stage(cx, || ThemeToggle::new("t"));
+    let cx = &mut stage(cx, || ThemeToggle::new("t"));
     click(cx, 20.0, 20.0);
     assert!(!cx.update(|_, cx| cx.theme().dark));
     click(cx, 20.0, 20.0);
@@ -231,12 +234,12 @@ fn theme_toggle_switches_the_theme(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_theme_toggle_keeps_the_settings(cx: &mut TestAppContext) {
-    let cx = stage(cx, || ThemeToggle::new("t"));
+    let cx = &mut stage(cx, || ThemeToggle::new("t"));
     let settings = ThemeSettings::default()
         .hue(14.0)
         .intensity(Intensity::Vivid);
     cx.update(|_, cx| set_theme(cx, Theme::from_settings(settings, true)));
-    cx.run_until_parked();
+    cx.run_until_parked_with_frame();
     click(cx, 20.0, 20.0);
     let theme = cx.update(|_, cx| *cx.theme());
     assert!(!theme.dark);
@@ -249,7 +252,7 @@ fn a_themed_area_has_a_theme_of_its_own(cx: &mut TestAppContext) {
     let (dark, seen) = (Rc::new(Cell::new(true)), log());
     let (d, s) = (dark.clone(), seen.clone());
     let target = ThemeTarget::new();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let (s, switch) = (s.clone(), d.clone());
         let theme = if d.get() {
             Theme::dark()
@@ -285,7 +288,7 @@ fn a_themed_area_has_a_theme_of_its_own(cx: &mut TestAppContext) {
 fn a_finger_drags_a_slider(cx: &mut TestAppContext) {
     let committed = log();
     let c = committed.clone();
-    let cx = stage(cx, move || {
+    let cx = &mut stage(cx, move || {
         let c = c.clone();
         div().w(px(220.0)).child(
             Slider::new("s")
@@ -295,4 +298,29 @@ fn a_finger_drags_a_slider(cx: &mut TestAppContext) {
     });
     swipe(cx, &[(110.0, 10.0), (130.0, 10.0), (400.0, 10.0)], 10);
     assert_eq!(*committed.borrow(), [100.0]);
+}
+
+#[gpui::test]
+fn a_box_made_pressable_is_a_button(cx: &mut TestAppContext) {
+    let pressed = log();
+    let p = pressed.clone();
+    let cx = &mut stage(cx, move || {
+        let p = p.clone();
+        with(move |_: &mut Window, cx: &mut App| {
+            div()
+                .id("cover")
+                .size(px(100.0))
+                .pressable("Play Halo", cx)
+                .on_click(move |_, _, _| p.borrow_mut().push(()))
+        })
+    });
+    click(cx, 50.0, 50.0);
+    press(cx, "tab enter space");
+    assert_eq!(pressed.borrow().len(), 3);
+    cx.simulate_accessibility_activation();
+    run(cx, &[16, 16]);
+    let tree = cx
+        .update(|window, _| window.debug_a11y_tree_json())
+        .expect("a tree");
+    assert!(tree.contains("Play Halo"), "{tree}");
 }
