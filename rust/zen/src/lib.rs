@@ -10,7 +10,9 @@ mod breadcrumbs;
 mod button;
 mod button_group;
 mod calendar;
+mod calendar_heatmap;
 mod card;
+mod carousel;
 mod checkbox;
 mod chip;
 mod clock;
@@ -128,10 +130,16 @@ pub use breadcrumbs::{Breadcrumb, Breadcrumbs};
 pub use button::{Button, ButtonSize, ButtonTone, ButtonVariant};
 pub use button_group::ButtonGroup;
 pub use calendar::{Calendar, RangeCalendar};
+pub use calendar_heatmap::CalendarHeatmap;
 pub use card::{Card, CardDescription, CardHeader, CardTitle, Stat, StatRow};
+pub use carousel::{
+    Carousel, CarouselContent, CarouselControls, CarouselDots, CarouselItem, CarouselNext,
+    CarouselPrevious, use_carousel,
+};
 pub use checkbox::Checkbox;
 pub use chip::Chip;
 pub use clock::{now, set_clock, today};
+pub use code_block::{CodeBlock, CodeToken};
 pub use code_input::CodeInput;
 pub use collapse::Collapse;
 pub use color::{Oklch, Shadow, css_shadow, format_hex, parse_hex};
@@ -142,9 +150,12 @@ pub use date_picker::{DatePicker, DateRangePicker};
 pub use dialog::{ConfirmDialog, Dialog, DialogClose, DialogFooter, DialogSize, SheetSide};
 pub use disclosure::Disclosure;
 pub use drop_shadow::{DropShadow, drop_shadow};
+pub use editable_cell::{CloseEditor, EditableCell};
 pub use empty_state::EmptyState;
 pub use field::{Field, FormMessage};
 pub use field_context::FieldControl;
+pub use file_drop::{FileDrop, accepts};
+pub use filter_bar::{FilterBar, FilterChip};
 pub use glass::GlassExt;
 pub use header::Header;
 pub use hover_card::HoverCard;
@@ -171,8 +182,10 @@ pub use motion::{Motion, MotionExt, Pose, Spring, animated_value, ease, seen_sin
 pub use navigation_menu::{NavigationMenu, NavigationMenuItem, NavigationMenuLink};
 pub use number_field::{NumberField, NumberFieldChange};
 pub use page_header::PageHeader;
+pub use page_transition::PageTransition;
 pub use pagination::{Pagination, page_range};
 pub use pills::{Pill, Pills};
+pub use player_bar::PlayerBar;
 pub use pointer::{GlowEdge, GlowEdgeExt, pointer_light};
 pub use popover::{Popover, PopoverClose};
 pub use popup::{Align, PopupTrigger, Side};
@@ -199,6 +212,12 @@ pub use status_pill::{StatusPill, StatusPillAction};
 pub use stepper::{Step, Stepper};
 pub use styles::FieldSize;
 pub use tab_bar::{TabBar, TabBarItem};
+pub use table::{
+    Selection, SelectionBar, SortDirection, Table, TableCell, TableContainer, TableEmpty,
+    TableHead, TableRow, TableSort, TableSwipeAction, VirtualList, use_selection, use_sort,
+    virtual_columns, virtual_rows,
+};
+pub use table_of_contents::{Contents, ContentsItem, TableOfContents};
 pub use tabs::{Tab, TabPanel, Tabs, TabsVariant};
 pub use tag_input::TagInput;
 pub use text::{Breakpoint, TextSize, ZenTextExt};
@@ -213,6 +232,7 @@ pub use toast::{Toast, ToastId, Toaster};
 pub use toggle::Toggle;
 pub use toggle_group::{ToggleGroup, ToggleGroupItem};
 pub use tokens::Tokens;
+pub use toolbar::{Toolbar, ToolbarSeparator};
 pub use tooltip::Tooltip;
 pub use tree::{Tree, TreeOptions, TreeRowData, flatten_tree, use_tree};
 pub use trend::{Good, Trend};
@@ -221,16 +241,3 @@ pub use trend::{Good, Trend};
 pub(crate) fn child_id(id: &gpui::ElementId, n: usize) -> gpui::ElementId {
     gpui::ElementId::from((id.clone(), gpui::SharedString::from(n.to_string())))
 }
-pub use code_block::{CodeBlock, CodeToken};
-pub use editable_cell::{CloseEditor, EditableCell};
-pub use file_drop::{FileDrop, accepts};
-pub use filter_bar::{FilterBar, FilterChip};
-pub use page_transition::PageTransition;
-pub use player_bar::PlayerBar;
-pub use table::{
-    Selection, SelectionBar, SortDirection, Table, TableCell, TableContainer, TableEmpty,
-    TableHead, TableRow, TableSort, TableSwipeAction, VirtualList, use_selection, use_sort,
-    virtual_columns, virtual_rows,
-};
-pub use table_of_contents::{Contents, ContentsItem, TableOfContents};
-pub use toolbar::{Toolbar, ToolbarSeparator};

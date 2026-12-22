@@ -6,7 +6,8 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use common::*;
 use gpui::{
-    ExternalPaths, FileDropEvent, ParentElement, ScrollHandle, Styled, TestAppContext, div, px,
+    App, ExternalPaths, FileDropEvent, IntoElement, ParentElement, ScrollHandle, Styled,
+    TestAppContext, VisualTestContext, Window, div, px,
 };
 use zen::*;
 
@@ -193,4 +194,84 @@ fn dropped_files_are_taken_or_refused(cx: &mut TestAppContext) {
     cx.simulate_event(FileDropEvent::Submit { position });
     assert_eq!(*taken.borrow(), [paths[0].clone()]);
     assert_eq!(*refused.borrow(), [paths[1].clone(), paths[2].clone()]);
+}
+
+#[gpui::test]
+fn a_carousel_moves_by_its_buttons_dots_and_keys_and_snaps(cx: &mut TestAppContext) {
+    let kept: Rc<RefCell<Option<Carousel>>> = Rc::default();
+    let k = kept.clone();
+    let cx = stage(cx, move || Slides(k.clone()));
+    let index = |cx: &mut VisualTestContext| {
+        run(cx, &[16, 16, 16]);
+        kept.borrow().as_ref().map(|c| (c.index(), c.stops()))
+    };
+    assert_eq!(index(cx), Some((0, 4)));
+    // Under slides 100 tall: previous at the start, next at the end.
+    click(cx, 282.0, 130.0);
+    assert_eq!(index(cx), Some((1, 4)));
+    click(cx, 18.0, 130.0);
+    assert_eq!(index(cx), Some((0, 4)));
+    click(cx, 18.0, 130.0);
+    assert_eq!(index(cx), Some((0, 4)));
+    click(cx, 100.0, 50.0);
+    press(cx, "right");
+    assert_eq!(index(cx), Some((1, 4)));
+
+    let scroll = |cx: &mut VisualTestContext, by: f32| {
+        cx.simulate_event(gpui::ScrollEvent {
+            position: at(100.0, 50.0),
+            delta: gpui::ScrollDelta::Pixels(at(by, 0.0)),
+            ..Default::default()
+        });
+        run(cx, &[16, 200]);
+    };
+    // Not half of the way: back; more than half: on.
+    scroll(cx, -100.0);
+    let snapped = |cx: &mut VisualTestContext| {
+        run(cx, &[16]);
+        kept.borrow().as_ref().map(|c| c.index())
+    };
+    assert_eq!(snapped(cx), Some(1));
+    scroll(cx, -200.0);
+    assert_eq!(snapped(cx), Some(2));
+}
+
+#[derive(IntoElement)]
+struct Slides(Rc<RefCell<Option<Carousel>>>);
+
+impl gpui::RenderOnce for Slides {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let carousel = use_carousel("c", window, cx);
+        *self.0.borrow_mut() = Some(carousel.clone());
+        div()
+            .w(px(300.0))
+            .child(CarouselContent::new(&carousel).items((0..4).map(|i| {
+                let slide = CarouselItem::new().h(px(100.0));
+                slide.child(format!("Slide {i}"))
+            })))
+            .child(
+                CarouselControls::new()
+                    .child(CarouselPrevious::new(&carousel))
+                    .child(CarouselDots::new(&carousel))
+                    .child(CarouselNext::new(&carousel)),
+            )
+    }
+}
+
+#[gpui::test]
+fn a_heatmaps_days_are_picked(cx: &mut TestAppContext) {
+    let picked = log();
+    let p = picked.clone();
+    let cx = stage(cx, move || {
+        let p = p.clone();
+        let month = intl::Month::new(2026, 9).unwrap();
+        CalendarHeatmap::new("h", month, [(month.first_day(), 5.0)])
+            .locale("en-US")
+            .w(px(284.0))
+            .on_selected_change(move |day, _, _| p.borrow_mut().push(day.day))
+    });
+    // 36px days, 4px apart; the 1st is a Tuesday.
+    click(cx, 100.0, 50.0);
+    click(cx, 100.0, 90.0);
+    assert_eq!(*picked.borrow(), [1, 8]);
 }

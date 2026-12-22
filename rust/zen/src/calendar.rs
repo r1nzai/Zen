@@ -19,7 +19,7 @@ use crate::{
     styles::{ring, transition},
 };
 
-type OnDate = Rc<dyn Fn(Date, &mut Window, &mut App)>;
+pub(crate) type OnDate = Rc<dyn Fn(Date, &mut Window, &mut App)>;
 type OnRange = Rc<dyn Fn(DateRange, &mut Window, &mut App)>;
 type IsDisabled = Rc<dyn Fn(Date) -> bool>;
 

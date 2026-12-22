@@ -157,6 +157,14 @@ import {
     SortableList,
     TableSwipeAction,
     TableSwipeRow,
+    Carousel,
+    CarouselContent,
+    CarouselControls,
+    CarouselDots,
+    CarouselItem,
+    CarouselNext,
+    CarouselPrevious,
+    CalendarHeatmap,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
@@ -1842,6 +1850,72 @@ function TableSwipeScene() {
     );
 }
 
+function CarouselScene() {
+    const content = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        void content.current!.scrollTo({ left: 1000, behavior: 'instant' });
+    }, []);
+    const slide = (name: string) => (
+        <CarouselItem key={name} className="basis-[132px]">
+            <div className="bg-tint/[0.05] flex h-28 flex-col justify-end rounded-xl p-4 text-sm">{name}</div>
+        </CarouselItem>
+    );
+    return (
+        <div className="flex flex-col gap-6">
+            <Carousel aria-label="Goals" className="w-96">
+                <CarouselContent>
+                    {['Emergency fund', 'New laptop'].map((name) => (
+                        <CarouselItem key={name}>
+                            <Card>{name}</Card>
+                        </CarouselItem>
+                    ))}
+                </CarouselContent>
+                <CarouselControls>
+                    <CarouselPrevious />
+                    <CarouselDots />
+                    <CarouselNext />
+                </CarouselControls>
+            </Carousel>
+            <Carousel aria-label="Categories">
+                <CarouselContent ref={content} className="gap-3">
+                    {['Groceries', 'Rent', 'Transport', 'Eating out', 'Health'].map(slide)}
+                </CarouselContent>
+                <CarouselControls>
+                    <CarouselPrevious />
+                    <CarouselDots />
+                    <CarouselNext />
+                </CarouselControls>
+            </Carousel>
+        </div>
+    );
+}
+
+function CalendarHeatmapScene() {
+    const spent = {
+        '2026-09-01': 1850,
+        '2026-09-03': 38,
+        '2026-09-05': 25,
+        '2026-09-06': 78,
+        '2026-09-12': 164,
+        '2026-09-13': 991,
+        '2026-09-20': 612,
+        '2026-09-26': 64,
+    } as const;
+    return (
+        <div className="flex items-start gap-4">
+            <CalendarHeatmap
+                month="2026-09"
+                values={spent}
+                locale="en-US"
+                selected="2026-09-12"
+                onSelectedChange={() => {}}
+                className="w-[260px]!"
+            />
+            <CalendarHeatmap month="2026-09" values={spent} locale="en-IN" className="w-[172px]!" />
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1883,6 +1957,8 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    'calendar-heatmap': CalendarHeatmapScene,
+    carousel: CarouselScene,
     'table-swipe': TableSwipeScene,
     resizable: ResizableScene,
     tree: TreeScene,

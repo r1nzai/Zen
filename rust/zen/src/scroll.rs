@@ -190,6 +190,14 @@ impl Glide {
         window.refresh();
     }
 
+    pub fn is_going(&self) -> bool {
+        self.0.get().is_some()
+    }
+
+    pub fn stop(&self) {
+        self.0.set(None);
+    }
+
     /// Where it's going, to go on from there.
     pub fn target(&self, scroll: &ScrollHandle) -> Point<Pixels> {
         self.0.get().map_or(scroll.offset(), |going| going.to)

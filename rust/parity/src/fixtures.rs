@@ -12,25 +12,26 @@ use zen::intl::{Date, DateRange, ForeignAmount, Month, NumberOptions, NumberStyl
 use zen::{
     Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
-    ButtonVariant, Calendar, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip,
-    CodeBlock, CodeInput, CodeToken, ColorPanel, ColorPicker, ColorSwatch, Combobox, ComboboxItem,
-    CommandItem, CommandPalette, ConfirmDialog, Contents, ContentsItem, Conversion, DatePicker,
-    Dialog, DialogClose, DialogFooter, Disclosure, EditableCell, EmptyState, Field, FieldSize,
-    FileDrop, FilterBar, FilterChip, GlassExt, Good, Header, Icon, IconChoice, IconName,
-    IconOption, IconPicker, ImageViewer, Input, InputGroup, InputGroupAddon, InputGroupInput,
-    Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem, MenuRadioGroup,
-    MenuSub, Menubar, Meter, MoneyInput, MonthDay, MonthPicker, Motion, NavigationMenu,
-    NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader,
-    Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing, Radio, RadioCard, RadioCards,
-    RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ResizablePanel, ResizablePanelGroup,
-    ScrollArea, SeekBar, SeekTimes, Segmented, SegmentedItem, Select, SelectItem, Separator,
-    SheetSide, SideNav, SideNavGroup, SideNavLink, Slider, SliderSize, SortDirection, SortableList,
-    Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab,
-    TabBar, TabBarItem, TabPanel, Table, TableCell, TableContainer, TableEmpty, TableHead,
-    TableOfContents, TableRow, TableSwipeAction, Tabs, TabsVariant, TagInput, TextSize, Textarea,
-    ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast, Toaster, Toggle, ToggleGroup,
-    ToggleGroupItem, Tokens, Tone, Toolbar, ToolbarSeparator, TreeOptions, Trend, ZenTextExt,
-    css_shadow, use_sortable, use_tree,
+    ButtonVariant, Calendar, CalendarHeatmap, Card, CardDescription, CardHeader, CardTitle,
+    CarouselContent, CarouselControls, CarouselDots, CarouselItem, CarouselNext, CarouselPrevious,
+    Checkbox, Chip, CodeBlock, CodeInput, CodeToken, ColorPanel, ColorPicker, ColorSwatch,
+    Combobox, ComboboxItem, CommandItem, CommandPalette, ConfirmDialog, Contents, ContentsItem,
+    Conversion, DatePicker, Dialog, DialogClose, DialogFooter, Disclosure, EditableCell,
+    EmptyState, Field, FieldSize, FileDrop, FilterBar, FilterChip, GlassExt, Good, Header, Icon,
+    IconChoice, IconName, IconOption, IconPicker, ImageViewer, Input, InputGroup, InputGroupAddon,
+    InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem,
+    MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthDay, MonthPicker, Motion,
+    NavigationMenu, NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation,
+    PageHeader, Pagination, Pill, Pills, PlayerBar, Popover, ProgressRing, Radio, RadioCard,
+    RadioCards, RadioGroup, RangeSlider, Repeat, RepeatPicker, RepeatUnit, ResizablePanel,
+    ResizablePanelGroup, ScrollArea, SeekBar, SeekTimes, Segmented, SegmentedItem, Select,
+    SelectItem, Separator, SheetSide, SideNav, SideNavGroup, SideNavLink, Slider, SliderSize,
+    SortDirection, SortableList, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
+    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Table, TableCell,
+    TableContainer, TableHead, TableOfContents, TableRow, TableSwipeAction, Tabs, TabsVariant,
+    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast,
+    Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Toolbar, ToolbarSeparator,
+    TreeOptions, Trend, ZenTextExt, css_shadow, use_carousel, use_sortable, use_tree,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -614,6 +615,8 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "calendar-heatmap" => calendar_heatmap(),
+        "carousel" => carousel(),
         "table-swipe" => table_swipe(),
         "resizable" => resizable(),
         "tree" => tree(),
@@ -2294,6 +2297,100 @@ fn table_swipe() -> AnyElement {
     Swiped.into_any_element()
 }
 
+/// Slides one at a time, and several scrolled to their end.
+#[derive(IntoElement)]
+struct Slides;
+
+impl RenderOnce for Slides {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let one = use_carousel("one", window, cx);
+        let several = use_carousel("several", window, cx);
+        let once = window.use_keyed_state("scrolled", cx, |_, _| false);
+        if !once.read(cx) && several.stops() > 1 {
+            once.update(cx, |once, _| *once = true);
+            several.scroll_to(several.stops() - 1, window, cx);
+        }
+        let controls = |carousel| {
+            CarouselControls::new()
+                .child(CarouselPrevious::new(carousel))
+                .child(CarouselDots::new(carousel))
+                .child(CarouselNext::new(carousel))
+        };
+        let tint = zen::ActiveTheme::theme(cx).tokens.tint;
+        let goals = ["Emergency fund", "New laptop"]
+            .map(|name| CarouselItem::new().child(Card::new().child(name)));
+        let categories = ["Groceries", "Rent", "Transport", "Eating out", "Health"].map(|name| {
+            CarouselItem::new().w(px(132.0)).child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .justify_end()
+                    .h(px(112.0))
+                    .rounded(px(12.0))
+                    .bg(tint.color(0.05))
+                    .p_4()
+                    .text(TextSize::Sm)
+                    .child(name),
+            )
+        });
+        div()
+            .flex()
+            .flex_col()
+            .gap_6()
+            .child(
+                div()
+                    .w(px(384.0))
+                    .child(CarouselContent::new(&one).items(goals))
+                    .child(controls(&one)),
+            )
+            .child(
+                div()
+                    .child(
+                        CarouselContent::new(&several)
+                            .gap(px(12.0))
+                            .items(categories),
+                    )
+                    .child(controls(&several)),
+            )
+    }
+}
+
+fn carousel() -> AnyElement {
+    Slides.into_any_element()
+}
+
+fn calendar_heatmap() -> AnyElement {
+    let day = |d: u32| zen::intl::Date::new(2026, 9, d).unwrap();
+    let month = zen::intl::Month::new(2026, 9).unwrap();
+    let spent = [
+        (1, 1850.0),
+        (3, 38.0),
+        (5, 25.0),
+        (6, 78.0),
+        (12, 164.0),
+        (13, 991.0),
+        (20, 612.0),
+        (26, 64.0),
+    ]
+    .map(|(d, v)| (day(d), v));
+    div()
+        .flex()
+        .gap(px(16.0))
+        .child(
+            CalendarHeatmap::new("days", month, spent)
+                .locale("en-US")
+                .selected(Some(day(12)))
+                .on_selected_change(|_, _, _| {})
+                .w(px(260.0)),
+        )
+        .child(
+            CalendarHeatmap::new("quiet", month, spent)
+                .locale("en-IN")
+                .w(px(172.0)),
+        )
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -2351,6 +2448,8 @@ pub const NAMES: &[&str] = &[
     "tree",
     "resizable",
     "table-swipe",
+    "carousel",
+    "calendar-heatmap",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

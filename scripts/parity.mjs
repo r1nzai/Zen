@@ -62,6 +62,8 @@ const names = args.length
           'menus',
           'selects',
           'combobox',
+          'calendar-heatmap',
+          'carousel',
           'table-swipe',
           'resizable',
           'tree',
