@@ -27,7 +27,10 @@ pub struct Popover {
     label: Option<SharedString>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
+    content: Option<Content>,
 }
+
+type Content = Box<dyn FnOnce(&mut Window, &mut App) -> Vec<AnyElement>>;
 
 pub(crate) type OnToggle = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -44,7 +47,17 @@ impl Popover {
             label: None,
             style: StyleRefinement::default(),
             children: Vec::new(),
+            content: None,
         }
+    }
+
+    /// What's in it, built only while it shows.
+    pub(crate) fn content(
+        mut self,
+        content: impl FnOnce(&mut Window, &mut App) -> Vec<AnyElement> + 'static,
+    ) -> Self {
+        self.content = Some(Box::new(content));
+        self
     }
 
     /// The button that opens and closes it.
@@ -124,14 +137,18 @@ impl RenderOnce for Popover {
             width: PopupWidth::AtLeast,
             level: 0.0,
         };
-        let (id, label, style, children) = (self.id.clone(), self.label, self.style, self.children);
+        let (id, label, style) = (self.id.clone(), self.label, self.style);
+        let (mut children, content) = (self.children, self.content);
         Anchored::new(
             self.id,
             popup,
             place,
             PopupMotion::Grow,
             trigger.unwrap_or_else(|| div().into_any_element()),
-            move |_, cx| {
+            move |window, cx| {
+                if let Some(content) = content {
+                    children.extend(content(window, cx));
+                }
                 let mut shell = popup_look(div().id((id, "panel")), cx.theme())
                     .role(Role::Dialog)
                     .when_some(label, |p, label| p.aria_label(label));

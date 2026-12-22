@@ -117,8 +117,7 @@ export function anchoredStyle(
                   ? 'flip-inline'
                   : 'flip-block',
         inset: 'auto',
-        // As wide as its content, and at least as wide as the trigger.
-        ...(width === 'at-least' && { width: 'max-content', minWidth: 'anchor-size(width)' }),
+        ...(width === 'at-least' && { minWidth: 'anchor-size(width)' }),
         ...(width === 'match' && { width: 'anchor-size(width)', minWidth: 0 }),
         '--zen-anchor': id,
         '--zen-anchor-align': align,

@@ -81,6 +81,7 @@ import dev.rinzai.zen.rememberControlState
 import dev.rinzai.zen.rememberPopupState
 import dev.rinzai.zen.rememberRadios
 import dev.rinzai.zen.ring
+import dev.rinzai.zen.swatchRing
 import dev.rinzai.zen.slider.Slider
 import dev.rinzai.zen.slider.drawThumb
 import kotlin.math.roundToInt
@@ -260,7 +261,7 @@ fun ColorPanel(
                                 CircleShape,
                                 fill = checkered(hexColor(sw.value) ?: Color.Transparent),
                                 shadows = listOf(insetRing(t.tint.color(0.12f), 1f)) +
-                                    if (checked) listOf(ring(t.background.color(), 2f), ring(t.foreground.color(0.7f), 4f)) else focusRing(s.focusVisible),
+                                    swatchRing(checked, s.focusVisible),
                             ),
                     )
                 }

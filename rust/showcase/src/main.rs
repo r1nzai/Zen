@@ -1,88 +1,139 @@
-use gpui::{App, Context, FontWeight, Window, WindowBounds, div, prelude::*, px, size};
-use gpui_platform::application;
+//! Every component, to look at and use.
 
-mod display;
+use gpui::{App, Context, ScrollHandle, Window, div, prelude::*, px, size};
+use gpui_platform::application;
 use zen::{
-    ActiveTheme, Backdrop, Button, ButtonSize, ButtonVariant, GlassExt, GlowEdgeExt, Motion,
-    MotionExt,
+    ActiveTheme, Backdrop, GlassExt, Motion, MotionExt, PageHeader, ScrollArea, SideNav,
+    SideNavGroup, SideNavLink, ThemeToggle, Toaster,
 };
 
-struct Showcase;
+mod display;
+#[path = "../../parity/src/fixtures.rs"]
+#[allow(dead_code)]
+mod fixtures;
+mod pages;
+
+struct Showcase {
+    at: (usize, usize),
+    scroll: ScrollHandle,
+}
+
+struct Assets;
+
+impl gpui::AssetSource for Assets {
+    fn load(&self, path: &str) -> gpui::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        Ok((path == "topo.svg").then_some(
+            include_bytes!("../../../tokens/assets/topo.svg")
+                .as_slice()
+                .into(),
+        ))
+    }
+
+    fn list(&self, _: &str) -> gpui::Result<Vec<gpui::SharedString>> {
+        Ok(vec!["topo.svg".into()])
+    }
+}
 
 impl Render for Showcase {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
         let t = theme.tokens;
+        let at = self.at;
+        let groups = pages::GROUPS.iter().enumerate().map(|(g, (title, pages))| {
+            let links: Vec<_> = pages
+                .iter()
+                .enumerate()
+                .map(|(p, (name, ..))| {
+                    SideNavLink::new(*name)
+                        .active(at == (g, p))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.at = (g, p);
+                            this.scroll = ScrollHandle::new();
+                            cx.notify();
+                        }))
+                        .child(*name)
+                })
+                .collect();
+            SideNavGroup::new().title(*title).children(links)
+        });
+        let sidebar = div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(px(232.0))
+            .h_full()
+            .glass(&theme)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .px(px(24.0))
+                    .py(px(12.0))
+                    .child("Zen for GPUI")
+                    .child(ThemeToggle::new("theme")),
+            )
+            .child(
+                ScrollArea::new("nav").flex_1().min_h_0().child(
+                    SideNav::new("pages")
+                        .aria_label("Components")
+                        .p(px(12.0))
+                        .children(groups),
+                ),
+            );
+        let (name, about, draw) = pages::GROUPS[at.0].1[at.1];
+        let page = div()
+            .id(name)
+            .p(px(32.0))
+            .flex()
+            .flex_col()
+            .gap(px(24.0))
+            .child(PageHeader::new(name).lead(about))
+            .child(draw(window, cx));
         div()
             .relative()
             .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
             .bg(t.background.color(1.0))
             .text_color(t.foreground.color(1.0))
             .font_family("Geist")
-            .child(Backdrop::dots())
+            .text_size(px(14.0))
+            .line_height(px(20.0))
+            .child(Backdrop::contours("topo.svg"))
             .child(
-                div().motion("card", Motion::rise(0)).child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_4()
-                        .p_6()
-                        .w(px(420.0))
-                        .rounded(px(t.radius + 2.0))
-                        .glass(&theme)
-                        .child(
-                            div()
-                                .text_size(px(18.0))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child("Zen on GPUI"),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(14.0))
-                                .text_color(t.muted_foreground.color(1.0))
-                                .child("Glass, glow edges, motion and the backdrop."),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .gap_2()
-                                .child(Button::new("save").child("Save"))
-                                .child(
-                                    Button::new("tonal")
-                                        .child("Secondary")
-                                        .variant(ButtonVariant::Secondary),
-                                )
-                                .child(
-                                    Button::new("outline")
-                                        .child("Outline")
-                                        .variant(ButtonVariant::Outline),
-                                )
-                                .child(
-                                    Button::new("ghost")
-                                        .child("Ghost")
-                                        .variant(ButtonVariant::Ghost)
-                                        .size(ButtonSize::Sm),
-                                ),
-                        )
-                        .glow_edge(window),
+                div().absolute().inset_0().flex().child(sidebar).child(
+                    ScrollArea::new("page")
+                        .track_scroll(&self.scroll)
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(div().motion(name, Motion::rise(0)).child(page)),
                 ),
             )
+            .child(Toaster::new())
     }
 }
 
 fn main() {
-    application().run(|cx: &mut App| {
+    // `zen-showcase Dialogs` starts there.
+    let wanted = std::env::args().nth(1).unwrap_or_default();
+    let at = pages::GROUPS
+        .iter()
+        .enumerate()
+        .find_map(|(g, (_, pages))| {
+            let p = pages.iter().position(|(name, ..)| *name == wanted)?;
+            Some((g, p))
+        })
+        .unwrap_or_default();
+    application().with_assets(Assets).run(move |cx: &mut App| {
         zen::init(cx);
-        let mut options = display::on_secondary_display(size(px(860.0), px(600.0)), cx);
-        // Right of the parity tool's scenes and the browser beside them.
-        if let Some(WindowBounds::Windowed(bounds)) = &mut options.window_bounds {
-            bounds.origin.x += px(1000.0);
-        }
-        cx.open_window(options, |_, cx| cx.new(|_| Showcase))
-            .detach();
+        let options = display::on_secondary_display(size(px(1160.0), px(820.0)), cx);
+        cx.open_window(options, move |_, cx| {
+            cx.new(|_| Showcase {
+                at,
+                scroll: ScrollHandle::new(),
+            })
+        })
+        .detach();
         cx.activate(true);
     });
 }

@@ -77,7 +77,7 @@ export function PopoverContent({
             {...rest}
             {...popup.popupProps}
             style={{ ...anchoredStyle(popup.id, { align, offset, width: 'at-least' }), ...style }}
-            className={cx('zen__popover fixed z-50 overflow-visible p-0', POPUP, className)}
+            className={cx('zen__popover fixed z-50 w-max overflow-visible p-0', POPUP, className)}
         >
             {children}
         </div>

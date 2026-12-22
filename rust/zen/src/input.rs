@@ -197,7 +197,7 @@ impl TextControl {
 pub struct Input {
     id: ElementId,
     size: FieldSize,
-    text: TextProps,
+    pub(crate) text: TextProps,
     style: StyleRefinement,
 }
 

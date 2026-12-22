@@ -90,6 +90,14 @@ fun Modifier.control(
 fun focusRing(visible: Boolean): List<Shadow> =
     if (visible) listOf(ring(Zen.tokens.ring.color(0.5f), 2f)) else emptyList()
 
+/** A colour swatch's ring, 2px off it: brighter for the chosen one, the focus ring's own from the keyboard. */
+@Composable
+internal fun swatchRing(chosen: Boolean, focusVisible: Boolean): List<Shadow> {
+    val t = Zen.tokens
+    val color = if (focusVisible) t.ring.color(0.5f) else t.foreground.color(0.7f)
+    return if (chosen || focusVisible) listOf(ring(t.background.color(), 2f), ring(color, 4f)) else emptyList()
+}
+
 /**
  * Chrome's own focus ring (`outline: auto`), for a part that keeps the browser's: a 2px ring at
  * the box, with a 1px edge outside it in the opposite tone so it shows on any background.

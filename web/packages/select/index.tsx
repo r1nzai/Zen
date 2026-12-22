@@ -216,7 +216,7 @@ export default function Select<V extends string>({
                 {...popup.popupProps}
                 // Focus stays on the field while the pointer picks.
                 onMouseDown={(e) => e.preventDefault()}
-                className={cx('zen__popover', POPUP, 'overflow-visible py-1', listClassName)}
+                className={cx('zen__popover w-max', POPUP, 'overflow-visible py-1', listClassName)}
             >
                 <div
                     ref={listRef}

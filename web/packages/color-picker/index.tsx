@@ -179,7 +179,7 @@ export function ColorPanel({
                                 <span
                                     aria-hidden
                                     style={{ background: `linear-gradient(${sw.value}, ${sw.value}), ${CHECKER}` }}
-                                    className="ring-offset-background peer- peer-checked:ring-foreground/70 peer-focus-ring block size-6 rounded-full shadow-[inset_0_0_0_1px_oklch(var(--tint)/0.12)] ring-offset-2 transition-shadow peer-checked:ring-2"
+                                    className="ring-offset-background peer-checked:ring-foreground/70 peer-focus-visible:ring-ring/50 block size-6 rounded-full shadow-[inset_0_0_0_1px_oklch(var(--tint)/0.12)] ring-offset-2 transition-shadow peer-checked:ring-2 peer-focus-visible:ring-2"
                                 />
                             </label>
                         );

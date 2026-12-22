@@ -42,7 +42,7 @@ import dev.rinzai.zen.radio
 import dev.rinzai.zen.rememberControlState
 import dev.rinzai.zen.rememberPopupState
 import dev.rinzai.zen.rememberRadios
-import dev.rinzai.zen.ring
+import dev.rinzai.zen.swatchRing
 import dev.rinzai.zen.transition
 
 /** An icon and its colour, by value: what an IconPicker chooses. */
@@ -120,7 +120,7 @@ fun IconPicker(
                                     .box(
                                         CircleShape,
                                         fill = SolidColor(c.color),
-                                        shadows = if (checked) listOf(ring(t.background.color(), 2f), ring(t.foreground.color(0.7f), 4f)) else focusRing(s.focusVisible),
+                                        shadows = swatchRing(checked, s.focusVisible),
                                     ),
                             )
                         }

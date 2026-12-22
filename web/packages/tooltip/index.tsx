@@ -89,7 +89,12 @@ export function TooltipContent({
                 ...(side === 'beside' && { marginBlock: 0 }),
                 ...style,
             }}
-            className={cx('zen__popover fixed z-50 overflow-visible p-0', POPUP, className)}
+            className={cx(
+                'zen__popover fixed z-50 overflow-visible p-0',
+                side === 'below' && 'w-max',
+                POPUP,
+                className,
+            )}
         >
             {children}
         </div>

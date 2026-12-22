@@ -13,18 +13,20 @@ use zen::{
     Accordion, AccordionItem, Alert, Align, AnimatedMoney, AnimatedNumber, Avatar, Backdrop, Badge,
     BadgeVariant, Breadcrumb, Breadcrumbs, Button, ButtonGroup, ButtonSize, ButtonTone,
     ButtonVariant, Calendar, Card, CardDescription, CardHeader, CardTitle, Checkbox, Chip,
-    CodeInput, Combobox, ComboboxItem, CommandItem, CommandPalette, ConfirmDialog, Conversion,
-    DatePicker, Dialog, DialogClose, DialogFooter, Disclosure, EmptyState, Field, FieldSize,
-    GlassExt, Good, Header, Icon, IconName, ImageViewer, Input, InputGroup, InputGroupAddon,
-    InputGroupInput, Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem,
-    MenuRadioGroup, MenuSub, Menubar, Meter, MoneyInput, MonthPicker, Motion, NavigationMenu,
+    CodeInput, ColorPanel, ColorPicker, ColorSwatch, Combobox, ComboboxItem, CommandItem,
+    CommandPalette, ConfirmDialog, Conversion, DatePicker, Dialog, DialogClose, DialogFooter,
+    Disclosure, EmptyState, Field, FieldSize, GlassExt, Good, Header, Icon, IconChoice, IconName,
+    IconOption, IconPicker, ImageViewer, Input, InputGroup, InputGroupAddon, InputGroupInput,
+    Inset, Kbd, Keypad, LoadMore, Marquee, Menu, MenuCheckboxItem, MenuItem, MenuRadioGroup,
+    MenuSub, Menubar, Meter, MoneyInput, MonthDay, MonthPicker, Motion, NavigationMenu,
     NavigationMenuItem, NavigationMenuLink, NumberField, Oklch, Orientation, PageHeader,
     Pagination, Pill, Pills, Popover, ProgressRing, Radio, RadioCard, RadioCards, RadioGroup,
-    RangeSlider, SeekBar, SeekTimes, Segmented, SegmentedItem, Select, SelectItem, Separator,
-    SheetSide, Slider, SliderSize, Sparkline, SparklineTone, Stat, StatRow, StatusPill,
-    StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs, TabsVariant,
-    TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast,
-    Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend, ZenTextExt, css_shadow,
+    RangeSlider, Repeat, RepeatPicker, RepeatUnit, SeekBar, SeekTimes, Segmented, SegmentedItem,
+    Select, SelectItem, Separator, SheetSide, Slider, SliderSize, Sparkline, SparklineTone, Stat,
+    StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab, TabBar, TabBarItem, TabPanel, Tabs,
+    TabsVariant, TagInput, TextSize, Textarea, ThemeToggle, TimeField, TimeOfDay, Timeline,
+    TimelineItem, Toast, Toaster, Toggle, ToggleGroup, ToggleGroupItem, Tokens, Tone, Trend,
+    ZenTextExt, css_shadow,
 };
 
 pub const WIDTH: f32 = 480.0;
@@ -608,6 +610,9 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "repeat-picker" => repeat_picker(),
+        "icon-picker" => icon_picker(),
+        "color-picker" => color_picker(),
         "image-viewer" => image_viewer(),
         "navigation-menu" => navigation_menu(),
         "toasts" => toasts(),
@@ -1675,6 +1680,112 @@ fn image_viewer() -> AnyElement {
         .into_any_element()
 }
 
+fn color_picker() -> AnyElement {
+    let swatches = || {
+        [
+            ("Accent", "#7C5CFF"),
+            ("Teal", "#2bb3a3"),
+            ("Rose", "#ef5a7a"),
+            ("White", "#ffffff"),
+            ("Glass", "#ffffff40"),
+        ]
+        .map(|(label, value)| ColorSwatch::new(label, value))
+    };
+    div()
+        .relative()
+        .h_full()
+        .child(
+            div().absolute().left_0().top_0().w(px(160.0)).child(
+                ColorPanel::new("inline")
+                    .w(px(160.0))
+                    .default_value("#2bb3a380")
+                    .alpha()
+                    .swatches(swatches()),
+            ),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(166.0))
+                .top(px(-12.0))
+                .w(px(224.0))
+                .child(
+                    ColorPicker::new("open")
+                        .size(FieldSize::Sm)
+                        .default_value("#7c5cff")
+                        .swatches(swatches())
+                        .default_open(true),
+                ),
+        )
+        .into_any_element()
+}
+
+fn icon_picker() -> AnyElement {
+    let icons = || {
+        [
+            ("groceries", "🛒"),
+            ("dining", "🍽️"),
+            ("transport", "🚆"),
+            ("home", "🏠"),
+            ("bills", "💡"),
+            ("gifts", "🎁"),
+            ("health", "💊"),
+            ("fun", "🎬"),
+            ("travel", "✈️"),
+            ("books", "📚"),
+            ("pets", "🐾"),
+        ]
+        .map(|(value, emoji)| IconOption::emoji(value, value, emoji))
+        .into_iter()
+        .chain([IconOption::icon("settings", "Settings", IconName::Settings)])
+    };
+    div()
+        .flex()
+        .justify_center()
+        .gap(px(12.0))
+        .relative()
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .top(px(256.0))
+                .w(px(160.0))
+                .child(ColorPicker::new("empty").size(FieldSize::Sm)),
+        )
+        .child(IconPicker::new("none", "Icon", icons()))
+        .child(
+            IconPicker::new("open", "Icon", icons())
+                .default_value(IconChoice::new("settings", "teal"))
+                .default_open(true),
+        )
+        .child(
+            IconPicker::new("cart", "Icon", icons())
+                .default_value(IconChoice::new("groceries", "orange")),
+        )
+        .into_any_element()
+}
+
+fn repeat_picker() -> AnyElement {
+    let start = || Date::parse("2026-03-04").unwrap();
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(20.0))
+        .child(
+            RepeatPicker::new("month")
+                .locale("en-US")
+                .start(start())
+                .default_value(Repeat::default().day(MonthDay::Day(5))),
+        )
+        .child(
+            RepeatPicker::new("week")
+                .locale("en-GB")
+                .start(start())
+                .default_value(Repeat::every(2, RepeatUnit::Week).weekdays([1, 4])),
+        )
+        .into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -1720,6 +1831,9 @@ pub const NAMES: &[&str] = &[
     "toasts",
     "navigation-menu",
     "image-viewer",
+    "color-picker",
+    "icon-picker",
+    "repeat-picker",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

@@ -149,7 +149,9 @@ impl OneOf {
     /// Focuses and chooses option `i`, as a click on it does.
     pub fn pick(&self, i: usize, window: &mut Window, cx: &mut App) {
         self.handles[i].focus(window, cx);
-        (self.choose)(i, window, cx);
+        if self.chosen != Some(i) {
+            (self.choose)(i, window, cx);
+        }
     }
 
     /// Moves to and chooses the option an arrow key points at from option `i`.

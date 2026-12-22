@@ -118,6 +118,10 @@ import {
     DialogFooter,
     MonthPicker,
     MoneyInput,
+    ColorPicker,
+    ColorPanel,
+    IconPicker,
+    RepeatPicker,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
@@ -1337,6 +1341,75 @@ function ImageViewerScene() {
     );
 }
 
+function ColorPickerScene() {
+    const swatches = [
+        { label: 'Accent', value: '#7C5CFF' },
+        { label: 'Teal', value: '#2bb3a3' },
+        { label: 'Rose', value: '#ef5a7a' },
+        { label: 'White', value: '#ffffff' },
+        { label: 'Glass', value: '#ffffff40' },
+    ];
+    return (
+        <Opened on=".open">
+            <div className="relative h-full">
+                <div className="absolute top-0 left-0 w-40">
+                    <ColorPanel defaultValue="#2bb3a380" alpha swatches={swatches} className="w-40!" />
+                </div>
+                <div className="absolute -top-3 left-[166px] w-56">
+                    <ColorPicker size="sm" defaultValue="#7c5cff" swatches={swatches} className="open" />
+                </div>
+            </div>
+        </Opened>
+    );
+}
+
+function IconPickerScene() {
+    const icons = Object.entries({
+        groceries: '🛒',
+        dining: '🍽️',
+        transport: '🚆',
+        home: '🏠',
+        bills: '💡',
+        gifts: '🎁',
+        health: '💊',
+        fun: '🎬',
+        travel: '✈️',
+        books: '📚',
+        pets: '🐾',
+        settings: <Settings className="size-5" />,
+    }).map(([value, icon]) => ({ value, label: value, icon }));
+    return (
+        <Opened on=".open">
+            <div className="relative flex justify-center gap-3">
+                <div className="absolute top-64 left-0 w-40">
+                    <ColorPicker size="sm" />
+                </div>
+                <IconPicker label="Icon" icons={icons} />
+                <IconPicker
+                    label="Icon"
+                    icons={icons}
+                    defaultValue={{ icon: 'settings', color: 'teal' }}
+                    className="open"
+                />
+                <IconPicker label="Icon" icons={icons} defaultValue={{ icon: 'groceries', color: 'orange' }} />
+            </div>
+        </Opened>
+    );
+}
+
+function RepeatPickerScene() {
+    return (
+        <div className="flex flex-col gap-5">
+            <RepeatPicker locale="en-US" start="2026-03-04" defaultValue={{ every: 1, unit: 'month', day: 5 }} />
+            <RepeatPicker
+                locale="en-GB"
+                start="2026-03-04"
+                defaultValue={{ every: 2, unit: 'week', weekdays: [1, 4] }}
+            />
+        </div>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1378,6 +1451,9 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    'repeat-picker': RepeatPickerScene,
+    'icon-picker': IconPickerScene,
+    'color-picker': ColorPickerScene,
     'image-viewer': ImageViewerScene,
     'navigation-menu': NavigationMenuScene,
     toasts: ToastsScene,

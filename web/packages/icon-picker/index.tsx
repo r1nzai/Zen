@@ -71,7 +71,7 @@ export default function IconPicker({
                                 <span
                                     aria-hidden
                                     style={{ background: c.color }}
-                                    className="ring-offset-background peer- peer-checked:ring-foreground/70 peer-focus-ring block size-6 rounded-full ring-offset-2 transition-shadow peer-checked:ring-2"
+                                    className="ring-offset-background peer-checked:ring-foreground/70 peer-focus-visible:ring-ring/50 block size-6 rounded-full ring-offset-2 transition-shadow peer-checked:ring-2 peer-focus-visible:ring-2"
                                 />
                             </label>
                         ))}
@@ -91,7 +91,7 @@ export default function IconPicker({
                             />
                             <span
                                 aria-hidden
-                                className="hover:bg-tint/[0.07] peer- peer-focus-ring grid size-10 place-items-center rounded-lg text-lg transition-colors peer-checked:bg-[color-mix(in_oklch,var(--icon-color)_22%,transparent)] peer-checked:text-(--icon-color)"
+                                className="hover:bg-tint/[0.07] peer-focus-visible:ring-ring/50 grid size-10 place-items-center rounded-lg text-lg transition-colors peer-checked:bg-[color-mix(in_oklch,var(--icon-color)_22%,transparent)] peer-checked:text-(--icon-color) peer-focus-visible:ring-2"
                             >
                                 {i.icon}
                             </span>

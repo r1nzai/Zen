@@ -3,10 +3,10 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, Background, BoxShadow, Canvas, CursorStyle, DispatchPhase, Div, ElementId, FocusHandle,
-    HitboxBehavior, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    RenderOnce, Role, SharedString, StyleRefinement, Styled, Window, canvas, div, hsla,
-    linear_color_stop, linear_gradient_stops, prelude::*, px, relative,
+    AnyElement, App, Background, BoxShadow, Canvas, CursorStyle, DispatchPhase, Div, ElementId,
+    FocusHandle, HitboxBehavior, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Point, RenderOnce, Role, SharedString, StyleRefinement, Styled, Window, canvas,
+    div, hsla, linear_color_stop, linear_gradient_stops, point, prelude::*, px, relative,
 };
 
 use crate::{
@@ -120,21 +120,36 @@ pub(crate) fn drag_area(
     cx: &mut App,
     on: impl Fn(Drag, f32, &mut Window, &mut App) -> bool + 'static,
 ) -> Canvas<gpui::Hitbox> {
+    drag_plane(id, thumb, window, cx, move |phase, at, window, cx| {
+        on(phase, at.x, window, cx)
+    })
+}
+
+/// As `drag_area`, up and down too: 0 at the top edge, 1 at the bottom one.
+pub(crate) fn drag_plane(
+    id: ElementId,
+    thumb: f32,
+    window: &mut Window,
+    cx: &mut App,
+    on: impl Fn(Drag, Point<f32>, &mut Window, &mut App) -> bool + 'static,
+) -> Canvas<gpui::Hitbox> {
     let dragging = window.use_keyed_state((id, "dragging"), cx, |_, _| false);
     let on = Rc::new(on);
     canvas(
         |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
         move |bounds, hitbox, window, _| {
             let room = (f32::from(bounds.size.width) - thumb).max(1.0);
-            let fraction = move |x: gpui::Pixels| {
-                ((f32::from(x - bounds.left()) - thumb / 2.0) / room).clamp(0.0, 1.0)
+            let fraction = move |p: Point<gpui::Pixels>| {
+                let x = (f32::from(p.x - bounds.left()) - thumb / 2.0) / room;
+                let y = (p.y - bounds.top()) / bounds.size.height.max(px(1.0));
+                point(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0))
             };
             let (state, handler) = (dragging.clone(), on.clone());
             window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
                 if phase == DispatchPhase::Bubble
                     && event.button == MouseButton::Left
                     && hitbox.is_hovered(window)
-                    && handler(Drag::Start(room), fraction(event.position.x), window, cx)
+                    && handler(Drag::Start(room), fraction(event.position), window, cx)
                 {
                     state.update(cx, |d, _| *d = true);
                 }
@@ -142,7 +157,7 @@ pub(crate) fn drag_area(
             let (state, handler) = (dragging.clone(), on.clone());
             window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
                 if phase == DispatchPhase::Capture && *state.read(cx) {
-                    handler(Drag::Move, fraction(event.position.x), window, cx);
+                    handler(Drag::Move, fraction(event.position), window, cx);
                 }
             });
             window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
@@ -151,7 +166,7 @@ pub(crate) fn drag_area(
                     && *dragging.read(cx)
                 {
                     dragging.update(cx, |d, _| *d = false);
-                    on(Drag::End, fraction(event.position.x), window, cx);
+                    on(Drag::End, fraction(event.position), window, cx);
                 }
             });
         },
@@ -167,7 +182,7 @@ pub(crate) fn thumb(
     fraction: f32,
     color: Hsla,
     focus_ring: bool,
-    dress: impl FnOnce(Div) -> gpui::AnyElement,
+    dress: impl FnOnce(Div) -> AnyElement,
 ) -> Div {
     let d = size.thumb();
     let mut shadows: Vec<BoxShadow> = vec![
@@ -224,6 +239,7 @@ pub struct Slider {
     label: Option<SharedString>,
     value_text: Option<Rc<dyn Fn(f64) -> String>>,
     track_background: Option<Background>,
+    track: Option<AnyElement>,
     thumb_color: Option<Hsla>,
     on_change: Option<OnValue>,
     on_commit: Option<OnValue>,
@@ -247,6 +263,7 @@ impl Slider {
             label: None,
             value_text: None,
             track_background: None,
+            track: None,
             thumb_color: None,
             on_change: None,
             on_commit: None,
@@ -303,6 +320,13 @@ impl Slider {
         self
     }
 
+    /// Fills the track with an element of your own, rounded as it is, for what one background can't
+    /// paint.
+    pub fn track(mut self, track: impl IntoElement) -> Self {
+        self.track = Some(track.into_any_element());
+        self
+    }
+
     pub fn thumb_color(mut self, color: Hsla) -> Self {
         self.thumb_color = Some(color);
         self
@@ -340,7 +364,11 @@ impl RenderOnce for Slider {
         let (focus, focus_visible) = control_focus(&self.id, window, cx);
         let fraction = scale.fraction(value);
         let (primary, muted) = (t.primary.color(1.0), t.muted.color(1.0));
+        let custom = self.track.is_some();
         let background = self.track_background.unwrap_or_else(|| {
+            if custom {
+                return Hsla::default().into();
+            }
             linear_gradient_stops(
                 90.0,
                 &[
@@ -361,14 +389,16 @@ impl RenderOnce for Slider {
             .h(px(HEIGHT))
             .w_full();
         root.style().refine(&self.style);
-        let root = root.child(track(self.size, background)).child(thumb(
-            &t,
-            self.size,
-            fraction,
-            self.thumb_color.unwrap_or(primary),
-            focus_visible && !self.disabled,
-            |thumb| thumb.into_any_element(),
-        ));
+        let root = root
+            .child(track(self.size, background).children(self.track))
+            .child(thumb(
+                &t,
+                self.size,
+                fraction,
+                self.thumb_color.unwrap_or(primary),
+                focus_visible && !self.disabled,
+                |thumb| thumb.into_any_element(),
+            ));
         if self.disabled {
             return root
                 .cursor(CursorStyle::OperationNotAllowed)
