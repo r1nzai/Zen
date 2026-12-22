@@ -714,18 +714,20 @@ export const COMPONENTS: ComponentDoc[] = [
     },
 ].sort((a, b) => a.title.localeCompare(b.title));
 
-/** Which library a page documents: the React one, or the Compose Multiplatform one under /kotlin/. */
-export type Platform = 'web' | 'kotlin';
+/** Which library a page documents: the React one, the Compose Multiplatform one under /kotlin/, or the GPUI one, whose page is /gpui/. */
+export type Platform = 'web' | 'kotlin' | 'gpui';
 
-export const platformOf = (pathname: string): Platform => (pathname.startsWith('/kotlin/') ? 'kotlin' : 'web');
+export const platformOf = (pathname: string): Platform =>
+    pathname.startsWith('/kotlin/') ? 'kotlin' : pathname.startsWith('/gpui/') ? 'gpui' : 'web';
 
 /** The pages documented for a platform. */
+/** The components with a page of their own in a library's docs: GPUI's are listed on its page, which links to the web's. */
 export const componentsFor = (platform: Platform) =>
-    platform === 'web' ? COMPONENTS : COMPONENTS.filter((c) => c.kotlinPackage !== false);
+    platform === 'web' ? COMPONENTS : platform === 'kotlin' ? COMPONENTS.filter((c) => c.kotlinPackage !== false) : [];
 
 // Trailing slashes throughout: pages are built as <path>/index.html, which Cloudflare serves at
 // <path>/ (and Storybook's relative asset paths need its slash too).
-export const homePath = (platform: Platform = 'web') => (platform === 'kotlin' ? '/kotlin/' : '/');
+export const homePath = (platform: Platform = 'web') => (platform === 'web' ? '/' : `/${platform}/`);
 export const componentPath = (slug: string, platform: Platform = 'web') =>
     `${platform === 'kotlin' ? '/kotlin' : ''}/components/${slug}/`;
 /** A showcase app's page: "" for the budget app, "music" for the music app. */
@@ -741,6 +743,7 @@ export const ROUTES = [
     '/showcase/music/',
     ...COMPONENTS.map((c) => componentPath(c.slug)),
     homePath('kotlin'),
+    homePath('gpui'),
     showcasePath('', 'kotlin'),
     showcasePath('music', 'kotlin'),
     ...componentsFor('kotlin').map((c) => componentPath(c.slug, 'kotlin')),

@@ -91,3 +91,28 @@ jobs:
             - uses: android-actions/setup-android@v3
             - run: ./gradlew :zen:desktopTest :zen:compileKotlinWasmJs :zen:compileAndroidMain
 
+    rust:
+        name: 'GPUI: format, tests, gallery compiles (${{ matrix.os }})'
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+        runs-on: ${{ matrix.os }}
+        defaults:
+            run:
+                working-directory: rust
+        steps:
+            - uses: actions/checkout@v4
+            - if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig-dev
+            - uses: actions/cache@v4
+              with:
+                  path: |
+                      ~/.cargo/registry
+                      ~/.cargo/git
+                      rust/target
+                  key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock', 'rust/rust-toolchain.toml') }}
+            - run: cargo fmt --all --check
+            - run: cargo test --locked -p rinzai-zen
+            - run: cargo check --locked -p zen-showcase
+

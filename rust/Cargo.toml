@@ -1,7 +1,5 @@
 [workspace]
 members = ["zen", "showcase", "parity"]
-# GPUI is vendored with its own workspace.
-exclude = ["gpui"]
 resolver = "3"
 
 [workspace.package]
@@ -9,6 +7,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-gpui = { path = "gpui/crates/gpui" }
-gpui_platform = { path = "gpui/crates/gpui_platform", features = ["font-kit", "wayland", "x11"] }
+# Apps take GPUI with these same lines (docs/app/gpui.ts shows them): another rev is another library.
+gpui = { git = "https://github.com/r1nzai/gpui", rev = "e7ed3cf529a1967acba3fb342823af50ac38bc92" }
+gpui_platform = { git = "https://github.com/r1nzai/gpui", rev = "e7ed3cf529a1967acba3fb342823af50ac38bc92", features = ["font-kit", "wayland", "x11"] }
 zen = { path = "zen", package = "rinzai-zen" }

@@ -1,7 +1,7 @@
 import { CodeBlock as ZenCodeBlock } from '@rinzai/zen';
 import { highlight } from 'sugar-high';
 
-type Lang = 'typescript' | 'shell' | 'css' | 'kotlin' | 'swift';
+type Lang = 'typescript' | 'shell' | 'css' | 'kotlin' | 'swift' | 'rust' | 'toml';
 
 /** Zen's CodeBlock, coloured by sugar-high. */
 export function CodeBlock({

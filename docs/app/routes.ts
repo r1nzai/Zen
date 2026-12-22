@@ -9,6 +9,7 @@ export default [
     route('kotlin/showcase', 'routes/kotlin-showcase.tsx', { id: 'kotlin-showcase' }),
     route('kotlin/showcase/music', 'routes/kotlin-showcase.tsx', { id: 'kotlin-showcase-music' }),
     route('kotlin/components/:slug', 'routes/component.tsx', { id: 'kotlin-component' }),
+    route('gpui', 'routes/gpui.tsx'),
     route('sitemap.xml', 'routes/sitemap.ts'),
     route('llms.txt', 'routes/llms.ts'),
     route('llms-full.txt', 'routes/llms-full.ts'),

@@ -13,7 +13,7 @@ const GITHUB = 'https://github.com/r1nzai/Zen';
 /** The same page in the other library's docs, where it has one; its home otherwise. */
 function counterpart(pathname: string, to: Platform) {
     const app = pathname.match(/\/showcase\/(?:(music)\/)?$/);
-    if (app) return showcasePath((app[1] ?? '') as '' | 'music', to);
+    if (app && to !== 'gpui') return showcasePath((app[1] ?? '') as '' | 'music', to);
     const slug = pathname.match(/\/components\/([^/]+)\/$/)?.[1];
     return slug && componentsFor(to).some((c) => c.slug === slug) ? componentPath(slug, to) : homePath(to);
 }
@@ -34,40 +34,35 @@ export function SiteHeader() {
                     <Link to={homePath(platform)} className="text-lg font-semibold tracking-tight">
                         Zen
                     </Link>
-                    <Pills aria-label="Library">
-                        <PillIndicator />
-                        <Pill asChild active={platform === 'web'}>
-                            <Link to={counterpart(pathname, 'web')}>Web</Link>
-                        </Pill>
-                        <Pill asChild active={platform === 'kotlin'}>
-                            <Link to={counterpart(pathname, 'kotlin')}>Kotlin</Link>
-                        </Pill>
-                    </Pills>
+                    <LibrarySwitch className="max-sm:hidden" />
                     {/* The Kotlin library isn't released yet. */}
                     {platform === 'web' && (
-                    <a
-                        href={`https://www.npmjs.com/package/@rinzai/zen/v/${version}`}
-                        aria-label={`Version ${version} on npm`}
-                        className="border-tint/10 text-muted-foreground hover:text-foreground hover:border-tint/20 touch-target rounded-md border px-1.5 py-0.5 font-mono text-xs transition-colors"
-                    >
-                        v{version}
-                    </a>
+                        <a
+                            href={`https://www.npmjs.com/package/@rinzai/zen/v/${version}`}
+                            aria-label={`Version ${version} on npm`}
+                            className="border-tint/10 text-muted-foreground hover:text-foreground hover:border-tint/20 touch-target rounded-md border px-1.5 py-0.5 font-mono text-xs transition-colors"
+                        >
+                            v{version}
+                        </a>
                     )}
                 </div>
-                <nav aria-label="Main" className="hidden md:block">
-                    <Pills>
-                        <PillIndicator />
-                        <Pill asChild active={section === 'docs'}>
-                            <Link to={homePath(platform)}>Docs</Link>
-                        </Pill>
-                        <Pill asChild active={section === 'components'}>
-                            <Link to={componentPath(componentsFor(platform)[0].slug, platform)}>Components</Link>
-                        </Pill>
-                        <Pill asChild active={section === 'showcase'}>
-                            <Link to={showcasePath('', platform)}>Showcase</Link>
-                        </Pill>
-                    </Pills>
-                </nav>
+                {/* GPUI's docs are one page. */}
+                {platform !== 'gpui' && (
+                    <nav aria-label="Main" className="hidden md:block">
+                        <Pills>
+                            <PillIndicator />
+                            <Pill asChild active={section === 'docs'}>
+                                <Link to={homePath(platform)}>Docs</Link>
+                            </Pill>
+                            <Pill asChild active={section === 'components'}>
+                                <Link to={componentPath(componentsFor(platform)[0].slug, platform)}>Components</Link>
+                            </Pill>
+                            <Pill asChild active={section === 'showcase'}>
+                                <Link to={showcasePath('', platform)}>Showcase</Link>
+                            </Pill>
+                        </Pills>
+                    </nav>
+                )}
                 <div className="flex items-center gap-1">
                     {/* A full page load: Storybook is a separate app served from /storybook. */}
                     <a
@@ -101,7 +96,27 @@ export function SiteHeader() {
     );
 }
 
-/** Phones: the sidebar in a panel from the left. */
+/** The three libraries: in the header, and in the menu on phones, where the header has no room. */
+function LibrarySwitch({ className }: { className?: string }) {
+    const { pathname } = useLocation();
+    const platform = platformOf(pathname);
+    return (
+        <Pills aria-label="Library" className={className}>
+            <PillIndicator />
+            <Pill asChild active={platform === 'web'}>
+                <Link to={counterpart(pathname, 'web')}>Web</Link>
+            </Pill>
+            <Pill asChild active={platform === 'kotlin'}>
+                <Link to={counterpart(pathname, 'kotlin')}>Kotlin</Link>
+            </Pill>
+            <Pill asChild active={platform === 'gpui'}>
+                <Link to={homePath('gpui')}>GPUI</Link>
+            </Pill>
+        </Pills>
+    );
+}
+
+/** Phones: the libraries and the sidebar in a panel from the left. */
 function MobileMenu() {
     const [open, setOpen] = useState(false);
     const { pathname } = useLocation();
@@ -119,6 +134,7 @@ function MobileMenu() {
             </Button>
             <Dialog open={open} onOpenChange={setOpen} side="left" title="Zen">
                 <div ref={menu}>
+                    <LibrarySwitch className="mb-6 sm:hidden" />
                     <Sidebar storybook />
                 </div>
             </Dialog>
