@@ -16,7 +16,7 @@ export default function Cover() {
                 type="button"
                 aria-label="Show the cover"
                 onClick={() => setOpen(true)}
-                className="size-40 shrink-0 cursor-pointer overflow-hidden rounded-xl outline-hidden focus-ring"
+                className="focus-ring size-40 shrink-0 cursor-pointer overflow-hidden rounded-xl outline-hidden"
             >
                 <img src={COVER} alt="" className="size-full" />
             </button>

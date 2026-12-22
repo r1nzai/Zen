@@ -65,7 +65,9 @@ export default function ImageViewer({
                 // Settled before React was listening (hydrating a page that already had it, or from
                 // the cache), it won't say so again.
                 ref={(img) => {
-                    if (img?.complete) (img.naturalWidth ? setState('loaded') : fail());
+                    if (!img?.complete) return;
+                    if (img.naturalWidth) setState('loaded');
+                    else fail();
                 }}
                 onLoad={() => setState('loaded')}
                 onError={fail}

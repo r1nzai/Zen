@@ -89,6 +89,9 @@ jobs:
                   java-version: 17
             - uses: gradle/actions/setup-gradle@v4
             - uses: android-actions/setup-android@v3
+              with:
+                  # Its default also asks for "tools", which Google has removed.
+                  packages: platform-tools
             - run: ./gradlew :zen:desktopTest :zen:compileKotlinWasmJs :zen:compileAndroidMain
 
     rust:

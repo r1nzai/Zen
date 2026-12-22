@@ -5,7 +5,6 @@ import { CodeCard } from '../components/code-block';
 import { DocsLayout } from '../components/docs-layout';
 import { KOTLIN_API } from '../kotlin';
 import { componentPath, componentsFor, showcasePath } from '../pages';
-import { version } from '../../../web/package.json';
 import { seo } from '../seo';
 
 export const meta = () =>
@@ -15,6 +14,9 @@ export const meta = () =>
             'Zen as a Compose Multiplatform library: the same dark-glass components as the React one, looking and behaving the same, on Android, iOS, desktop and the web.',
         path: '/kotlin/',
     });
+
+/** The newest release on Maven: Kotlin's don't always go out with the web's. */
+const version = '0.25.1';
 
 const TOC = [
     { id: 'installation', label: 'Installation' },
@@ -54,8 +56,8 @@ export default function Kotlin() {
                 <section className="flex flex-col gap-4">
                     <h2 id="installation">Installation</h2>
                     <p>
-                        Zen for Kotlin is on Maven Central as <code>dev.rinzai:zen</code>, released with the web
-                        library under the same version. Add it to your shared code:
+                        Zen for Kotlin is on Maven Central as <code>dev.rinzai:zen</code>, version{' '}
+                        {version}. Add it to your shared code:
                     </p>
                     <CodeCard
                         lang="kotlin"
