@@ -86,6 +86,7 @@ impl RenderOnce for Skeleton {
                             let ms = EPOCH.get_or_init(Instant::now).elapsed().as_millis() % 1600;
                             ease::css_in_out()(ms as f32 / 1600.0)
                         };
+                        let corners = corners.clamp_radii_for_quad_size(bounds.size);
                         window.paint_quad(
                             gpui::fill(bounds, band(bounds, progress, tint)).corner_radii(corners),
                         );

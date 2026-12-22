@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Skeleton**: a round one (`rounded_full()`) drew nothing, and a thin one had pointed ends.
+
 ## 0.30.0
 
 For GPUI only: the web library is still 0.27.0.
