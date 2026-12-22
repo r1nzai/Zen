@@ -13,7 +13,10 @@ use gpui::{
     WeakEntity, Window, WindowId, div, point, prelude::*, px, size, transparent_black,
 };
 
-use crate::{Button, FieldControl, GlassExt, Pose, Spring, Theme, ease, interaction::kept};
+use crate::{
+    Button, FieldControl, GlassExt, Pose, Spring, Theme, ease, interaction::kept,
+    themed::keep_theme,
+};
 
 pub(crate) use modal::{Modal, ModalPlace};
 
@@ -1006,6 +1009,7 @@ impl Anchored {
             clip: easing,
         }
         .into_any_element();
+        floating = keep_theme(floating, cx);
         let available = size.map(AvailableSpace::Definite);
         floating.layout_as_root(available, window, cx);
         window.defer_draw(floating, bounds.origin, LEVEL + level, None);

@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::{cell::Cell, rc::Rc};
+
 use common::*;
 use gpui::{ParentElement, Styled, TestAppContext, div, px};
 use zen::*;
@@ -224,5 +226,42 @@ fn theme_toggle_switches_the_theme(cx: &mut TestAppContext) {
     click(cx, 20.0, 20.0);
     assert!(!cx.update(|_, cx| cx.theme().dark));
     click(cx, 20.0, 20.0);
+    assert!(cx.update(|_, cx| cx.theme().dark));
+}
+
+#[gpui::test]
+fn a_themed_area_has_a_theme_of_its_own(cx: &mut TestAppContext) {
+    let (dark, seen) = (Rc::new(Cell::new(true)), log());
+    let (d, s) = (dark.clone(), seen.clone());
+    let target = ThemeTarget::new();
+    let cx = stage(cx, move || {
+        let (s, switch) = (s.clone(), d.clone());
+        let theme = if d.get() {
+            Theme::dark()
+        } else {
+            Theme::light()
+        };
+        div()
+            .child(
+                ThemeToggle::new("t")
+                    .dark(d.get())
+                    .target(&target)
+                    .on_change(move |dark, window, _| {
+                        switch.set(dark);
+                        window.refresh();
+                    }),
+            )
+            .child(
+                Themed::new(theme, move |_, cx| {
+                    s.borrow_mut().push(cx.theme().dark);
+                    div().size(px(100.0))
+                })
+                .target(&target),
+            )
+    });
+    assert_eq!(seen.borrow().last(), Some(&true));
+    click(cx, 20.0, 20.0);
+    assert!(!dark.get());
+    assert_eq!(seen.borrow().last(), Some(&false));
     assert!(cx.update(|_, cx| cx.theme().dark));
 }

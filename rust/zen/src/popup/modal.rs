@@ -219,6 +219,7 @@ impl Modal {
             effects,
         }
         .into_any_element();
+        floating = keep_theme(floating, cx);
         floating.layout_as_root(view.map(AvailableSpace::Definite), window, cx);
         window.defer_draw(floating, Point::default(), LEVEL + level, None);
 

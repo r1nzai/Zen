@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use gpui::{App, Global};
 
-use crate::Tokens;
+use crate::{Tokens, themed::Scope};
 
 static GEIST: &[u8] =
     include_bytes!("../../../kotlin/zen/src/commonMain/composeResources/font/geist.ttf");
@@ -41,18 +41,21 @@ pub fn init(cx: &mut App) {
     cx.on_unhandled_key(crate::popup::unhandled_key);
 }
 
-/// Changes the theme in every window.
+/// Changes the theme in every window, at once: see [`theme_wave`](crate::theme_wave) for the water.
 pub fn set_theme(cx: &mut App, theme: Theme) {
     cx.set_global(theme);
-    cx.refresh_windows();
+    cx.skip_transitions();
 }
 
 pub trait ActiveTheme {
+    /// The theme where this is read: the page's, or a [`Themed`](crate::Themed) area's.
     fn theme(&self) -> &Theme;
 }
 
 impl ActiveTheme for App {
     fn theme(&self) -> &Theme {
-        self.global::<Theme>()
+        self.try_global::<Scope>()
+            .and_then(|scope| scope.0.as_ref())
+            .unwrap_or_else(|| self.global::<Theme>())
     }
 }

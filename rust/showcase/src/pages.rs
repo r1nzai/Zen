@@ -34,6 +34,11 @@ pub const GROUPS: &[(&str, &[Page])] = &[
         "Actions",
         &[
             scene!("Buttons", "Button, ButtonGroup, ThemeToggle", "buttons"),
+            (
+                "Theme",
+                "ThemeToggle, theme_wave, Themed: a panel with a theme of its own",
+                themed,
+            ),
             scene!("Toggles", "Toggle, ToggleGroup, Segmented, Chip", "groups"),
             (
                 "Menus",
@@ -628,4 +633,61 @@ fn colors() -> AnyElement {
                 .into_any_element(),
         ),
     ])
+}
+
+fn themed(window: &mut Window, cx: &mut App) -> AnyElement {
+    let dark = window.use_keyed_state("panel-dark", cx, |_, _| true);
+    let target = window
+        .use_keyed_state("panel", cx, |_, _| ThemeTarget::new())
+        .read(cx)
+        .clone();
+    let shown = *dark.read(cx);
+    let theme = if shown { Theme::dark() } else { Theme::light() };
+    let radius = px(theme.tokens.radius + 6.0);
+    Themed::new(theme, {
+        let target = target.clone();
+        move |_, cx| {
+            let t = cx.theme().tokens;
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(px(16.0))
+                .w(px(420.0))
+                .p(px(24.0))
+                .rounded(radius)
+                .border_1()
+                .border_color(t.tint.color(0.1))
+                .bg(t.background.color(1.0))
+                .child(
+                    div()
+                        .flex()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .child("This panel only")
+                        .child(
+                            ThemeToggle::new("panel-theme")
+                                .dark(shown)
+                                .target(&target)
+                                .on_change(move |to, _, cx| {
+                                    dark.update(cx, |dark, cx| {
+                                        *dark = to;
+                                        cx.notify();
+                                    })
+                                }),
+                        ),
+                )
+                .child(Input::new("panel-name").w_full().placeholder("Name"))
+                .child(
+                    Select::new("panel-size")
+                        .items(["Small", "Medium", "Large"].map(|size| SelectItem::new(size, size)))
+                        .w_full(),
+                )
+                .child(Button::new("panel-save").child("Save"))
+        }
+    })
+    .target(&target)
+    .rounded(radius)
+    .into_any_element()
 }
