@@ -265,3 +265,19 @@ fn a_themed_area_has_a_theme_of_its_own(cx: &mut TestAppContext) {
     assert_eq!(seen.borrow().last(), Some(&false));
     assert!(cx.update(|_, cx| cx.theme().dark));
 }
+
+#[gpui::test]
+fn a_finger_drags_a_slider(cx: &mut TestAppContext) {
+    let committed = log();
+    let c = committed.clone();
+    let cx = stage(cx, move || {
+        let c = c.clone();
+        div().w(px(220.0)).child(
+            Slider::new("s")
+                .default_value(50.0)
+                .on_commit(move |v, _, _| c.borrow_mut().push(v)),
+        )
+    });
+    swipe(cx, &[(110.0, 10.0), (130.0, 10.0), (400.0, 10.0)], 10);
+    assert_eq!(*committed.borrow(), [100.0]);
+}

@@ -94,6 +94,7 @@ mod status_pill;
 mod stepper;
 mod styles;
 mod swatches;
+mod swipe;
 mod tab_bar;
 mod table;
 mod table_of_contents;
@@ -228,7 +229,8 @@ pub use page_transition::PageTransition;
 pub use player_bar::PlayerBar;
 pub use table::{
     Selection, SelectionBar, SortDirection, Table, TableCell, TableContainer, TableEmpty,
-    TableHead, TableRow, TableSort, VirtualRows, use_selection, use_sort, virtual_rows,
+    TableHead, TableRow, TableSort, TableSwipeAction, VirtualList, use_selection, use_sort,
+    virtual_columns, virtual_rows,
 };
 pub use table_of_contents::{Contents, ContentsItem, TableOfContents};
 pub use toolbar::{Toolbar, ToolbarSeparator};

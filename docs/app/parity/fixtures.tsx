@@ -155,6 +155,8 @@ import {
     SortableHandle,
     SortableItem,
     SortableList,
+    TableSwipeAction,
+    TableSwipeRow,
 } from '@rinzai/zen';
 import ArrowLeft from '@zen/icons/arrow-left';
 import ChartBar from '@zen/icons/chart-bar';
@@ -1798,6 +1800,48 @@ function ResizableScene() {
     );
 }
 
+function TableSwipeScene() {
+    const row = useRef<HTMLTableRowElement>(null);
+    useEffect(() => {
+        const tray = row.current!.querySelector<HTMLElement>('.zen__swipe-actions > div')!;
+        row.current!.style.setProperty('--zen-row-swipe', `${tray.offsetWidth}px`);
+    }, []);
+    return (
+        <TableContainer label="Entries">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Entry</TableHead>
+                        <TableHead numeric>Amount</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    <TableRow>
+                        <TableCell>Train pass</TableCell>
+                        <TableCell numeric>−$92</TableCell>
+                    </TableRow>
+                    <TableSwipeRow
+                        ref={row}
+                        actions={
+                            <>
+                                <TableSwipeAction>Edit</TableSwipeAction>
+                                <TableSwipeAction tone="negative">Delete</TableSwipeAction>
+                            </>
+                        }
+                    >
+                        <TableCell>Weekly shop</TableCell>
+                        <TableCell numeric>−$165</TableCell>
+                    </TableSwipeRow>
+                    <TableRow>
+                        <TableCell>Dinner with Sam</TableCell>
+                        <TableCell numeric>−$78</TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+        </TableContainer>
+    );
+}
+
 // The page background, filling the scene.
 const backdrop = (topoSrc?: string) => () => (
     <div style={{ position: 'relative', height: '100%' }}>
@@ -1839,6 +1883,7 @@ export const FIXTURES: Record<string, () => ReactNode> = {
     selects: Selects,
     combobox: ComboboxOpen,
     header: Bar,
+    'table-swipe': TableSwipeScene,
     resizable: ResizableScene,
     tree: TreeScene,
     'table-scrolled': TableScrolledScene,

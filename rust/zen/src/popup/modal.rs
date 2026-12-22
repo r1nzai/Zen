@@ -1,8 +1,13 @@
 //! Modals: over the page, dimmed and out of reach under a scrim, with the focus kept in them. They
 //! move as theme.css's `zen__dialog` and `zen__viewer` do.
 
+use gpui::{Along, Axis, Hitbox, HitboxBehavior};
+
 use super::*;
-use crate::ActiveTheme;
+use crate::{
+    ActiveTheme,
+    swipe::{FLICK_SPEED, Finger, Swipe},
+};
 
 /// Where a modal is, which is also how it arrives.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,6 +24,41 @@ pub(crate) enum ModalPlace {
     Viewer,
 }
 
+/// Letting go of a sheet this far along closes it.
+const SWIPE_COMMIT: f32 = 80.0;
+/// How far a sheet stretches at most, pulled past where it rests.
+const RUBBER: f32 = 64.0;
+/// How long a sheet takes, and its scrim.
+const SHEET_MS: f32 = 320.0;
+const SCRIM_MS: f32 = 150.0;
+
+/// A sheet a finger has taken along, or that's on its way back from there.
+#[derive(Clone, Default)]
+struct Pulled {
+    finger: Finger,
+    /// How far (px) toward its edge.
+    by: f32,
+    let_go: Option<Instant>,
+}
+
+impl Pulled {
+    /// How far the sheet and its scrim are along, in px.
+    fn at(&self) -> (f32, f32) {
+        let Some(let_go) = self.let_go else {
+            return (self.by, self.by);
+        };
+        let left = |ease: &dyn Fn(f32) -> f32, ms: f32| {
+            self.by * (1.0 - ease((since(let_go) / ms).min(1.0)))
+        };
+        (left(&ease::sheet(), SHEET_MS), left(&ease::css(), SCRIM_MS))
+    }
+
+    fn away(&self) -> bool {
+        self.finger.is_swiping()
+            || self.let_go.is_some_and(|at| since(at) < SHEET_MS) && self.by != 0.0
+    }
+}
+
 /// How a modal has moved.
 struct Moves {
     /// When it last opened or shut, and how it looked then.
@@ -30,6 +70,7 @@ struct Moves {
     arriving: bool,
     /// Its place among those open, kept as it shuts.
     level: usize,
+    pulled: Pulled,
 }
 
 /// How much of a modal shows: 0 shut, 1 open.
@@ -77,15 +118,24 @@ impl Modal {
             origin: None,
             arriving: false,
             level: 0,
+            pulled: Pulled::default(),
         });
         if open != popup.read(cx).open {
-            let shown = moves.read(cx).shown(place, !open);
+            let mut shown = moves.read(cx).shown(place, !open);
+            let sheet = popup.read(cx).panel_bounds.size;
             Popup::change(&popup, open, true, false, window, cx);
             let returns = popup.read(cx).returns.clone();
             let origin = returns.and_then(|trigger| window.focus_bounds(&trigger));
             let level = Popup::stack(window, cx).iter().position(|p| *p == popup);
             let panel = popup.read(cx).panel.clone();
             moves.update(cx, |m, _| {
+                if m.pulled.away() {
+                    let long = f32::from(sheet.along(place.axis())).max(1.0);
+                    let (by, scrim) = m.pulled.at();
+                    shown.shape -= by / long;
+                    shown.scrim *= 1.0 - (scrim / long).clamp(0.0, 1.0);
+                }
+                m.pulled.by = 0.0;
                 m.at = Some(Instant::now());
                 m.from = shown;
                 m.arriving = open;
@@ -159,8 +209,9 @@ impl Modal {
         let open = popup.read(cx).open;
         let moves = self.moves.read(cx);
         let level = moves.level;
+        let away = moves.pulled.away();
         let moving = !cx.reduce_motion() && moves.moving(self.place, open);
-        let shown = if moving {
+        let mut shown = if moving {
             moves.shown(self.place, open)
         } else {
             Shown {
@@ -169,6 +220,13 @@ impl Modal {
                 scrim: 1.0,
             }
         };
+        if away {
+            let long = f32::from(size.along(self.place.axis())).max(1.0);
+            let (by, scrim) = moves.pulled.at();
+            shown.shape -= by / long;
+            shown.scrim *= 1.0 - (scrim / long).clamp(0.0, 1.0);
+        }
+        let moving = moving || away;
         let mut effects = moving.then(|| moves.effects(self.place, open, shown, bounds));
         let grey = moves.grey(open);
         if moving {
@@ -217,6 +275,8 @@ impl Modal {
             content,
             at: origin,
             effects,
+            sheet: (open && self.dismissible && self.place.is_sheet())
+                .then(|| (self.place, self.moves.clone())),
         }
         .into_any_element();
         floating = keep_theme(floating, cx);
@@ -261,6 +321,61 @@ pub(super) fn keep_inside(modal: &Entity<Popup>, back: bool, window: &mut Window
     }
 }
 
+impl ModalPlace {
+    fn is_sheet(self) -> bool {
+        matches!(self, Self::Bottom | Self::Left | Self::Right)
+    }
+
+    /// Which way a sheet slides.
+    fn axis(self) -> Axis {
+        match self {
+            Self::Left | Self::Right => Axis::Horizontal,
+            _ => Axis::Vertical,
+        }
+    }
+}
+
+/// Follows a finger swiping a sheet back to its edge: let go far enough along, or flicked, it
+/// asks to close; otherwise it springs back.
+fn pull(
+    place: ModalPlace,
+    sheet: Hitbox,
+    popup: &Entity<Popup>,
+    moves: &Entity<Moves>,
+    window: &mut Window,
+    cx: &App,
+) {
+    let sign = if place == ModalPlace::Left { -1.0 } else { 1.0 };
+    let finger = moves.read(cx).pulled.finger.clone();
+    let (popup, moves) = (popup.clone(), moves.clone());
+    finger.listen(
+        sheet,
+        place.axis(),
+        sign,
+        window,
+        move |swipe, window, cx| {
+            let still = cx.reduce_motion();
+            moves.update(cx, |m, _| match swipe {
+                Swipe::Move(d) if d < 0.0 => {
+                    m.pulled.by = RUBBER * d / (RUBBER - d);
+                    m.pulled.let_go = None;
+                }
+                Swipe::Move(d) => {
+                    m.pulled.by = d;
+                    m.pulled.let_go = None;
+                }
+                _ if still => m.pulled.by = 0.0,
+                _ => m.pulled.let_go = Some(Instant::now()),
+            });
+            if let Swipe::Release { d, speed } = swipe
+                && (d > SWIPE_COMMIT || d > 0.0 && speed > FLICK_SPEED)
+            {
+                Popup::set_open(&popup, false, window, cx);
+            }
+        },
+    );
+}
+
 impl Moves {
     fn elapsed(&self) -> f32 {
         self.at.map_or(f32::MAX, since)
@@ -271,7 +386,7 @@ impl Moves {
         match place {
             ModalPlace::Center | ModalPlace::Top(_) if self.origin.is_some() => 280.0,
             ModalPlace::Center | ModalPlace::Top(_) => 200.0,
-            ModalPlace::Bottom | ModalPlace::Left | ModalPlace::Right => 320.0,
+            ModalPlace::Bottom | ModalPlace::Left | ModalPlace::Right => SHEET_MS,
             ModalPlace::Viewer if open => VIEWER_OPENS_MS,
             ModalPlace::Viewer => 170.0,
         }
@@ -313,7 +428,7 @@ impl Moves {
         let scrim = match place {
             ModalPlace::Viewer if !open => 0.0,
             ModalPlace::Viewer => mix(self.from.scrim, ease::css()(on(VIEWER_OPENS_MS))),
-            _ => mix(self.from.scrim, ease::css()(on(150.0))),
+            _ => mix(self.from.scrim, ease::css()(on(SCRIM_MS))),
         };
         Shown {
             opacity: mix(self.from.opacity, opacity),
@@ -423,11 +538,13 @@ struct Over {
     content: AnyElement,
     at: Point<Pixels>,
     effects: Option<LayerEffects>,
+    /// Which sheet it is, when a finger can swipe it away.
+    sheet: Option<(ModalPlace, Entity<Moves>)>,
 }
 
 impl Element for Over {
     type RequestLayoutState = ();
-    type PrepaintState = ();
+    type PrepaintState = Option<Hitbox>;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -458,11 +575,14 @@ impl Element for Over {
         _: &mut (),
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> Option<Hitbox> {
         self.scrim.prepaint(window, cx);
         Popup::within(&self.popup, || {
             self.content.prepaint_at(self.at, window, cx)
         });
+        self.sheet.as_ref()?;
+        let bounds = self.popup.read(cx).panel_bounds;
+        Some(window.insert_hitbox(bounds, HitboxBehavior::Normal))
     }
 
     fn paint(
@@ -471,10 +591,13 @@ impl Element for Over {
         _: Option<&InspectorElementId>,
         _: Bounds<Pixels>,
         _: &mut (),
-        _: &mut (),
+        hitbox: &mut Option<Hitbox>,
         window: &mut Window,
         cx: &mut App,
     ) {
+        if let Some(((place, moves), sheet)) = self.sheet.take().zip(hitbox.take()) {
+            pull(place, sheet, &self.popup, &moves, window, cx);
+        }
         match self.scrim_effects.take() {
             Some(effects) => window.paint_effects(effects, |window| self.scrim.paint(window, cx)),
             None => self.scrim.paint(window, cx),

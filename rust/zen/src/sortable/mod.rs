@@ -924,6 +924,7 @@ impl RenderOnce for SortableHandle {
             .cursor(CursorStyle::OpenHand)
             .hover(move |s| s.text_color(foreground))
             .when(focus_visible, |handle| handle.shadow(vec![ring(&t)]))
+            .drag_by_touch()
             .on_mouse_down(MouseButton::Left, move |event, window, cx| {
                 cx.stop_propagation();
                 held.focus(window, cx);

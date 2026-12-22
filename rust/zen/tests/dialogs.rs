@@ -255,3 +255,30 @@ fn a_picture_closes_from_anywhere(cx: &mut TestAppContext) {
     press(cx, "enter escape");
     assert!(!open.get());
 }
+
+#[gpui::test]
+fn a_sheet_is_swiped_away_or_springs_back(cx: &mut TestAppContext) {
+    let open = Flag::default();
+    open.set(true);
+    let o = open.clone();
+    let cx = stage(cx, move || {
+        Dialog::new("d", o.get(), "Sheet")
+            .side(SheetSide::Right)
+            .on_open_change(set(&o))
+    });
+    let width = cx.update(|window, _| f32::from(window.viewport_size().width));
+    let from = width - 200.0;
+    let path = |to: f32| {
+        [
+            (from, 300.0),
+            (from + 15.0, 300.0),
+            (from + 15.0 + to, 300.0),
+        ]
+    };
+    swipe(cx, &path(60.0), 200);
+    assert!(open.get());
+    swipe(cx, &path(-60.0), 200);
+    assert!(open.get());
+    swipe(cx, &path(100.0), 200);
+    assert!(!open.get());
+}

@@ -27,8 +27,8 @@ use zen::{
     SheetSide, SideNav, SideNavGroup, SideNavLink, Slider, SliderSize, SortDirection, SortableList,
     Sparkline, SparklineTone, Stat, StatRow, StatusPill, StatusPillAction, Step, Stepper, Tab,
     TabBar, TabBarItem, TabPanel, Table, TableCell, TableContainer, TableEmpty, TableHead,
-    TableOfContents, TableRow, Tabs, TabsVariant, TagInput, TextSize, Textarea, ThemeToggle,
-    TimeField, TimeOfDay, Timeline, TimelineItem, Toast, Toaster, Toggle, ToggleGroup,
+    TableOfContents, TableRow, TableSwipeAction, Tabs, TabsVariant, TagInput, TextSize, Textarea,
+    ThemeToggle, TimeField, TimeOfDay, Timeline, TimelineItem, Toast, Toaster, Toggle, ToggleGroup,
     ToggleGroupItem, Tokens, Tone, Toolbar, ToolbarSeparator, TreeOptions, Trend, ZenTextExt,
     css_shadow, use_sortable, use_tree,
 };
@@ -614,6 +614,7 @@ pub fn fixture(name: &str, theme: &zen::Theme) -> Option<AnyElement> {
         "entries" => entries(),
         "popups" => popups(),
         "menus" => menus(),
+        "table-swipe" => table_swipe(),
         "resizable" => resizable(),
         "tree" => tree(),
         "table-scrolled" => table_scrolled(),
@@ -2256,6 +2257,43 @@ fn resizable() -> AnyElement {
     Panels.into_any_element()
 }
 
+/// A table with a row aside, as the keyboard brings its actions out.
+#[derive(IntoElement)]
+struct Swiped;
+
+impl RenderOnce for Swiped {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let once = window.use_keyed_state("focused", cx, |_, _| false);
+        if !once.read(cx) {
+            once.update(cx, |once, _| *once = true);
+            window.defer(cx, |window, cx| window.focus_next(cx));
+        }
+        let row = |name: &'static str, amount: &'static str| {
+            TableRow::new(name)
+                .cell(TableCell::new().child(name))
+                .cell(TableCell::new().numeric().child(amount))
+        };
+        let table = Table::new("swiped")
+            .header(
+                TableRow::new("head")
+                    .cell(TableHead::new("Entry"))
+                    .cell(TableHead::new("Amount").numeric()),
+            )
+            .row(row("Train pass", "−$92"))
+            .row(
+                row("Weekly shop", "−$165")
+                    .swipe_action(TableSwipeAction::new("Edit"))
+                    .swipe_action(TableSwipeAction::new("Delete").negative()),
+            )
+            .row(row("Dinner with Sam", "−$78"));
+        TableContainer::new("swiped-panel", table)
+    }
+}
+
+fn table_swipe() -> AnyElement {
+    Swiped.into_any_element()
+}
+
 pub const NAMES: &[&str] = &[
     "colors",
     "borders",
@@ -2312,6 +2350,7 @@ pub const NAMES: &[&str] = &[
     "table-scrolled",
     "tree",
     "resizable",
+    "table-swipe",
 ];
 
 pub fn stage(t: &Tokens, content: impl IntoElement) -> Div {

@@ -4,6 +4,7 @@ mod container;
 mod grid;
 mod selection;
 mod sort;
+mod swipe;
 mod virtual_rows;
 
 use std::rc::Rc;
@@ -24,7 +25,8 @@ use grid::{Cell, Flow, Grid, Row};
 pub use container::TableContainer;
 pub use selection::{Selection, SelectionBar, use_selection};
 pub use sort::{SortDirection, TableSort, use_sort};
-pub use virtual_rows::{VirtualRows, virtual_rows};
+pub use swipe::TableSwipeAction;
+pub use virtual_rows::{VirtualList, virtual_columns, virtual_rows};
 
 type OnSort = Rc<dyn Fn(&mut Window, &mut App)>;
 type Shell = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
@@ -153,6 +155,7 @@ pub struct TableRow {
     pub(crate) focus: Option<FocusHandle>,
     pub(crate) shell: Option<Shell>,
     pub(crate) sorting: Option<(Sortable, SharedString)>,
+    actions: Vec<TableSwipeAction>,
 }
 
 impl TableRow {
@@ -170,6 +173,7 @@ impl TableRow {
             focus: None,
             shell: None,
             sorting: None,
+            actions: Vec::new(),
         }
     }
 
@@ -203,6 +207,13 @@ impl TableRow {
         handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.on_click = Some(Rc::new(handler));
+        self
+    }
+
+    /// An action behind the row at its end: swipe the row to its start to bring them out, back (or
+    /// tap it) to put them away. They also come out when focused, for the keyboard.
+    pub fn swipe_action(mut self, action: TableSwipeAction) -> Self {
+        self.actions.push(action);
         self
     }
 
@@ -243,6 +254,9 @@ impl TableRow {
                 .cursor(CursorStyle::PointingHand)
                 .on_click(move |event, window, cx| handler(event, window, cx));
         }
+        let scope: ElementId = (table.clone(), format!("{:?}", self.id)).into();
+        let actions = (!self.actions.is_empty())
+            .then(|| swipe::Actions::new(scope.clone(), self.actions, window, cx));
         let (flow, cells) = match self.fill {
             Fill::Spacer(height) => (Flow::Spacer(height), Vec::new()),
             Fill::Across(child) => {
@@ -255,7 +269,6 @@ impl TableRow {
                 (Flow::Across, vec![cell])
             }
             Fill::Cells(cells) => {
-                let scope: ElementId = (table.clone(), format!("{:?}", self.id)).into();
                 let mut at = 0;
                 let cells = cells.into_iter().map(|cell| {
                     let column = at;
@@ -277,6 +290,7 @@ impl TableRow {
             folding: self.folding,
             line: self.line,
             focus: self.focus,
+            actions,
             sorting: self.sorting.map(|(sortable, id)| {
                 let look = sortable.look(&id);
                 (sortable, id, look)
@@ -354,6 +368,12 @@ impl TableCell {
             span: 1,
             ..Self::default()
         }
+    }
+
+    /// An empty cell `width` wide, standing in for the columns scrolled out of view (see
+    /// [`virtual_columns`]).
+    pub fn spacer(width: Pixels) -> Self {
+        Self::new().column_width(width).px_0()
     }
 
     /// Aligned to the end, in digits of one width.

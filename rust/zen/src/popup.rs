@@ -8,9 +8,10 @@ use std::{cell::RefCell, rc::Rc, time::Instant};
 use gpui::{
     AnyElement, App, AvailableSpace, BackdropStyle, Bounds, ClickEvent, ContentMask, DispatchPhase,
     Div, Element, ElementId, Entity, FocusHandle, Global, GlobalElementId, HitboxBehavior,
-    InspectorElementId, IntoElement, KeyDownEvent, LayerEffects, LayoutId, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Size, Stateful, Style, Task,
-    WeakEntity, Window, WindowId, div, point, prelude::*, px, size, transparent_black,
+    InspectorElementId, IntoElement, KeyDownEvent, LayerEffects, LayoutId, LongPressEvent,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Size, Stateful,
+    Style, Task, TouchPhase, WeakEntity, Window, WindowId, div, point, prelude::*, px, size,
+    transparent_black,
 };
 
 use crate::{
@@ -791,6 +792,17 @@ impl Anchored {
             });
         }
         if self.context {
+            let (popup, held) = (self.popup.clone(), trigger.clone());
+            window.on_mouse_event(move |event: &LongPressEvent, phase, window, cx| {
+                if phase == DispatchPhase::Bubble
+                    && event.phase == TouchPhase::Started
+                    && !window.default_prevented()
+                    && held.is_hovered(window)
+                {
+                    window.prevent_default();
+                    Popup::open_at(&popup, event.position, window, cx);
+                }
+            });
             let popup = self.popup.clone();
             let ask = move |button, position, window: &mut Window, cx: &mut App| {
                 if button == MouseButton::Right && trigger.is_hovered(window) {

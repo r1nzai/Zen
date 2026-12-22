@@ -357,6 +357,7 @@ fn handle(
         })
         .cursor(cursor(axis))
         .occlude()
+        .drag_by_touch()
         .on_mouse_down(MouseButton::Left, move |event, window, cx| {
             cx.stop_propagation();
             held.focus(window, cx);

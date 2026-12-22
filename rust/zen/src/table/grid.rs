@@ -15,7 +15,11 @@ use gpui::{
     linear_color_stop, linear_gradient, outline, point, prelude::*, px, relative,
 };
 
-use super::{Part, container::View};
+use super::{
+    Part,
+    container::View,
+    swipe::{Actions, shown},
+};
 use crate::{ActiveTheme, Motion, Pose, Sortable, ease, sortable::Look};
 
 const MOVE_MS: f32 = 320.0;
@@ -53,6 +57,7 @@ pub(super) struct Row {
     pub line: f32,
     pub focus: Option<FocusHandle>,
     pub sorting: Option<Sorting>,
+    pub actions: Option<Actions>,
 }
 
 /// A row put in order by dragging: by what, its id in that, and how it shows now.
@@ -326,6 +331,8 @@ impl Element for Grid {
                     }
                 },
                 scroll: self.view.as_ref().map(|view| view.scroll.clone()),
+                actions: row.actions,
+                aside: px(0.0),
             };
             let mut element = shell.child(cells).into_any_element();
             let node = element.request_layout(window, cx);
@@ -804,6 +811,9 @@ struct Cells {
     edge: Hsla,
     corners: Corners<Pixels>,
     scroll: Option<gpui::ScrollHandle>,
+    /// What's behind the row at its end, and how far aside the row is for it.
+    actions: Option<Actions>,
+    aside: Pixels,
 }
 
 impl Element for Cells {
@@ -826,11 +836,14 @@ impl Element for Cells {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Vec<LayoutId>) {
-        let nodes: Vec<_> = self
+        let mut nodes: Vec<_> = self
             .cells
             .iter()
             .map(|(_, node, style)| window.request_layout(style.clone(), [*node], cx))
             .collect();
+        if let Some(actions) = &mut self.actions {
+            nodes.push(actions.element.request_layout(window, cx));
+        }
         let mut style = Style {
             display: Display::Flex,
             ..Style::default()
@@ -859,6 +872,55 @@ impl Element for Cells {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
+        let row = nodes.get(..self.cells.len()).unwrap_or_default();
+        let Some(actions) = &mut self.actions else {
+            return self.place(bounds, row, window, cx);
+        };
+        let width = window.layout_bounds(nodes[self.cells.len()]).size.width;
+        self.aside = actions.follow(width, window, cx);
+        let mask = gpui::ContentMask {
+            bounds: shown(bounds, self.aside),
+        };
+        window.with_content_mask(Some(mask), |window| actions.element.prepaint(window, cx));
+        let by = point(-self.aside, px(0.0));
+        window.with_element_offset(by, |window| self.place(bounds + by, row, window, cx))
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut Vec<LayoutId>,
+        state: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(actions) = &mut self.actions {
+            actions.listen(state.0.clone(), window);
+            let mask = gpui::ContentMask {
+                bounds: shown(bounds, self.aside),
+            };
+            window.with_content_mask(Some(mask), |window| {
+                actions.element.paint(window, cx);
+                let mut line = mask.bounds;
+                line.origin.y = bounds.bottom() - px(1.0);
+                line.size.height = px(1.0);
+                window.paint_quad(fill(line, self.line));
+            });
+        }
+        self.draw(bounds - point(self.aside, px(0.0)), state, window, cx);
+    }
+}
+
+impl Cells {
+    fn place(
+        &mut self,
+        bounds: Bounds<Pixels>,
+        nodes: &[LayoutId],
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (Hitbox, Vec<Bounds<Pixels>>, bool) {
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
         let mut places: Vec<_> = nodes
             .iter()
@@ -907,13 +969,10 @@ impl Element for Cells {
         (hitbox, places, under)
     }
 
-    fn paint(
+    fn draw(
         &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        _: &mut Vec<LayoutId>,
-        (hitbox, places, under): &mut Self::PrepaintState,
+        (hitbox, places, under): &mut (Hitbox, Vec<Bounds<Pixels>>, bool),
         window: &mut Window,
         cx: &mut App,
     ) {

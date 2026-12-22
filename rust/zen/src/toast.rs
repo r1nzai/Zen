@@ -930,9 +930,9 @@ fn card(
                 .inset_0(),
         )
         .when(used, |shell| {
-            shell
-                .occlude()
-                .on_mouse_down(MouseButton::Left, move |event, window, cx| {
+            shell.occlude().drag_by_touch().on_mouse_down(
+                MouseButton::Left,
+                move |event, window, cx| {
                     let start = press.read(cx).start.clone();
                     let now = cx.background_executor().now();
                     if press.update(cx, |deck, _| std::mem::take(&mut deck.on_button)) {
@@ -950,7 +950,8 @@ fn card(
                         }
                     });
                     window.refresh();
-                })
+                },
+            )
         });
     Card {
         shell: shell.into_any_element(),

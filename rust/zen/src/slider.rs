@@ -138,6 +138,7 @@ pub(crate) fn drag_plane(
     canvas(
         |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
         move |bounds, hitbox, window, _| {
+            window.drag_by_touch(&hitbox);
             let room = (f32::from(bounds.size.width) - thumb).max(1.0);
             let fraction = move |p: Point<gpui::Pixels>| {
                 let x = (f32::from(p.x - bounds.left()) - thumb / 2.0) / room;

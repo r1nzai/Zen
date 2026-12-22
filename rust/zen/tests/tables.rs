@@ -474,3 +474,103 @@ fn table_rows_are_moved_between_groups_from_the_keyboard(cx: &mut TestAppContext
     press(cx, "escape");
     assert_eq!(written(&nodes.borrow()), "home(rent power) food(coffee)");
 }
+
+/// Two rows with Delete behind the first, and what happens to them.
+fn swiped(cx: &mut TestAppContext) -> (&mut VisualTestContext, Log<&'static str>) {
+    let said = log();
+    let s = said.clone();
+    let cx = stage(cx, move || {
+        let (deleted, clicked) = (s.clone(), s.clone());
+        let first = row(1)
+            .on_click(move |_, _, _| clicked.borrow_mut().push("row"))
+            .swipe_action(
+                TableSwipeAction::new("Delete")
+                    .negative()
+                    .on_click(move |_, _, _| deleted.borrow_mut().push("delete")),
+            );
+        div()
+            .w(px(300.0))
+            .child(Table::new("t").row(first).row(row(2)))
+    });
+    (cx, said)
+}
+
+#[gpui::test]
+fn a_swiped_row_shows_its_actions_until_tapped(cx: &mut TestAppContext) {
+    let (cx, said) = swiped(cx);
+    // Nothing is behind the row before.
+    click(cx, 290.0, 20.0);
+    assert_eq!(said.take(), ["row"]);
+
+    let out = [(200.0, 20.0), (185.0, 20.0), (150.0, 22.0), (130.0, 22.0)];
+    swipe(cx, &out, 200);
+    click(cx, 290.0, 20.0);
+    assert_eq!(said.take(), ["delete"]);
+    // An action done, they go away.
+    click(cx, 290.0, 20.0);
+    assert_eq!(said.take(), ["row"]);
+
+    swipe(cx, &out, 200);
+    click(cx, 40.0, 20.0);
+    assert!(said.take().is_empty());
+    click(cx, 290.0, 20.0);
+    assert_eq!(said.take(), ["row"]);
+}
+
+#[gpui::test]
+fn only_a_far_or_quick_swipe_to_the_start_opens_a_row(cx: &mut TestAppContext) {
+    let (cx, said) = swiped(cx);
+    let mut opens = |path: &[(f32, f32)], ms| {
+        swipe(cx, path, ms);
+        said.borrow_mut().clear();
+        click(cx, 290.0, 20.0);
+        said.take() == ["delete"]
+    };
+    assert!(opens(&[(200.0, 20.0), (185.0, 20.0), (170.0, 20.0)], 10));
+    assert!(!opens(&[(200.0, 20.0), (185.0, 20.0), (175.0, 20.0)], 200));
+    assert!(!opens(&[(100.0, 20.0), (120.0, 20.0), (180.0, 20.0)], 200));
+    // Mostly down: scrolling.
+    assert!(!opens(&[(200.0, 10.0), (190.0, 25.0), (100.0, 25.0)], 200));
+}
+
+#[gpui::test]
+fn a_rows_actions_come_out_for_the_keyboard(cx: &mut TestAppContext) {
+    let (cx, said) = swiped(cx);
+    press(cx, "tab");
+    click(cx, 290.0, 20.0);
+    assert_eq!(said.take(), ["delete"]);
+    press(cx, "enter");
+    assert_eq!(said.take(), ["delete"]);
+}
+
+#[gpui::test]
+fn only_the_columns_in_view_are_drawn(cx: &mut TestAppContext) {
+    let drawn = log();
+    let d = drawn.clone();
+    let scroll = ScrollHandle::new();
+    let s = scroll.clone();
+    let cx = stage(cx, move || {
+        let (d, s) = (d.clone(), s.clone());
+        with(move |window: &mut Window, _: &mut App| {
+            let columns = virtual_columns(&s, 100, px(100.0), window);
+            let kept = columns.clone().keep(Some(50));
+            d.borrow_mut().push((columns.range.clone(), kept.range));
+            let row = TableRow::new("r")
+                .cell(TableCell::spacer(columns.before))
+                .cells(columns.range.clone().map(|c| {
+                    let cell = TableCell::new().column_width(px(100.0));
+                    cell.child(format!("{c}"))
+                }))
+                .cell(TableCell::spacer(columns.after));
+            div()
+                .w(px(302.0))
+                .child(TableContainer::new("c", Table::new("t").row(row)).track_scroll(&s))
+        })
+    });
+    run(cx, &[16, 16]);
+    assert_eq!(drawn.take().pop(), Some((0..5, 0..51)));
+    assert_eq!(f32::from(scroll.max_offset().x), 9700.0);
+    scroll.set_offset(at(-2050.0, 0.0));
+    run(cx, &[16]);
+    assert_eq!(drawn.take().pop(), Some((18..26, 18..51)));
+}

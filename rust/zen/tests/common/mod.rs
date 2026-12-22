@@ -5,8 +5,8 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use gpui::{
     AnyElement, App, Context, IntoElement, KeyUpEvent, Keystroke, Modifiers, MouseButton,
-    ParentElement, Pixels, Point, Render, Styled, TestAppContext, VisualTestContext, Window, div,
-    point, px,
+    ParentElement, Pixels, Point, Render, Styled, TestAppContext, TouchEvent, TouchId, TouchPhase,
+    VisualTestContext, Window, div, point, px,
 };
 use zen::*;
 
@@ -94,4 +94,22 @@ pub fn run(cx: &mut VisualTestContext, steps: &[u64]) {
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();
     }
+}
+
+/// A finger landing on the first of `path`, going through the rest, `ms` apart, and lifting.
+pub fn swipe(cx: &mut VisualTestContext, path: &[(f32, f32)], ms: u64) {
+    let mut touch = |phase, (x, y): (f32, f32)| {
+        cx.simulate_event(TouchEvent {
+            id: TouchId(1),
+            phase,
+            position: at(x, y),
+            ..TouchEvent::default()
+        });
+        run(cx, &[ms]);
+    };
+    touch(TouchPhase::Started, path[0]);
+    for &to in &path[1..] {
+        touch(TouchPhase::Moved, to);
+    }
+    touch(TouchPhase::Ended, path[path.len() - 1]);
 }

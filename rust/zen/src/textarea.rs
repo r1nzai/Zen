@@ -84,6 +84,7 @@ impl RenderOnce for Textarea {
             },
             move |bounds, hitbox, window, _| {
                 window.set_cursor_style(CursorStyle::ResizeUpDown, &hitbox);
+                window.drag_by_touch(&hitbox);
                 let end = bounds.bottom_right();
                 for (from, to) in [((8.0, 2.0), (2.0, 8.0)), ((4.0, 2.0), (2.0, 4.0))] {
                     let mut line = PathBuilder::stroke(px(1.0));

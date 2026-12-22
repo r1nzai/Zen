@@ -294,6 +294,7 @@ pub(crate) fn bars(
                     arrows(&bar, color, window);
                 }
                 let axis = bar.axis;
+                window.drag_by_touch(&hitbox);
                 let (scroll, grip) = (handle.clone(), held.clone());
                 window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
                     if phase != DispatchPhase::Bubble
