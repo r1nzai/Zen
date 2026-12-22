@@ -11,11 +11,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -33,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.Text
 import dev.rinzai.zen.Zen
 import dev.rinzai.zen.reducedMotion
+import dev.rinzai.zen.transformed
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -59,11 +63,26 @@ fun Marquee(
     color: Color = Color.Unspecified,
     trigger: MarqueeTrigger = MarqueeTrigger.Hover,
     host: InteractionSource? = null,
+) = Marquee(AnnotatedString(transformed(text)), modifier, style, color, trigger, host)
+
+/**
+ * A line with links in it (LinkAnnotation.Clickable), e.g. a song's artists, each opening its own
+ * page. It moves while a link in it has keyboard focus, too.
+ */
+@Composable
+fun Marquee(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    style: TextStyle? = null,
+    color: Color = Color.Unspecified,
+    trigger: MarqueeTrigger = MarqueeTrigger.Hover,
+    host: InteractionSource? = null,
 ) {
     val own = remember { MutableInteractionSource() }
     val source = host ?: own
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
+    var linkFocused by remember { mutableStateOf(false) }
     val keyboard = Zen.page.keyboard
     // How far the text runs past the box (0 when it fits).
     var hidden by remember { mutableIntStateOf(0) }
@@ -71,7 +90,7 @@ fun Marquee(
     var fadeStart by remember { mutableFloatStateOf(0f) }
     val reduced = reducedMotion()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val moving = hidden > 1 && (trigger == MarqueeTrigger.Always || hovered || (focused && keyboard)) && !reduced
+    val moving = hidden > 1 && (trigger == MarqueeTrigger.Always || hovered || ((focused || linkFocused) && keyboard)) && !reduced
 
     val density = LocalDensity.current
     val fadePx = with(density) { FADE.dp.toPx() }
@@ -124,6 +143,7 @@ fun Marquee(
         },
         modifier = modifier
             .then(if (host == null) Modifier.hoverable(own) else Modifier)
+            .onFocusChanged { linkFocused = it.hasFocus }
             .then(
                 if (moving) {
                     Modifier

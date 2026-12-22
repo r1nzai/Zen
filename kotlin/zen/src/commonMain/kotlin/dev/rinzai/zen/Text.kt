@@ -164,15 +164,17 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     inline: Boolean = false,
 ) = Text(
-    AnnotatedString(
-        when (LocalTextTransform.current) {
-            TextTransform.None -> text
-            TextTransform.Uppercase -> text.uppercase()
-            TextTransform.Lowercase -> text.lowercase()
-        },
-    ),
+    AnnotatedString(transformed(text)),
     modifier, style, color, brush, align, maxLines, overflow, softWrap, onTextLayout, inline,
 )
+
+/** `text` in the case the text style around asks for (LocalTextTransform). */
+@Composable
+internal fun transformed(text: String): String = when (LocalTextTransform.current) {
+    TextTransform.None -> text
+    TextTransform.Uppercase -> text.uppercase()
+    TextTransform.Lowercase -> text.lowercase()
+}
 
 @Composable
 fun Text(
