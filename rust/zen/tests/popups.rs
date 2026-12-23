@@ -397,12 +397,13 @@ fn a_menu_panel_can_take_its_highlight_from_its_owner(cx: &mut TestAppContext) {
     assert_eq!(*chosen.borrow(), ["delete"]);
 }
 
-/// A menu panel its owner sizes keeps that size, and the item its owner lights is scrolled into
-/// view, as a focused one is.
+/// A menu panel its owner sizes keeps that size, the item its owner lights is scrolled into view,
+/// as a focused one is, and its owner can see where it's scrolled.
 #[gpui::test]
-fn a_menu_panel_keeps_its_owners_size_and_shows_the_lit_item(cx: &mut TestAppContext) {
+fn a_menu_panel_keeps_its_owners_size_and_scroll_and_shows_the_lit_item(cx: &mut TestAppContext) {
     let lit = Rc::new(std::cell::Cell::new(None));
-    let l = lit.clone();
+    let scroll = gpui::ScrollHandle::new();
+    let (l, s) = (lit.clone(), scroll.clone());
     let cx = &mut stage(cx, move || {
         let items = (0..30).map(|n| {
             MenuItem::new(format!("Folder {n}")).element(move |row| {
@@ -411,6 +412,7 @@ fn a_menu_panel_keeps_its_owners_size_and_shows_the_lit_item(cx: &mut TestAppCon
         });
         let panel = MenuPanel::new("m")
             .highlighted(l.get())
+            .track_scroll(&s)
             .items(items)
             .w(px(300.0))
             .max_h(px(200.0));
@@ -429,4 +431,5 @@ fn a_menu_panel_keeps_its_owners_size_and_shows_the_lit_item(cx: &mut TestAppCon
         row.bottom() <= panel.bottom() && row.top() >= panel.top(),
         "{row:?} in {panel:?}"
     );
+    assert!(scroll.offset().y < px(0.0), "its owner sees it scrolled");
 }

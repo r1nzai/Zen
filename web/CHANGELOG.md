@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** has `track_scroll`, so its owner can see and move where its list is scrolled.
+
 ## 0.37.1
 
 For GPUI only: the web library is still 0.27.0.

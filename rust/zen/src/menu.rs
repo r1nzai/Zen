@@ -1109,6 +1109,7 @@ pub struct MenuPanel {
     id: ElementId,
     on_close: Option<OnClose>,
     highlighted: Option<Option<usize>>,
+    scroll: Option<ScrollHandle>,
     list: List,
 }
 
@@ -1120,6 +1121,7 @@ impl MenuPanel {
             id: id.into(),
             on_close: None,
             highlighted: None,
+            scroll: None,
             list: List::default(),
         }
     }
@@ -1134,6 +1136,12 @@ impl MenuPanel {
     /// in a window that doesn't take the keyboard, whose keys go to the window that opened it.
     pub fn highlighted(mut self, item: Option<usize>) -> Self {
         self.highlighted = Some(item);
+        self
+    }
+
+    /// Where its list is scrolled (with a most height), for its owner to read or move.
+    pub fn track_scroll(mut self, scroll: &ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 }
@@ -1152,9 +1160,15 @@ impl RenderOnce for MenuPanel {
             }
         }));
         let context = self.list.context(&self.id, window, cx);
-        if let Some(lit) = self.highlighted {
-            context.items.update(cx, |items, _| items.lit = lit);
-        }
+        let (lit, scroll) = (self.highlighted, self.scroll.take());
+        context.items.update(cx, |items, _| {
+            if let Some(lit) = lit {
+                items.lit = lit;
+            }
+            if let Some(scroll) = scroll {
+                items.scroll = scroll;
+            }
+        });
         let popup = context.popup.clone();
         // Always open: its window is its open.
         Popup::follow(&popup, &self.id, Some(true), true, window, cx);
