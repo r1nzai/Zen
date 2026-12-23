@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, CursorStyle, ElementId, IntoElement, RenderOnce, Role, SharedString, Toggled, Window, div,
-    hsla, prelude::*, px,
+    App, CursorStyle, Div, ElementId, IntoElement, RenderOnce, Role, SharedString, Stateful,
+    Toggled, Window, div, hsla, prelude::*, px,
 };
 
 use crate::{
@@ -15,6 +15,7 @@ use crate::{
 };
 
 type OnChange = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
 
 /// A switch. It keeps whether it's on itself (from `default_checked`) unless given `checked`;
 /// Space and Enter flip it, as for a switch button.
@@ -26,6 +27,9 @@ pub struct Toggle {
     disabled: bool,
     label: Option<SharedString>,
     on_change: Option<OnChange>,
+    selector: Option<String>,
+    focusable: bool,
+    element: Vec<MapElement>,
 }
 
 impl Toggle {
@@ -37,6 +41,9 @@ impl Toggle {
             disabled: false,
             label: None,
             on_change: None,
+            selector: None,
+            focusable: true,
+            element: Vec::new(),
         }
     }
 
@@ -63,6 +70,27 @@ impl Toggle {
 
     pub fn on_change(mut self, handler: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
         self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// What tests find it by, when its id isn't (an id that tells apart many of a kind).
+    pub fn debug_selector(mut self, selector: impl FnOnce() -> String) -> Self {
+        self.selector = Some(selector());
+        self
+    }
+
+    /// Off where the app's own keys move between its controls (a flyout over a list): not a Tab
+    /// stop, and a click leaves the keyboard where it is.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
+
+    /// Adds to the element it draws what's the app's own, after Zen's look and handlers: keys of
+    /// its own, a name for assistive technology from what's around it. Each call adds to the
+    /// ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
         self
     }
 }
@@ -129,14 +157,20 @@ impl RenderOnce for Toggle {
         .aria_toggled(if on { Toggled::True } else { Toggled::False })
         .when_some(self.label, |s, label| s.aria_label(label))
         .child(thumb);
+        let selector = self.selector.unwrap_or_else(|| self.id.to_string());
+        let switch = switch.debug_selector(move || selector);
+        let maps = self.element;
+        let element = move |switch: Stateful<Div>| maps.into_iter().fold(switch, |s, f| f(s));
         if self.disabled {
-            return switch
-                .cursor(CursorStyle::OperationNotAllowed)
-                .layer_opacity(0.5);
+            return element(
+                switch
+                    .cursor(CursorStyle::OperationNotAllowed)
+                    .layer_opacity(0.5),
+            );
         }
         let on_change = self.on_change;
-        switch
-            .track_focus(&focus)
+        let switch = switch
+            .when(self.focusable, |s| s.track_focus(&focus))
             .cursor(CursorStyle::PointingHand)
             .on_click(move |_, window, cx| {
                 store.update(cx, |v, _| *v = !on);
@@ -144,6 +178,7 @@ impl RenderOnce for Toggle {
                     handler(!on, window, cx);
                 }
                 window.refresh();
-            })
+            });
+        element(switch)
     }
 }

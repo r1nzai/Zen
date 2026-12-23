@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Toggle** and **Checkbox** have `focusable(false)`, for a flyout over a list, which keeps its own keys: neither is a Tab stop, and a click leaves the keyboard where it was.
+- **Toggle** and **Checkbox** have `element`, to add what's the app's own to the control they draw (keys, a name for assistive technology from what's around it), and `debug_selector`; tests find either by its id without one.
+
 ## 0.33.1
 
 For GPUI only: the web library is still 0.27.0.

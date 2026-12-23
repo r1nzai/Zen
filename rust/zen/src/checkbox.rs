@@ -3,8 +3,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, CursorStyle, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, Toggled, Window, div, prelude::*, px,
+    AnyElement, App, CursorStyle, Div, ElementId, FontWeight, IntoElement, ParentElement,
+    RenderOnce, Role, SharedString, Stateful, Toggled, Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -15,6 +15,7 @@ use crate::{
 };
 
 type OnChange = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
 
 /// A checkbox. The tick draws itself in when checked; `indeterminate` shows a dash. Its children
 /// are its label (and `description` a line under it). Space flips it.
@@ -30,6 +31,9 @@ pub struct Checkbox {
     description: Option<AnyElement>,
     children: Vec<AnyElement>,
     on_change: Option<OnChange>,
+    selector: Option<String>,
+    focusable: bool,
+    element: Vec<MapElement>,
 }
 
 impl Checkbox {
@@ -45,6 +49,9 @@ impl Checkbox {
             description: None,
             children: Vec::new(),
             on_change: None,
+            selector: None,
+            focusable: true,
+            element: Vec::new(),
         }
     }
 
@@ -88,6 +95,27 @@ impl Checkbox {
 
     pub fn on_change(mut self, handler: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
         self.on_change = Some(Rc::new(handler));
+        self
+    }
+
+    /// What tests find it by, when its id isn't (an id that tells apart many of a kind).
+    pub fn debug_selector(mut self, selector: impl FnOnce() -> String) -> Self {
+        self.selector = Some(selector());
+        self
+    }
+
+    /// Off where the app's own keys move between its controls (a flyout over a list): not a Tab
+    /// stop, and a click leaves the keyboard where it is.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
+
+    /// Adds to the element it draws what's the app's own, after Zen's look and handlers: keys of
+    /// its own, a name for assistive technology from what's around it. Each call adds to the
+    /// ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
         self
     }
 }
@@ -168,7 +196,7 @@ impl RenderOnce for Checkbox {
         .when(enabled && !filled && !self.invalid, |b| {
             b.hover(move |s| s.border_color(hover_border))
         })
-        .when(enabled, |b| b.track_focus(&focus))
+        .when(enabled && self.focusable, |b| b.track_focus(&focus))
         .when(!enabled, |b| b.layer_opacity(0.5))
         .map(|b| {
             if self.indeterminate {
@@ -211,9 +239,13 @@ impl RenderOnce for Checkbox {
                 }
             })
         });
+        let selector = self.selector.unwrap_or_else(|| self.id.to_string());
+        let field = field.debug_selector(move || selector);
+        let field = self.element.into_iter().fold(field, |b, f| f(b));
         if self.children.is_empty() {
             return field.into_any_element();
         }
+        let focusable = self.focusable;
         div()
             .id((self.id.clone(), "label"))
             .flex()
@@ -226,7 +258,9 @@ impl RenderOnce for Checkbox {
             .when(!enabled, |l| l.layer_opacity(0.6))
             .when(enabled, |l| {
                 l.on_click(move |_, window, cx| {
-                    focus.focus(window, cx);
+                    if focusable {
+                        focus.focus(window, cx);
+                    }
                     toggle(window, cx)
                 })
             })

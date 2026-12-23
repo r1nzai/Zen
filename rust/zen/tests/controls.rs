@@ -357,3 +357,37 @@ fn a_toolbar_button_leaves_the_keyboard_where_it_is(cx: &mut TestAppContext) {
     press(cx, "tab enter");
     assert_eq!(pressed.borrow().len(), 1);
 }
+
+/// A switch and a checkbox in a flyout over a list leave the keyboard on the list.
+#[gpui::test]
+fn a_switch_and_a_checkbox_can_leave_the_keyboard_where_it_is(cx: &mut TestAppContext) {
+    let (switched, ticked) = (log(), log());
+    let (s, k) = (switched.clone(), ticked.clone());
+    let cx = &mut stage(cx, move || {
+        let (s, k) = (s.clone(), k.clone());
+        div()
+            .flex()
+            .gap(px(8.0))
+            .child(
+                Toggle::new("switch")
+                    .focusable(false)
+                    .label("Hidden items")
+                    .on_change(move |on, _, _| s.borrow_mut().push(on)),
+            )
+            .child(
+                Checkbox::new("box")
+                    .focusable(false)
+                    .label("Extensions")
+                    .on_change(move |on, _, _| k.borrow_mut().push(on)),
+            )
+    });
+    press(cx, "tab");
+    assert!(cx.update(|window, cx| window.focused(cx)).is_none(), "neither is a Tab stop");
+    let switch = cx.debug_bounds("switch").expect("found by its id").center();
+    let tick = cx.debug_bounds("box").expect("found by its id").center();
+    click(cx, f32::from(switch.x), f32::from(switch.y));
+    click(cx, f32::from(tick.x), f32::from(tick.y));
+    assert_eq!(*switched.borrow(), [true]);
+    assert_eq!(*ticked.borrow(), [true]);
+    assert!(cx.update(|window, cx| window.focused(cx)).is_none(), "a click focuses neither");
+}
