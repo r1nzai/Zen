@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.42.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **TooltipCard**: a tooltip's card by itself, with no trigger or hover of its own, for an owner that shows it, e.g. in GPUI's own `.tooltip(...)`.
+
 ## 0.41.2
 
 For GPUI only: the web library is still 0.27.0.

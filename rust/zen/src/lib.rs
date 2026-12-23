@@ -251,7 +251,7 @@ pub use toggle::Toggle;
 pub use toggle_group::{ToggleGroup, ToggleGroupItem};
 pub use tokens::Tokens;
 pub use toolbar::{Toolbar, ToolbarSeparator};
-pub use tooltip::Tooltip;
+pub use tooltip::{Tooltip, TooltipCard};
 pub use tree::{Tree, TreeOptions, TreeRowData, flatten_tree, use_tree};
 pub use trend::{Good, Trend};
 
