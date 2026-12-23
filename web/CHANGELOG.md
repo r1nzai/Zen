@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Card** has `id` and `element`: a named card takes what its owner adds after Zen's look (how it is read out, its keys, its scrolling, what tests find it by).
+
 ## 0.53.0
 
 For GPUI only: the web library is still 0.27.0.

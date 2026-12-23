@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, FontWeight, IntoElement, RenderOnce, SharedString, StyleRefinement, Window,
-    div, prelude::*, px,
+    AnyElement, App, Div, ElementId, FontWeight, IntoElement, RenderOnce, SharedString, Stateful,
+    StyleRefinement, Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -9,16 +9,34 @@ use crate::{
     text::{MD, SM, at_least},
 };
 
+type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
+
 /// A glass panel that groups related content.
 #[derive(IntoElement, Default)]
 pub struct Card {
+    id: Option<ElementId>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
+    element: Vec<MapElement>,
 }
 
 impl Card {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Names the card, so it can scroll, take the keys or be found: see [`Self::element`].
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    /// Adds to a named card (see [`Self::id`]) what's the app's own, after Zen's look: how it
+    /// is read out, its keys, its scrolling, what tests find it by. Each call adds to the ones
+    /// before; a card with no id has nothing for them to act on and drops them.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
+        self
     }
 }
 
@@ -33,7 +51,17 @@ impl RenderOnce for Card {
             .p(px(if at_least(window, MD) { 20.0 } else { 16.0 }))
             .text_color(theme.tokens.card_foreground.color(1.0));
         card.style().refine(&self.style);
-        card.children(self.children).glow_edge(window)
+        let card = card.children(self.children);
+        match self.id {
+            Some(id) => {
+                let card = self
+                    .element
+                    .into_iter()
+                    .fold(card.id(id), |card, f| f(card));
+                card.glow_edge(window).into_any_element()
+            }
+            None => card.glow_edge(window).into_any_element(),
+        }
     }
 }
 
