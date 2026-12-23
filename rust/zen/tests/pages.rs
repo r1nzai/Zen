@@ -433,3 +433,24 @@ fn a_focused_tile_settles_whole_in_view(cx: &mut TestAppContext) {
         at.get()
     );
 }
+
+/// A named card takes what its owner adds to it: here a scroll and a name to find it by.
+#[gpui::test]
+fn a_named_card_takes_its_owners_behaviour(cx: &mut TestAppContext) {
+    use gpui::{
+        InteractiveElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _,
+        div, px,
+    };
+    let cx = &mut stage(cx, || {
+        div().w(px(300.0)).child(
+            Card::new()
+                .id("list")
+                .element(|card| card.debug_selector(|| "list".into()).overflow_y_scroll())
+                .h(px(100.0))
+                .p_0()
+                .child(div().h(px(400.0))),
+        )
+    });
+    let card = cx.debug_bounds("list").expect("found by the owner's name");
+    assert_eq!(card.size.height, px(100.0));
+}

@@ -1,7 +1,7 @@
 use gpui::{
-    AnyElement, App, ClickEvent, CursorStyle, ElementId, FocusHandle, FontWeight, Hsla,
-    IntoElement, ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Toggled,
-    Window, div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
+    AnyElement, App, ClickEvent, CursorStyle, Div, ElementId, FocusHandle, FontWeight, Hsla,
+    IntoElement, ParentElement, RenderOnce, Role, SharedString, Stateful, StyleRefinement, Styled,
+    Toggled, Window, div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
 };
 
 use crate::{
@@ -9,7 +9,7 @@ use crate::{
     interaction::control_focus,
     motion::ease,
     pointer::edge_light_layer,
-    styles::{corners, ring, spread, top_light},
+    styles::{MapElement, corners, ring, spread, top_light},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,9 +25,9 @@ pub enum ButtonVariant {
     Link,
 }
 
-/// Negative for a destructive action: a Default button filled red, a Ghost one red when pointed
-/// at, a Link red. Muted and Inherit are for links: muted (and always underlined, to read as a
-/// link), or in the surrounding text's colour.
+/// Negative for a destructive action: a Default button filled red, an Outline one outlined and
+/// written in red, a Ghost one red when pointed at, a Link red. Muted and Inherit are for links:
+/// muted (and always underlined, to read as a link), or in the surrounding text's colour.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonTone {
     #[default]
@@ -50,6 +50,9 @@ pub enum ButtonSize {
     IconLg,
     /// A small square inside a row (e.g. "add item"), rounded-md.
     IconXs,
+    /// A small text button inside a row or a list, as high as IconXs, with Sm's text, so a row
+    /// of them lines up with the text around it (Cancel and Undo beside a running copy).
+    Xs,
 }
 
 impl ButtonSize {
@@ -58,7 +61,7 @@ impl ButtonSize {
             ButtonSize::Default | ButtonSize::Icon => 40.0,
             ButtonSize::Sm | ButtonSize::IconSm => 32.0,
             ButtonSize::Lg | ButtonSize::IconLg => 44.0,
-            ButtonSize::IconXs => 24.0,
+            ButtonSize::IconXs | ButtonSize::Xs => 24.0,
         }
     }
 
@@ -67,6 +70,7 @@ impl ButtonSize {
             ButtonSize::Default => 16.0,
             ButtonSize::Sm => 12.0,
             ButtonSize::Lg => 24.0,
+            ButtonSize::Xs => 8.0,
             _ => 0.0,
         }
     }
@@ -92,8 +96,12 @@ pub struct Button {
     pressed: Option<bool>,
     color: Option<Hsla>,
     label: Option<SharedString>,
+    description: Option<SharedString>,
+    selector: Option<String>,
     focus: Option<FocusHandle>,
+    focusable: bool,
     on_click: Vec<OnClick>,
+    element: Vec<MapElement>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -111,8 +119,12 @@ impl Button {
             pressed: None,
             color: None,
             label: None,
+            description: None,
+            selector: None,
             focus: None,
+            focusable: true,
             on_click: Vec::new(),
+            element: Vec::new(),
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
@@ -163,15 +175,44 @@ impl Button {
         self
     }
 
-    /// Names a button that shows only an icon.
+    /// Its name for assistive technology. Text inside it isn't read on its own, so a button with
+    /// text gives the text here too, and one with only an icon says what it does.
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
     }
 
-    /// A handle to focus it with, from elsewhere; make it a tab stop to keep it one.
+    /// More for assistive technology, read after its name (what a toast's Undo undoes).
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// What tests find it by, when its id isn't (an id that tells apart many of a kind).
+    pub fn debug_selector(mut self, selector: impl FnOnce() -> String) -> Self {
+        self.selector = Some(selector());
+        self
+    }
+
+    /// Off for a toolbar's buttons, which its own keys move between: not a Tab stop, and a click
+    /// leaves the keyboard where it is (on the list being worked on). A `focus_handle` given to
+    /// it can still be focused from code.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
+
+    /// A handle to focus it with, from elsewhere.
     pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.focus = Some(handle.clone());
+        self
+    }
+
+    /// Adds to the element it draws what's the app's own, after Zen's look and handlers: keys of
+    /// its own, a tooltip it draws itself, a hint for assistive technology. Each call adds to
+    /// the ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
         self
     }
 
@@ -201,6 +242,7 @@ impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let enabled = !self.disabled && !self.loading;
+        let given = self.focus.is_some();
         let (focus, focus_visible) = match self.focus {
             Some(handle) => {
                 let visible = handle.is_focused(window) && window.last_input_was_keyboard();
@@ -212,7 +254,7 @@ impl RenderOnce for Button {
         let negative = self.tone == ButtonTone::Negative;
         let radius = px(match () {
             _ if link => t.radius - 4.0,
-            _ if self.size == ButtonSize::IconXs => t.radius - 2.0,
+            _ if matches!(self.size, ButtonSize::IconXs | ButtonSize::Xs) => t.radius - 2.0,
             _ => t.radius,
         });
         // Its own, or those it's been given: what's drawn over it follows them.
@@ -234,6 +276,10 @@ impl RenderOnce for Button {
                 } else {
                     t.primary_foreground.color(1.0)
                 });
+                (fg, fg)
+            }
+            ButtonVariant::Outline if negative => {
+                let fg = self.color.unwrap_or(t.destructive.color(1.0));
                 (fg, fg)
             }
             ButtonVariant::Secondary | ButtonVariant::Outline => {
@@ -262,10 +308,14 @@ impl RenderOnce for Button {
             },
         };
 
+        let selector = self.selector.unwrap_or_else(|| self.id.to_string());
         let mut button = div()
             .id(self.id.clone())
+            // Tests find it by its id.
+            .debug_selector(move || selector)
             .role(Role::Button)
             .when_some(self.label.clone(), |b, label| b.aria_label(label))
+            .when_some(self.description, |b, about| b.aria_description(about))
             .when_some(self.popup_open, |b, open| b.aria_expanded(open))
             .when_some(self.pressed, |b, on| b.aria_toggled(Toggled::from(on)))
             .relative()
@@ -281,7 +331,9 @@ impl RenderOnce for Button {
             .transition(std::time::Duration::from_millis(200), ease::out());
         button = match (link, self.size) {
             (true, _) => button.max_w_full().overflow_hidden().text_ellipsis(),
-            (false, ButtonSize::Sm) => button.text_size(px(12.0)).line_height(px(16.0)),
+            (false, ButtonSize::Sm | ButtonSize::Xs) => {
+                button.text_size(px(12.0)).line_height(px(16.0))
+            }
             (false, _) => button.text_size(px(14.0)).line_height(px(20.0)),
         };
         if !link {
@@ -354,11 +406,27 @@ impl RenderOnce for Button {
                     .when(enabled, |b| b.hover(move |s| s.bg(hover_bg)));
             }
             ButtonVariant::Outline => {
-                let (hover_bg, hover_border) = (t.tint.color(0.07), t.tint.color(0.2));
+                // Negative: the same outline in red, for what opens something destructive
+                // without shouting next to the other buttons.
+                let (rest_bg, hover_bg, rest_border, hover_border) = if negative {
+                    (
+                        t.destructive.color(0.03),
+                        t.destructive.color(0.1),
+                        t.destructive.color(0.5),
+                        t.destructive.color(0.8),
+                    )
+                } else {
+                    (
+                        t.tint.color(0.03),
+                        t.tint.color(0.07),
+                        t.tint.color(0.1),
+                        t.tint.color(0.2),
+                    )
+                };
                 button = button
-                    .bg(t.tint.color(if hovered { 0.07 } else { 0.03 }))
+                    .bg(if hovered { hover_bg } else { rest_bg })
                     .border_1()
-                    .border_color(t.tint.color(if hovered { 0.2 } else { 0.1 }))
+                    .border_color(if hovered { hover_border } else { rest_border })
                     .shadow(with_ring(vec![]))
                     .when(enabled, |b| {
                         b.hover(move |s| s.bg(hover_bg).border_color(hover_border))
@@ -397,15 +465,30 @@ impl RenderOnce for Button {
         let button = button
             .when(self.loading, |b| b.child(Spinner::new()))
             .children(self.children);
+        let maps = self.element;
+        let element = move |button: Stateful<Div>| maps.into_iter().fold(button, |b, f| f(b));
         if !enabled {
-            return button.layer_opacity(0.5);
+            // Disabled with the keyboard on it (a button that starts what it waits for), it keeps
+            // the keyboard, out of Tab's way, rather than leaving nothing focused.
+            let button = button.layer_opacity(0.5);
+            let button = match given {
+                true => button.track_focus(&focus.tab_stop(false)),
+                false => button,
+            };
+            return element(button);
         }
+        let button = match (self.focusable, given) {
+            (true, _) => button.track_focus(&focus.tab_stop(true)),
+            (false, true) => button.track_focus(&focus.tab_stop(false)),
+            (false, false) => button,
+        };
         let button = button
-            .track_focus(&focus)
             .cursor(CursorStyle::PointingHand)
             .when(!link, |b| b.active(|s| s.layer_scale(0.97)));
-        self.on_click
+        let button = self
+            .on_click
             .into_iter()
-            .fold(button, |button, handler| button.on_click(handler))
+            .fold(button, |button, handler| button.on_click(handler));
+        element(button)
     }
 }

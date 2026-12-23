@@ -6,13 +6,324 @@
 
 - **NavigationMenu**: a label's chevron stays muted while its panel is open, as on the web, rather than turning white, and the link to the page you're on keeps its tint while pointed at.
 - **NavigationMenu**, **MenuSub**: a long press that moved a little closed the panel the pointer had opened.
+- Glows and shadows are as even at the corners and ends of a box as along its sides, as in a browser. Around a button or a toast they were up to a third too faint there.
 - **Less drawing, the same look**: glass blurs only what shows through it (three panels on a 4K screen take a third of the GPU time they did), and a popup that has faded out takes none.
 - **Spinner**, **Skeleton**, **Marquee** stop redrawing the window while scrolled out of view, and cards that glow under the pointer redraw only when it can reach them.
+- **MenuPanel**: once its owner stops saying which item is lit, none is.
+- The gallery shows the parts added since 0.31.0, under "Parts by themselves".
 - The engine is at a new `rev`: change it in both lines.
 
 ### Kotlin
 
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
+
+## 0.56.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- The docs, notes and tests of the parts added since 0.31.0 use general examples, not one app's.
+
+## 0.56.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **PopupPanel::on**: the popup panel's look on an element its owner already has, such as a chip that follows the pointer during a drag.
+
+## 0.55.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **PopupPanel**: a popup's panel by itself (the popover's glass, blur, radius and shadow), for an app that places and opens its own flyouts, task lists or command palette.
+
+## 0.54.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Card** has `id` and `element`: a named card takes what its owner adds after Zen's look (how it is read out, its keys, its scrolling, what tests find it by).
+
+## 0.53.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ColumnHead**: a column's heading over a long list its owner draws, in the table heading's small spaced capitals, with an arrow the way the list is sorted by it and its place when sorted by several. Its owner sizes and moves the columns and says what a press does.
+
+## 0.52.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ItemHighlight**: the highlight of an item in a long list or grid its owner draws (a long list's rows, a gallery's tiles): the selection in the accent while the list has the focus and in grey without it, the keyboard cursor's ring, and the pointer's hover. On the item itself, or as a layer under its content.
+
+## 0.51.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **PageTab**: a tab of an app's open pages, as a browser's. The current one wears the page's own surface (`page`, Zen's card by default) so it reads as joined to it; the others are quiet until pointed at. `focusable(false)` and `into_owned_div` for tabs whose owner keeps the keys, and `active_colors` for a mark that moves between tabs.
+
+## 0.50.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ToastCard**: a toast's card by itself (glass, the tone's edge and glow, the pointer's light), for an app that places, stacks and times its own toasts.
+- **ProgressBar**: a thin bar for how far a job is, grey while it's paused.
+
+## 0.49.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SideNavLink** has `into_owned_div`: the link as a row its owner keeps the keys for, with no window needed, for an owner that draws its rows where it has only its own context.
+
+## 0.48.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SideNavLink** has `focusable(false)`, for a row whose owner keeps the keys and names its role (a tree's row): no Tab stop, no focus ring, not read as a link. `into_div` gives the link itself to build on in place, and `active_colors` the current link's fill and edge, for an owner that draws the mark moving between links.
+
+## 0.47.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **FieldFrame** has `into_div`: the box itself, for an owner that builds the rest of it in place, on a long chain of handlers that need its own context.
+
+## 0.46.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Scrollbars** has `to_window_edge`: the vertical one takes the pointer as far as the right edge of a maximized window, when that's near, so the screen's edge reaches it.
+
+## 0.45.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Scrollbars**: Zen's scrollbars by themselves, for a box its owner scrolls itself (a list that makes only the rows in view), over the edges of the box they're put in. `reach` lets the vertical one take the pointer past its edge, for one beside the edge of a maximized window.
+
+## 0.44.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **FieldFrame** has `element`, to add what's the app's own to the box it draws (its keys, what a press in it does).
+
+## 0.43.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **FieldFrame**: a text field's box by itself, around a text box its owner edits itself (and its icon or clear button), glowing while `focused`.
+
+## 0.42.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **TooltipCard**: a tooltip's card by itself, with no trigger or hover of its own, for an owner that shows it, e.g. in GPUI's own `.tooltip(...)`.
+
+## 0.41.2
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Menu**'s separators are told to screen readers, as lines between its groups.
+
+## 0.41.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel**'s items give way to its header and footer when it's too tall: they scroll between them (they ran under the footer).
+
+## 0.41.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** has `header` and `footer`, shown above and below its items and kept in view while they scroll (a note, a row of buttons).
+
+## 0.40.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SelectPanel**'s rows in a `uniform` list are as wide as the list (they were as wide as their text).
+
+## 0.40.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SelectButton** has `track_focus`, to take the focus with its owner's handle, for an owner that moves the focus to it.
+
+## 0.39.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SelectButton** and **SelectPanel**: a Select's field and its list apart, for an owner that opens the list itself, e.g. in a window of its own, and keeps its keys. The panel lights the option its owner says (`highlighted`), scrolls past its `max_h`, and with `uniform` makes only the rows of a long list in view.
+- **SelectItem** has `checked`, for a switch among the options, and `element`, to add what's the app's own to its row.
+
+## 0.38.2
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** whose owner lights its items doesn't take the focus when one of them is pressed either.
+
+## 0.38.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** whose owner lights its items (`highlighted`) leaves the focus where it is as it opens, so a text box over it keeps its typing.
+
+## 0.38.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** has `track_scroll`, so its owner can see and move where its list is scrolled.
+
+## 0.37.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** keeps the size its owner gives it (it filled its window whatever it was given), and with a most height it's as tall as its items, up to that.
+- **MenuPanel**'s lit item (`highlighted`) is scrolled into view when it changes, as a focused one is.
+
+## 0.37.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** has `highlighted`, for a menu in a window that doesn't take the keyboard: its owner, which gets the keys, says which item is lit.
+- **MenuItem** has `element`, to add what's the app's own to the row it draws (what the pointer over it does, what tests find it by).
+
+## 0.36.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Segmented**, **Tabs** and the other tracks with a sliding box: one just drawn where its item is no longer asks for frames for the length of a slide.
+
+## 0.36.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Segmented** has `fill`, to be as wide as what holds it, its options sharing the width evenly (a flyout's sort order).
+
+## 0.35.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Segmented** has `focusable(false)`, for a toolbar whose own keys move between its controls: no option is a Tab stop, and a click chooses without taking the keyboard.
+- **SegmentedItem** has `element`, to add what's the app's own to the option it draws (keys, a tooltip, a size of its own), and `debug_selector`.
+
+## 0.34.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Checkbox**: a screen reader's click ticks it. It arrives as Enter, which a check box leaves alone, so it did nothing.
+
+## 0.34.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Toggle** and **Checkbox** have `focusable(false)`, for a flyout over a list, which keeps its own keys: neither is a Tab stop, and a click leaves the keyboard where it was.
+- **Toggle** and **Checkbox** have `element`, to add what's the app's own to the control they draw (keys, a name for assistive technology from what's around it), and `debug_selector`; tests find either by its id without one.
+
+## 0.33.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Dialog** and the other modals leave the keyboard where a key put it before they first drew, rather than taking it into one that key already closed.
+- **Dialog** and the other modals, closing, don't hand the keyboard back to something inside them, or around them, that their owner focused before they opened: that goes with them.
+
+## 0.33.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Dialog** has `alert`, for a dialog that asks before something that can't be undone: screen readers read it as an alert dialog, as they do ConfirmDialog.
+
+## 0.32.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Button**: each call of `element` adds to the ones before, where the last one replaced them.
+- **Button**: one disabled while it has the keyboard keeps it, out of Tab's way, when it was given a `focus_handle`, rather than leaving nothing focused.
+
+## 0.32.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Button** has `focusable(false)`, for a toolbar's buttons, which its own keys move between: it isn't a Tab stop, and a click leaves the keyboard where it was. A `focus_handle` given to a Button makes it a Tab stop too, as its own does.
+- **Button** has `element`, to add what's the app's own to the element it draws (keys, a tooltip of its own, an accessibility hint), `description` for assistive technology, and `debug_selector`; tests find a Button by its id without one.
+- **Button**'s `label` is its name for screen readers whatever it shows: text inside a Button isn't read on its own, so give the text there too.
+
+## 0.31.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** draws a menu's panel in place, with no trigger, for a menu in a window of its own (as a desktop app's menus are): the same items, keys and look as Menu's. Choosing an item or pressing Escape runs `on_close`.
+- **DialogPanel** draws a dialog's card in place, with no page under it, for a dialog in a window of its own. Its close button and Escape run `on_close`.
+- **Button** has `ButtonSize::Xs`, 24 px high, for buttons inside a row or a field, and an outline Button with `tone(ButtonTone::Negative)` is red.
 
 ## 0.30.1
 

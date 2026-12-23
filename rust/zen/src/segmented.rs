@@ -3,15 +3,15 @@
 use std::{cell::Cell, rc::Rc};
 
 use gpui::{
-    AnyElement, App, CursorStyle, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, Toggled, Window, div, prelude::*, px, quad,
+    AnyElement, App, CursorStyle, Div, ElementId, FontWeight, IntoElement, ParentElement,
+    RenderOnce, Role, SharedString, Stateful, Toggled, Window, div, prelude::*, px, quad,
 };
 
 use crate::{
     ActiveTheme, GlowEdgeExt,
     indicator::indicator,
     interaction::{OnChoose, OneOf},
-    styles::{ring, transition},
+    styles::{MapElement, ring, transition},
 };
 
 /// Options in a pill-shaped track, the chosen one under a box that slides to it. Arrow keys
@@ -24,6 +24,8 @@ pub struct Segmented {
     value: Option<Option<SharedString>>,
     default_value: Option<SharedString>,
     disabled: bool,
+    focusable: bool,
+    fill: bool,
     items: Vec<SegmentedItem>,
     on_change: Option<OnChoose>,
 }
@@ -33,6 +35,8 @@ pub struct SegmentedItem {
     value: SharedString,
     disabled: bool,
     children: Vec<AnyElement>,
+    selector: Option<String>,
+    element: Vec<MapElement>,
 }
 
 impl SegmentedItem {
@@ -41,11 +45,27 @@ impl SegmentedItem {
             value: value.into(),
             disabled: false,
             children: Vec::new(),
+            selector: None,
+            element: Vec::new(),
         }
     }
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// What tests find it by.
+    pub fn debug_selector(mut self, selector: impl FnOnce() -> String) -> Self {
+        self.selector = Some(selector());
+        self
+    }
+
+    /// Adds to the element it draws what's the app's own, after Zen's look and handlers: keys of
+    /// its own, a tooltip, a size of its own (an icon-only option in a toolbar). Each call adds
+    /// to the ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
         self
     }
 }
@@ -65,6 +85,8 @@ impl Segmented {
             value: None,
             default_value: None,
             disabled: false,
+            focusable: true,
+            fill: false,
             items: items.into_iter().collect(),
             on_change: None,
         }
@@ -97,6 +119,19 @@ impl Segmented {
         self
     }
 
+    /// Off in a toolbar whose own keys move between its controls: no option is a Tab stop, and a
+    /// click leaves the keyboard where it is.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
+
+    /// As wide as what holds it, its options sharing the width evenly (a flyout's sort order).
+    pub fn fill(mut self, fill: bool) -> Self {
+        self.fill = fill;
+        self
+    }
+
     pub fn on_change(
         mut self,
         handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
@@ -123,6 +158,7 @@ impl RenderOnce for Segmented {
             cx,
         );
         let keyboard = window.last_input_was_keyboard();
+        let (focusable, fills) = (self.focusable, self.fill);
         let (muted, foreground) = (t.muted_foreground.color(1.0), t.foreground.color(1.0));
 
         let items: Vec<_> = self
@@ -134,12 +170,13 @@ impl RenderOnce for Segmented {
                 let usable = group.enabled(i);
                 let focus = group.focus(i);
                 let focus_visible = focus.is_focused(window) && keyboard;
-                let item = transition(
+                let el = transition(
                     div()
                         .id(crate::child_id(&self.id, i))
                         .relative()
                         .flex()
                         .items_center()
+                        .when(fills, |d| d.flex_1().min_w_0().justify_center())
                         .gap(px(6.0))
                         .px_3()
                         .py(px(6.0))
@@ -155,19 +192,34 @@ impl RenderOnce for Segmented {
                 .aria_toggled(if on { Toggled::True } else { Toggled::False })
                 .aria_position_in_set(i + 1)
                 .aria_size_of_set(group.len())
-                .children(item.children);
+                .children(item.children)
+                .when_some(item.selector, |d, selector| {
+                    d.debug_selector(move || selector)
+                });
+                let maps = item.element;
+                let element = move |el: Stateful<Div>| maps.into_iter().fold(el, |el, f| f(el));
                 if !usable {
-                    return item
-                        .cursor(CursorStyle::OperationNotAllowed)
-                        .layer_opacity(0.5);
+                    return element(
+                        el.cursor(CursorStyle::OperationNotAllowed)
+                            .layer_opacity(0.5),
+                    );
                 }
                 let (pick, keys) = (group.clone(), group.clone());
-                item.track_focus(&focus)
-                    .cursor(CursorStyle::PointingHand)
-                    .hover(move |s| s.text_color(foreground))
-                    .active(|s| s.layer_scale(0.97))
-                    .on_click(move |_, window, cx| pick.pick(i, window, cx))
-                    .on_key_down(move |event, window, cx| keys.on_key(i, event, window, cx))
+                let el = match focusable {
+                    true => el
+                        .track_focus(&focus)
+                        .on_key_down(move |event, window, cx| keys.on_key(i, event, window, cx)),
+                    false => el,
+                };
+                element(
+                    el.cursor(CursorStyle::PointingHand)
+                        .hover(move |s| s.text_color(foreground))
+                        .active(|s| s.layer_scale(0.97))
+                        .on_click(move |_, window, cx| match focusable {
+                            true => pick.pick(i, window, cx),
+                            false => pick.choose(i, window, cx),
+                        }),
+                )
             })
             .collect();
 
@@ -177,7 +229,8 @@ impl RenderOnce for Segmented {
         let track = div()
             .relative()
             .flex()
-            .flex_wrap()
+            .when(fills, |d| d.w_full())
+            .when(!fills, |d| d.flex_wrap())
             .gap_1()
             .p_1()
             .rounded(px(t.radius + 2.0))
@@ -214,7 +267,8 @@ impl RenderOnce for Segmented {
             })
             .flex()
             .flex_col()
-            .items_start()
+            .when(fills, |d| d.w_full())
+            .when(!fills, |d| d.items_start())
             .gap_2()
             .when_some(self.label, |g, label| {
                 g.child(

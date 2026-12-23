@@ -9,7 +9,7 @@ use zen::*;
 use crate::pages::{demos, row};
 
 /// What a page keeps, and a way to change it that draws it again.
-fn kept<T: 'static>(
+pub fn kept<T: 'static>(
     key: &'static str,
     first: impl FnOnce() -> T,
     window: &mut Window,
@@ -18,7 +18,7 @@ fn kept<T: 'static>(
     window.use_keyed_state(key, cx, |_, _| first())
 }
 
-fn set<T: 'static>(entity: &Entity<T>, cx: &mut App, change: impl FnOnce(&mut T)) {
+pub fn set<T: 'static>(entity: &Entity<T>, cx: &mut App, change: impl FnOnce(&mut T)) {
     entity.update(cx, |value, cx| {
         change(value);
         cx.notify();

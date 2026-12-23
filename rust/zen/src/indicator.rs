@@ -45,10 +45,11 @@ impl Slide {
             };
             let elapsed = now.saturating_duration_since(self.start + delay);
             let p = elapsed.as_secs_f32() / total.as_secs_f32();
-            if p < 1.0 {
+            let from = self.from[i];
+            // An edge already where it goes asks for no more frames (one just drawn, say).
+            if p < 1.0 && from != self.to[i] {
                 moving = true;
             }
-            let from = self.from[i];
             *edge = from + (self.to[i] - from) * ease(p.clamp(0.0, 1.0));
         }
         (edges, moving)
@@ -123,4 +124,30 @@ pub(crate) fn indicator(
     )
     .absolute()
     .inset_0()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One just drawn where its item is asks for no frames; one on its way does.
+    #[test]
+    fn an_indicator_in_place_asks_for_no_frames() {
+        let now = Instant::now();
+        let edges = [0.0, 0.0, 40.0, 24.0];
+        let still = Slide {
+            from: edges,
+            to: edges,
+            start: now,
+            toward_end: [false, false],
+        };
+        assert!(!still.at(now).1);
+        let sliding = Slide {
+            from: edges,
+            to: [40.0, 0.0, 80.0, 24.0],
+            start: now,
+            toward_end: [true, false],
+        };
+        assert!(sliding.at(now).1);
+    }
 }

@@ -1,4 +1,5 @@
 import { buttonVariants, Card, followSectionLink } from '@rinzai/zen';
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 
 import hello from '../../../rust/zen/examples/hello.rs?raw';
@@ -23,6 +24,17 @@ const TOC = [
     { id: 'platforms', label: 'Platforms' },
     { id: 'engine', label: 'The engine' },
     { id: 'components', label: 'Components' },
+    { id: 'parts', label: 'Parts by themselves' },
+];
+
+const PARTS: [names: string[], about: string][] = [
+    [['MenuPanel', 'DialogPanel'], 'a menu or a dialog drawn in place, for a window of its own.'],
+    [['SelectButton', 'SelectPanel'], 'a Select’s field and its list, for an app that opens the list.'],
+    [['PopupPanel', 'TooltipCard', 'ToastCard'], 'the glass of a popup, a tooltip or a toast.'],
+    [['FieldFrame'], 'a text field’s box around an editor of your own.'],
+    [['PageTab'], 'a tab of the app’s open pages, as a browser’s.'],
+    [['ColumnHead', 'ItemHighlight', 'Scrollbars'], 'headings, highlights and scrollbars for a long list you draw.'],
+    [['ProgressBar'], 'a thin bar for how far a job is.'],
 ];
 
 const LINK = 'text-primary underline-offset-4 hover:underline';
@@ -170,6 +182,32 @@ cargo run --release -p zen-showcase`}
                             </Link>
                         ))}
                     </div>
+                </section>
+
+                <section className="flex flex-col gap-4">
+                    <h2 id="parts">Parts by themselves</h2>
+                    <p>
+                        A desktop app often opens a menu in a window of its own, or keeps the keys of a list itself. For
+                        that, the look of a component comes without its behaviour. The gallery shows them under
+                        &ldquo;Parts by themselves&rdquo;.
+                    </p>
+                    <ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5">
+                        {PARTS.map(([names, about]) => (
+                            <li key={names[0]}>
+                                {names.map((name, i) => (
+                                    <Fragment key={name}>
+                                        {i > 0 && ', '}
+                                        <code>{name}</code>
+                                    </Fragment>
+                                ))}
+                                : {about}
+                            </li>
+                        ))}
+                    </ul>
+                    <p>
+                        <code>element</code>, on most controls, adds your own keys, handlers and accessibility to what
+                        they draw, and <code>focusable(false)</code> leaves the keyboard where it is.
+                    </p>
                 </section>
             </div>
         </DocsLayout>

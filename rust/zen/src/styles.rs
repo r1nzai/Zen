@@ -9,6 +9,9 @@ use gpui::{
 
 use crate::{Tokens, css_shadow, motion::ease, pointer::edge_light_layer};
 
+/// What an app adds to the element a component draws (its `element`).
+pub(crate) type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
+
 /// A field's height, matching Button's: sm (32px), default (40px) or lg (44px).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FieldSize {

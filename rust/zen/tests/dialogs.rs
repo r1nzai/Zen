@@ -325,3 +325,23 @@ fn a_dialog_drawn_after_its_button_takes_the_focus(cx: &mut TestAppContext) {
     run(cx, &[16, 16]);
     assert!(!open.get());
 }
+
+#[gpui::test]
+fn a_dialog_panel_closes_from_its_button_and_escape(cx: &mut TestAppContext) {
+    let (closed, inside) = (log(), log());
+    let (d, i) = (closed.clone(), inside.clone());
+    let cx = &mut stage(cx, move || {
+        let d = d.clone();
+        DialogPanel::new("d", "Edit")
+            .on_close(move |_, _| d.borrow_mut().push(()))
+            .child(field("name", &i))
+    });
+    // What's in it is in reach, as in a dialog.
+    press(cx, "tab");
+    assert!(typed(cx, &inside));
+    press(cx, "escape");
+    assert_eq!(closed.borrow_mut().split_off(0).len(), 1);
+    // Its close button, at the top right.
+    press(cx, "tab enter");
+    assert_eq!(closed.borrow().len(), 1);
+}

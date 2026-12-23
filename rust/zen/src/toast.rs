@@ -493,6 +493,34 @@ struct ToneLook {
     glow: gpui::BoxShadow,
 }
 
+/// The card's glass, its edge in the tone's colour with the tone's glow.
+pub(crate) fn card_look(shell: Stateful<gpui::Div>, tone: Tone, cx: &App) -> Stateful<gpui::Div> {
+    let look = tone_look(tone, cx);
+    let mut shell = shell
+        .relative()
+        .glass(cx.theme())
+        .glass_blur()
+        .border_color(look.ring)
+        .rounded(card_radius(cx));
+    if let Some(shadows) = &mut shell.style().box_shadow
+        && let Some(own) = shadows.last_mut()
+    {
+        *own = look.glow;
+    }
+    shell
+}
+
+/// The pointer's light along the card's edge.
+pub(crate) fn card_light(cx: &App) -> impl IntoElement + use<> {
+    edge_light_layer(Corners::all(card_radius(cx)), Edges::all(px(1.0)))
+        .absolute()
+        .inset_0()
+}
+
+fn card_radius(cx: &App) -> Pixels {
+    px(cx.theme().tokens.radius + 6.0)
+}
+
 fn tone_look(tone: Tone, cx: &App) -> ToneLook {
     let t = &cx.theme().tokens;
     let glow = |color: Hsla| css_shadow(color, 0.0, 18.0, 50.0, -18.0, false);
@@ -886,14 +914,12 @@ fn card(
     window: &mut Window,
     cx: &mut App,
 ) -> Card {
-    let look = tone_look(says.tone, cx);
-    let radius = px(cx.theme().tokens.radius + 6.0);
     let said = match &says.description {
         Some(more) => format!("{}. {more}", says.title).into(),
         None => says.title.clone(),
     };
     let negative = says.tone == Tone::Negative;
-    let mut shell: Stateful<gpui::Div> = div()
+    let shell = div()
         .id(("toast", id))
         .role(if negative { Role::Alert } else { Role::Status })
         .aria_label(said)
@@ -902,17 +928,8 @@ fn card(
         } else {
             Live::Polite
         })
-        .relative()
-        .size_full()
-        .glass(cx.theme())
-        .glass_blur()
-        .border_color(look.ring)
-        .rounded(radius);
-    if let Some(shadows) = &mut shell.style().box_shadow
-        && let Some(own) = shadows.last_mut()
-    {
-        *own = look.glow;
-    }
+        .size_full();
+    let mut shell = card_look(shell, says.tone, cx);
     let bounds = size(width, px(pose.height));
     let moved = pose.scale != 1.0 || pose.opacity < 1.0 || pose.x != 0.0 || pose.down != 0.0;
     let effects = moved.then(|| LayerEffects {
@@ -923,43 +940,37 @@ fn card(
         ..LayerEffects::default()
     });
     let press = deck.clone();
-    let shell = shell
-        .child(
-            edge_light_layer(Corners::all(radius), Edges::all(px(1.0)))
-                .absolute()
-                .inset_0(),
-        )
-        .when(used, |shell| {
-            shell.occlude().drag_by_touch().on_mouse_down(
-                MouseButton::Left,
-                move |event, window, cx| {
-                    let start = press.read(cx).start.clone();
-                    let now = cx.background_executor().now();
-                    if press.update(cx, |deck, _| std::mem::take(&mut deck.on_button)) {
-                        return;
+    let shell = shell.child(card_light(cx)).when(used, |shell| {
+        shell.occlude().drag_by_touch().on_mouse_down(
+            MouseButton::Left,
+            move |event, window, cx| {
+                let start = press.read(cx).start.clone();
+                let now = cx.background_executor().now();
+                if press.update(cx, |deck, _| std::mem::take(&mut deck.on_button)) {
+                    return;
+                }
+                start.focus(window, cx);
+                press.update(cx, |deck, _| {
+                    if let Some(item) = deck.item(id) {
+                        item.drag = Some(Drag {
+                            from: event.position.x,
+                            dx: 0.0,
+                            at: now,
+                            speed: 0.0,
+                        });
                     }
-                    start.focus(window, cx);
-                    press.update(cx, |deck, _| {
-                        if let Some(item) = deck.item(id) {
-                            item.drag = Some(Drag {
-                                from: event.position.x,
-                                dx: 0.0,
-                                at: now,
-                                speed: 0.0,
-                            });
-                        }
-                    });
-                    window.refresh();
-                },
-            )
-        });
+                });
+                window.refresh();
+            },
+        )
+    });
     Card {
         shell: shell.into_any_element(),
         size: bounds,
         body,
         pose,
         effects,
-        bar: left_over.map(|left| (left, look.bar.opacity(0.6))),
+        bar: left_over.map(|left| (left, tone_look(says.tone, cx).bar.opacity(0.6))),
     }
 }
 

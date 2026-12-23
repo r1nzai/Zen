@@ -11,7 +11,7 @@ use zen::{
     *,
 };
 
-use crate::{fixtures, live};
+use crate::{fixtures, live, parts};
 
 /// A page: its name, what's on it, and how it's drawn.
 pub type Page = (
@@ -193,6 +193,31 @@ pub const GROUPS: &[(&str, &[Page])] = &[
             scene!("Code", "CodeBlock", "code"),
             scene!("Toolbar", "Toolbar, TableOfContents", "toolbar"),
             scene!("Player", "PlayerBar", "player"),
+        ],
+    ),
+    (
+        "Parts by themselves",
+        &[
+            (
+                "Small and red buttons",
+                "Button at Xs, negative outlines, Segmented that fills its width",
+                parts::buttons,
+            ),
+            (
+                "Menu and dialog panels",
+                "MenuPanel, SelectButton, SelectPanel, DialogPanel, PopupPanel, TooltipCard",
+                parts::panels,
+            ),
+            (
+                "Cards and fields",
+                "ToastCard, ProgressBar, FieldFrame",
+                parts::cards,
+            ),
+            (
+                "Page tabs and long lists",
+                "PageTab, ColumnHead, ItemHighlight, Scrollbars",
+                parts::lists,
+            ),
         ],
     ),
     (

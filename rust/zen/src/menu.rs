@@ -12,7 +12,7 @@ use crate::{
     options::scroller,
     popover::OnToggle,
     popup::{Anchored, Kind, OnOpen, Panel, Placement, Popup, PopupMotion, menu_look},
-    styles::{ring, transition},
+    styles::{MapElement, ring, transition},
     typeahead::Typeahead,
 };
 
@@ -79,6 +79,7 @@ pub struct MenuItem {
     children: Vec<AnyElement>,
     content: Option<AnyElement>,
     style: StyleRefinement,
+    element: Vec<MapElement>,
 }
 
 impl MenuItem {
@@ -92,7 +93,15 @@ impl MenuItem {
             children: Vec::new(),
             content: None,
             style: StyleRefinement::default(),
+            element: Vec::new(),
         }
+    }
+
+    /// Adds to the row it draws what's the app's own, after Zen's look and handlers: what the
+    /// pointer over it does, what tests find it by. Each call adds to the ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
+        self
     }
 
     /// Shown in place of the label, which still names it and is what typing matches.
@@ -369,6 +378,7 @@ macro_rules! menu_list {
 }
 menu_list!(Menu);
 menu_list!(ContextMenu);
+menu_list!(MenuPanel);
 
 impl Menu {
     pub fn new(id: impl Into<ElementId>) -> Self {
@@ -449,6 +459,13 @@ struct Items {
     scroll: ScrollHandle,
     /// The end to focus once its items are there.
     edge: Option<Edge>,
+    /// The item its owner has the highlight on, for a panel in a window that doesn't take the
+    /// keyboard (see `MenuPanel::highlighted`).
+    lit: Option<usize>,
+    /// The lit item last scrolled into view.
+    shown_lit: Option<usize>,
+    /// Its owner lights its items and keeps the keys: they never take the focus.
+    owned: bool,
 }
 
 impl Items {
@@ -631,6 +648,16 @@ impl MenuContext {
         if let Some(edge) = edge.filter(|_| self.popup.read(cx).is_open()) {
             self.focus_edge(edge, window, cx);
         }
+        // An item its owner lit, as focus does, is scrolled into view once.
+        let lit = self.items.update(cx, |items, _| {
+            let lit = items.lit;
+            (lit != std::mem::replace(&mut items.shown_lit, lit))
+                .then_some(lit)
+                .flatten()
+        });
+        if let Some(choice) = lit.and_then(|lit| self.choices.get(lit)) {
+            self.items.read(cx).scroll.scroll_to_item(choice.row);
+        }
         let (typing, keys) = (self.clone(), self.clone());
         let mut shell = menu_look(div().id((id.clone(), "menu")), cx.theme())
             .role(Role::Menu)
@@ -736,6 +763,9 @@ impl MenuContext {
                 }
                 Entry::Separator => children.push(
                     div()
+                        .id(entry_id)
+                        // A screen reader tells the groups apart by the line, as the eye does.
+                        .role(Role::Splitter)
                         .h(px(1.0))
                         .mx(px(8.0))
                         .my(px(4.0))
@@ -780,6 +810,7 @@ impl MenuContext {
     ) -> Stateful<Div> {
         let t = cx.theme().tokens;
         let focus = &self.items.read(cx).handles[at];
+        let owned = self.items.read(cx).owned;
         let lit = t.tint.color(0.07);
         div()
             .id(id)
@@ -793,11 +824,16 @@ impl MenuContext {
             .text_size(px(14.0))
             .line_height(px(20.0))
             .hover(move |s| s.bg(lit))
-            .when(focus.is_focused(window), |r| r.bg(lit))
+            .when(
+                focus.is_focused(window) || self.items.read(cx).lit == Some(at),
+                |r| r.bg(lit),
+            )
             .map(|r| {
                 if disabled {
                     r.layer_opacity(0.5)
                         .cursor(CursorStyle::OperationNotAllowed)
+                } else if owned {
+                    r.cursor(CursorStyle::PointingHand)
                 } else {
                     r.track_focus(focus).cursor(CursorStyle::PointingHand)
                 }
@@ -841,6 +877,7 @@ impl MenuContext {
                     }
                 })
             })
+            .map(|r| item.element.into_iter().fold(r, |r, f| f(r)))
             .into_any_element()
     }
 
@@ -1076,6 +1113,156 @@ impl RenderOnce for ContextMenu {
             ..Placement::default()
         };
         self.list.anchored(self.id, context, place, child).context()
+    }
+}
+
+/// A menu's panel drawn in place, with no trigger: for a menu in a window of its own, which its
+/// owner opens, sizes to the panel and closes. It looks and works as a Menu's: arrow keys, Home,
+/// End and typing move between items; choosing one, or Escape, runs `on_close`. A submenu opens
+/// inside the window, so give it room or leave submenus out.
+#[derive(IntoElement)]
+pub struct MenuPanel {
+    id: ElementId,
+    on_close: Option<OnClose>,
+    highlighted: Option<Option<usize>>,
+    scroll: Option<ScrollHandle>,
+    header: Option<AnyElement>,
+    footer: Option<AnyElement>,
+    list: List,
+}
+
+type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
+
+impl MenuPanel {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            on_close: None,
+            highlighted: None,
+            scroll: None,
+            header: None,
+            footer: None,
+            list: List::default(),
+        }
+    }
+
+    /// Done with: an item chosen, or Escape.
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Some(Rc::new(f));
+        self
+    }
+
+    /// Its owner moves the highlight, counting its items from 0 (separators aside): for a menu
+    /// whose keys stay with its owner, in a window that doesn't take the keyboard or under a text
+    /// box that keeps it. It leaves the focus where it is, and its items never take it.
+    pub fn highlighted(mut self, item: Option<usize>) -> Self {
+        self.highlighted = Some(item);
+        self
+    }
+
+    /// Where its list is scrolled (with a most height), for its owner to read or move.
+    pub fn track_scroll(mut self, scroll: &ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
+        self
+    }
+
+    /// Shown above its items, and kept in view while they scroll: a note, a row of buttons.
+    pub fn header(mut self, header: impl IntoElement) -> Self {
+        self.header = Some(header.into_any_element());
+        self
+    }
+
+    /// Shown below its items, and kept in view while they scroll.
+    pub fn footer(mut self, footer: impl IntoElement) -> Self {
+        self.footer = Some(footer.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for MenuPanel {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let on_close = self.on_close.unwrap_or_else(|| Rc::new(|_, _| {}));
+        let closed = on_close.clone();
+        let owner = self.list.on_open_change.take();
+        self.list.on_open_change = Some(Rc::new(move |open, window, cx| {
+            if let Some(f) = &owner {
+                f(open, window, cx);
+            }
+            if !open {
+                closed(window, cx);
+            }
+        }));
+        let context = self.list.context(&self.id, window, cx);
+        let (lit, scroll) = (self.highlighted, self.scroll.take());
+        if lit.is_some() {
+            Popup::leaves_focus(&context.popup, cx);
+        }
+        context.items.update(cx, |items, _| {
+            items.lit = lit.flatten();
+            items.owned = lit.is_some();
+            if let Some(scroll) = scroll {
+                items.scroll = scroll;
+            }
+        });
+        let popup = context.popup.clone();
+        // Always open: its window is its open.
+        Popup::follow(&popup, &self.id, Some(true), true, window, cx);
+        let List {
+            mut entries,
+            build,
+            label,
+            style: owner_style,
+            ..
+        } = self.list;
+        entries.extend(build.map(|build| build(window, cx)).into_iter().flatten());
+        let id = self.id;
+        // It fills its window, unless its owner sizes it, e.g. to fit its window to it; with a
+        // most height it's as tall as its items, up to that.
+        let mut style = div().size_full().style().clone();
+        if owner_style.max_size.height.is_some() {
+            style.size.height = None;
+        }
+        style.refine(&owner_style);
+        let most = style.max_size.height;
+        let Panel {
+            mut shell,
+            mut children,
+            ..
+        } = Popup::within(&popup, || {
+            context.panel(id, entries, label, &style, window, cx)
+        });
+        let (header, footer) = (self.header, self.footer);
+        if let Some(most) = most.filter(|_| header.is_some() || footer.is_some()) {
+            // All of it is no taller than it's let be: the items give way, in a list that scrolls,
+            // and what's above and below them stays, padded as the items are.
+            shell.style().max_size.height = Some(most);
+            let rest = div()
+                .flex()
+                .flex_col()
+                .min_h_0()
+                .flex_shrink(1.0)
+                .children(children);
+            let edge = |part: AnyElement| div().flex_none().px(px(6.0)).child(part);
+            children = header
+                .map(|h| edge(h).pt(px(6.0)).into_any_element())
+                .into_iter()
+                .chain([rest.into_any_element()])
+                .chain(footer.map(|f| edge(f).pb(px(6.0)).into_any_element()))
+                .collect();
+        } else {
+            children = header.into_iter().chain(children).chain(footer).collect();
+        }
+        let panel = popup.read(cx).panel.clone();
+        shell
+            // Its owner keeping the keys, a press in it doesn't take them either.
+            .when(lit.is_none(), |shell| shell.track_focus(&panel))
+            .children(children)
+            .on_key_down(move |event, window, cx| {
+                if event.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    on_close(window, cx);
+                }
+            })
     }
 }
 

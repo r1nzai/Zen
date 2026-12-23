@@ -15,6 +15,7 @@ mod display;
 mod fixtures;
 mod live;
 mod pages;
+mod parts;
 
 struct Showcase {
     at: (usize, usize),

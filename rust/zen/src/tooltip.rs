@@ -108,3 +108,43 @@ impl RenderOnce for Tooltip {
         )
     }
 }
+
+/// A tooltip's card by itself, with no trigger or hover of its own: for an owner that shows it
+/// itself, e.g. in GPUI's own `.tooltip(...)`. Its children are the hint, on Zen's glass styled
+/// as any element (`px_3()`, `text_xs()`).
+#[derive(IntoElement)]
+pub struct TooltipCard {
+    id: ElementId,
+    style: StyleRefinement,
+    children: Vec<AnyElement>,
+}
+
+impl TooltipCard {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            style: StyleRefinement::default(),
+            children: Vec::new(),
+        }
+    }
+}
+
+impl gpui::Styled for TooltipCard {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
+
+impl ParentElement for TooltipCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements)
+    }
+}
+
+impl RenderOnce for TooltipCard {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let mut card = popup_look(div().id(self.id), cx.theme()).role(Role::Tooltip);
+        card.style().refine(&self.style);
+        card.children(self.children)
+    }
+}

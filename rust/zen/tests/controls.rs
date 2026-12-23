@@ -324,3 +324,120 @@ fn a_box_made_pressable_is_a_button(cx: &mut TestAppContext) {
         .expect("a tree");
     assert!(tree.contains("Play Halo"), "{tree}");
 }
+
+#[gpui::test]
+fn a_toolbar_button_leaves_the_keyboard_where_it_is(cx: &mut TestAppContext) {
+    let (typed, pressed) = (log(), log());
+    let (t, p) = (typed.clone(), pressed.clone());
+    let cx = &mut stage(cx, move || {
+        let (t, p) = (t.clone(), p.clone());
+        div()
+            .flex()
+            .child(
+                Input::new("name")
+                    .w(px(200.0))
+                    .on_change(move |text, _, _| t.borrow_mut().push(text.to_string())),
+            )
+            .child(
+                Button::new("bold")
+                    .focusable(false)
+                    .w(px(100.0))
+                    .child("Bold")
+                    .on_click(move |_, _, _| p.borrow_mut().push(())),
+            )
+            .child(Button::new("after").w(px(100.0)).child("After"))
+    });
+    click(cx, 100.0, 20.0);
+    // Pressed with the pointer, it runs and the text box keeps the keyboard.
+    click(cx, 250.0, 20.0);
+    assert_eq!(pressed.borrow().len(), 1);
+    type_in(cx, "x");
+    assert_eq!(*typed.borrow(), ["x"]);
+    // Tab passes it by, to the button after it: Enter there doesn't press it.
+    press(cx, "tab enter");
+    assert_eq!(pressed.borrow().len(), 1);
+}
+
+/// A switch and a checkbox in a flyout over a list leave the keyboard on the list.
+#[gpui::test]
+fn a_switch_and_a_checkbox_can_leave_the_keyboard_where_it_is(cx: &mut TestAppContext) {
+    let (switched, ticked) = (log(), log());
+    let (s, k) = (switched.clone(), ticked.clone());
+    let cx = &mut stage(cx, move || {
+        let (s, k) = (s.clone(), k.clone());
+        div()
+            .flex()
+            .gap(px(8.0))
+            .child(
+                Toggle::new("switch")
+                    .focusable(false)
+                    .label("Hidden items")
+                    .on_change(move |on, _, _| s.borrow_mut().push(on)),
+            )
+            .child(
+                Checkbox::new("box")
+                    .focusable(false)
+                    .label("Extensions")
+                    .on_change(move |on, _, _| k.borrow_mut().push(on)),
+            )
+    });
+    press(cx, "tab");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "neither is a Tab stop"
+    );
+    let switch = cx.debug_bounds("switch").expect("found by its id").center();
+    let tick = cx.debug_bounds("box").expect("found by its id").center();
+    click(cx, f32::from(switch.x), f32::from(switch.y));
+    click(cx, f32::from(tick.x), f32::from(tick.y));
+    assert_eq!(*switched.borrow(), [true]);
+    assert_eq!(*ticked.borrow(), [true]);
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "a click focuses neither"
+    );
+}
+
+/// A toolbar's segmented control leaves the keyboard where it is, and each option takes what's
+/// the app's own.
+#[gpui::test]
+fn a_toolbar_segmented_control_leaves_the_keyboard_where_it_is(cx: &mut TestAppContext) {
+    let (chosen, tipped) = (log(), log());
+    let (c, t) = (chosen.clone(), tipped.clone());
+    let cx = &mut stage(cx, move || {
+        let (c, t) = (c.clone(), t.clone());
+        Segmented::new(
+            "view",
+            ["list", "grid"].map(|v| {
+                let t = t.clone();
+                SegmentedItem::new(v)
+                    .debug_selector(move || format!("view-{v}"))
+                    .element(move |el| {
+                        el.on_mouse_down(gpui::MouseButton::Left, move |_, _, _| {
+                            t.borrow_mut().push(v)
+                        })
+                    })
+                    .child(v)
+            }),
+        )
+        .focusable(false)
+        .default_value("list")
+        .on_change(move |v, _, _| c.borrow_mut().push(v.to_string()))
+    });
+    press(cx, "tab");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "no option is a Tab stop"
+    );
+    let grid = cx
+        .debug_bounds("view-grid")
+        .expect("found by its selector")
+        .center();
+    click(cx, f32::from(grid.x), f32::from(grid.y));
+    assert_eq!(*chosen.borrow(), ["grid"]);
+    assert_eq!(*tipped.borrow(), ["grid"]);
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "a click focuses none"
+    );
+}
