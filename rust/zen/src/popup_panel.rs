@@ -1,5 +1,5 @@
 //! A popup's panel by itself: the glass a popover, a flyout or a command palette sits on, for an
-//! app that places and opens its own (a toolbar's flyout, a list of running jobs). Its owner says
+//! app that places and opens its own (a toolbar's flyout, a list of tasks under way). Its owner says
 //! where it goes, when it closes and what it holds. [`Popover`](crate::Popover) is the popup that
 //! does all of that itself.
 

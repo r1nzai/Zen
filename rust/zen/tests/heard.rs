@@ -99,7 +99,7 @@ fn a_menus_lines_are_said(cx: &mut TestAppContext) {
 /// A tooltip's card by itself is told as a tooltip.
 #[gpui::test]
 fn a_tooltip_card_is_told_as_one(cx: &mut TestAppContext) {
-    let cx = &mut stage(cx, || TooltipCard::new("tip").child("Refresh the folder"));
+    let cx = &mut stage(cx, || TooltipCard::new("tip").child("Refresh the list"));
     cx.simulate_accessibility_activation();
     run(cx, &[16, 16]);
     let tree = cx

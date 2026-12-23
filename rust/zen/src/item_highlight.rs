@@ -1,4 +1,4 @@
-//! The highlight of an item in a list or a grid of many (a file manager's rows and tiles): its
+//! The highlight of an item in a list or a grid of many (a long list's rows, a gallery's tiles): its
 //! selection, the keyboard's cursor, and the pointer over it. Its owner draws the item, keeps its
 //! keys and says what is selected; a long list can make only the rows in view, each with this.
 

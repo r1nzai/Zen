@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.56.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- The docs, notes and tests of the parts added since 0.31.0 use general examples, not one app's.
+
 ## 0.56.0
 
 For GPUI only: the web library is still 0.27.0.
@@ -14,7 +22,7 @@ For GPUI only: the web library is still 0.27.0.
 
 ### GPUI
 
-- **PopupPanel**: a popup's panel by itself (the popover's glass, blur, radius and shadow), for an app that places and opens its own flyouts, lists of jobs or command palette.
+- **PopupPanel**: a popup's panel by itself (the popover's glass, blur, radius and shadow), for an app that places and opens its own flyouts, task lists or command palette.
 
 ## 0.54.0
 
@@ -38,7 +46,7 @@ For GPUI only: the web library is still 0.27.0.
 
 ### GPUI
 
-- **ItemHighlight**: the highlight of an item in a long list or grid its owner draws (a file manager's rows and tiles): the selection in the accent while the list has the focus and in grey without it, the keyboard cursor's ring, and the pointer's hover. On the item itself, or as a layer under its content.
+- **ItemHighlight**: the highlight of an item in a long list or grid its owner draws (a long list's rows, a gallery's tiles): the selection in the accent while the list has the focus and in grey without it, the keyboard cursor's ring, and the pointer's hover. On the item itself, or as a layer under its content.
 
 ## 0.51.0
 

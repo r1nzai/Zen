@@ -1,5 +1,5 @@
 //! A toast's card by itself, and a bar for how far a job is: for an app that places, stacks and
-//! times its own toasts (a file manager's progress and errors, each with its own keys), in Zen's
+//! times its own toasts (progress and errors that each take their own keys), in Zen's
 //! look. [`Toaster`](crate::Toaster) is the deck that does all of that itself.
 
 use gpui::{

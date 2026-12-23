@@ -1,4 +1,4 @@
-//! A column's heading over a long list its owner draws (a file manager's Details view): Zen's
+//! A column's heading over a long list its owner draws (a table of thousands of rows): Zen's
 //! table heading, in small spaced capitals, with the way the list is sorted by it. Its owner lays
 //! the headings out, sizes and moves the columns, and says what a press does.
 //! [`TableHead`](crate::TableHead) is the heading of a [`Table`](crate::Table)'s own column.

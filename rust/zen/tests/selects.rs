@@ -214,9 +214,9 @@ fn a_select_panel_chooses_by_the_pointer_and_makes_only_the_rows_in_view(cx: &mu
             .child(
                 SelectPanel::new("long")
                     .uniform(500, |n| {
-                        SelectItem::new(format!("{n}"), format!("Font {n}")).element(move |row| {
+                        SelectItem::new(format!("{n}"), format!("Option {n}")).element(move |row| {
                             gpui::InteractiveElement::debug_selector(row, move || {
-                                format!("font-{n}")
+                                format!("option-{n}")
                             })
                         })
                     })
@@ -232,14 +232,14 @@ fn a_select_panel_chooses_by_the_pointer_and_makes_only_the_rows_in_view(cx: &mu
     click(cx, "tiles");
     click(cx, "off");
     click(cx, "hidden");
-    click(cx, "font-2");
+    click(cx, "option-2");
     assert_eq!(*chosen.borrow(), ["tiles", "hidden", "2"]);
-    assert!(cx.debug_bounds("font-3").is_some());
+    assert!(cx.debug_bounds("option-3").is_some());
     assert!(
-        cx.debug_bounds("font-400").is_none(),
+        cx.debug_bounds("option-400").is_none(),
         "only the rows in view are made"
     );
-    let row = cx.debug_bounds("font-3").expect("drawn");
+    let row = cx.debug_bounds("option-3").expect("drawn");
     assert!(
         row.size.width > px(150.0),
         "a row is as wide as the list: {row:?}"

@@ -406,7 +406,7 @@ fn a_menu_panel_keeps_its_owners_size_and_scroll_and_shows_the_lit_item(cx: &mut
     let (l, s) = (lit.clone(), scroll.clone());
     let cx = &mut stage(cx, move || {
         let items = (0..30).map(|n| {
-            MenuItem::new(format!("Folder {n}")).element(move |row| {
+            MenuItem::new(format!("Item {n}")).element(move |row| {
                 gpui::InteractiveElement::debug_selector(row, move || format!("row-{n}"))
             })
         });
