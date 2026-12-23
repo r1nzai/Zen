@@ -25,6 +25,39 @@ fn set<T: 'static>(entity: &Entity<T>, cx: &mut App, change: impl FnOnce(&mut T)
     });
 }
 
+/// A menu whose marked link follows the page.
+pub fn accounts_menu(window: &mut Window, cx: &mut App) -> AnyElement {
+    let page = kept("accounts-page", || "Everyday", window, cx);
+    let showing = *page.read(cx);
+    let menu =
+        NavigationMenu::new("accounts")
+            .aria_label("Accounts")
+            .item(NavigationMenuItem::panel("Accounts", move |_, _| {
+                div().w(px(174.0)).flex().flex_col().children(
+                    ["Everyday", "Savings", "Credit card"].map(|name| {
+                        let page = page.clone();
+                        NavigationMenuLink::new(name)
+                            .active(name == showing)
+                            .on_click(move |_, _, cx| set(&page, cx, |page| *page = name))
+                            .child(name)
+                    }),
+                )
+            }));
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .gap(px(16.0))
+        .child(menu)
+        .child(
+            div()
+                .text(TextSize::Sm)
+                .text_color(cx.theme().tokens.muted_foreground.color(1.0))
+                .child(format!("Showing {showing}")),
+        )
+        .into_any_element()
+}
+
 #[derive(Clone)]
 struct Entry {
     name: &'static str,

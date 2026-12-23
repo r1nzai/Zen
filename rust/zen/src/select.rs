@@ -433,7 +433,6 @@ impl RenderOnce for Select {
                 self.placeholder
                     .unwrap_or_else(|| cx.locale().messages.select_placeholder())
             }));
-        let muted = t.muted_foreground.color(1.0);
         let trigger = field.shell(
             self.id.clone(),
             open,
@@ -445,7 +444,7 @@ impl RenderOnce for Select {
         );
         let trigger = trigger
             .child(shown)
-            .child(field_chevron(&self.id, open, muted, window, cx))
+            .child(field_chevron(&self.id, open, window, cx))
             .when(!field.disabled, |f| {
                 let context = context.clone();
                 f.on_click(move |event, window, cx| {

@@ -55,11 +55,7 @@ pub const GROUPS: &[(&str, &[Page])] = &[
                 live::icons,
             ),
             scene!("Toggles", "Toggle, ToggleGroup, Segmented, Chip", "groups"),
-            (
-                "Menus",
-                "Menu, ContextMenu, Menubar, NavigationMenu",
-                |_, _| menus(),
-            ),
+            ("Menus", "Menu, ContextMenu, Menubar, NavigationMenu", menus),
         ],
     ),
     (
@@ -299,27 +295,40 @@ fn view_menu(menu: Menu) -> Menu {
         .item(MenuItem::new("Delete").negative())
 }
 
-fn menus() -> AnyElement {
+fn menus(window: &mut Window, cx: &mut App) -> AnyElement {
     let link = |id: &'static str, label: &'static str, about: &'static str| {
         NavigationMenuLink::new(id).description(about).child(label)
     };
     let navigation = NavigationMenu::new("navigation")
+        .aria_label("Site")
         .item(NavigationMenuItem::link("Overview", |_, _, _| {}).active(true))
         .item(NavigationMenuItem::panel("Plan", move |_, _| {
             div()
-                .w(px(334.0))
+                .w(px(398.0))
                 .grid()
                 .grid_cols(2)
                 .gap(px(4.0))
-                .child(link("budgets", "Budgets", "Limits for each category."))
+                .child(link(
+                    "budgets",
+                    "Budgets",
+                    "Limits for each category, month by month.",
+                ))
                 .child(link("goals", "Goals", "Savings with a target and a date."))
                 .child(link("bills", "Bills", "What's due, and when it repeats."))
+                .child(link("planner", "Planner", "The year ahead, item by item."))
         }))
-        .item(NavigationMenuItem::panel("Reports", move |_, _| {
+        .item(NavigationMenuItem::panel("Reports", |_, _| {
+            let row =
+                |id: &'static str, label: &'static str| NavigationMenuLink::new(id).child(label);
             div()
-                .w(px(220.0))
-                .child(link("year", "The year", "Month by month."))
-        }));
+                .w(px(222.0))
+                .flex()
+                .flex_col()
+                .child(row("spending", "Spending"))
+                .child(row("income", "Income"))
+                .child(row("net-worth", "Net worth"))
+        }))
+        .item(NavigationMenuItem::link("Help", |_, _, _| {}));
     demos([
         (
             "Menu",
@@ -347,6 +356,10 @@ fn menus() -> AnyElement {
                 .into_any_element(),
         ),
         ("NavigationMenu", navigation.into_any_element()),
+        (
+            "NavigationMenu: the page you're on",
+            live::accounts_menu(window, cx),
+        ),
     ])
 }
 

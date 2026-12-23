@@ -1375,7 +1375,11 @@ function NavigationMenuScene() {
                 </NavigationMenuItem>
                 <NavigationMenuItem>
                     <NavigationMenuTrigger>Reports</NavigationMenuTrigger>
-                    <NavigationMenuContent />
+                    <NavigationMenuContent className="flex w-60 flex-col">
+                        <NavigationMenuLink>Spending</NavigationMenuLink>
+                        <NavigationMenuLink>Income</NavigationMenuLink>
+                        <NavigationMenuLink>Net worth</NavigationMenuLink>
+                    </NavigationMenuContent>
                 </NavigationMenuItem>
                 <NavigationMenuItem>
                     <NavigationMenuLink>Help</NavigationMenuLink>

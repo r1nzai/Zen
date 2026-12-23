@@ -595,7 +595,6 @@ impl RenderOnce for ColorPicker {
         let popup = Popup::of(&self.id, Kind::Auto, None, window, cx);
         Popup::follow(&popup, &self.id, None, self.default_open, window, cx);
         let open = popup.read(cx).is_open();
-        let muted = t.muted_foreground.color(1.0);
         let square = px(t.radius - 2.0);
         let chip = div()
             .relative()
@@ -631,7 +630,7 @@ impl RenderOnce for ColorPicker {
                     .child(chip)
                     .child(text),
             )
-            .child(field_chevron(&self.id, open, muted, window, cx))
+            .child(field_chevron(&self.id, open, window, cx))
             .when(!field.disabled, |f| opens(f, &popup));
 
         let id = self.id.clone();

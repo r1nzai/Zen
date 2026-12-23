@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### GPUI
+
+- **NavigationMenu**: a label's chevron stays muted while its panel is open, as on the web, rather than turning white.
+
 ### Kotlin
 
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.

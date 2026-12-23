@@ -155,7 +155,6 @@ impl RenderOnce for MonthPicker {
         };
 
         let text = value.map(|v| format_month(v, &locale, NameStyle::Short));
-        let muted = t.muted_foreground.color(1.0);
         let trigger = field
             .shell(
                 self.id.clone(),
@@ -174,7 +173,7 @@ impl RenderOnce for MonthPicker {
                         None => self.placeholder.unwrap_or_else(|| m.pick_month()),
                     }),
             )
-            .child(field_chevron(&self.id, open, muted, window, cx))
+            .child(field_chevron(&self.id, open, window, cx))
             .when(!field.disabled, |f| opens(f, &popup));
 
         let id = self.id.clone();

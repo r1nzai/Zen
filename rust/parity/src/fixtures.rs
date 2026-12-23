@@ -1684,7 +1684,15 @@ fn navigation_menu() -> AnyElement {
                 .child(row("c", "Bills", "What's due, and when it repeats."))
                 .child(NavigationMenuLink::new("d").child("Planner"))
         }))
-        .item(NavigationMenuItem::panel("Reports", |_, _| div()))
+        .item(NavigationMenuItem::panel("Reports", |_, _| {
+            div()
+                .w(px(222.0))
+                .flex()
+                .flex_col()
+                .child(NavigationMenuLink::new("e").child("Spending"))
+                .child(NavigationMenuLink::new("f").child("Income"))
+                .child(NavigationMenuLink::new("g").child("Net worth"))
+        }))
         .item(NavigationMenuItem::link("Help", |_, _, _| {}))
         .into_any_element()
 }

@@ -376,11 +376,6 @@ impl RenderOnce for NavigationMenu {
                             align = to;
                         }
                         let (hovers, clicks) = (nav.clone(), nav.clone());
-                        let color = if here {
-                            foreground
-                        } else {
-                            t.muted_foreground.color(1.0)
-                        };
                         label
                             .role(Role::Button)
                             .aria_expanded(here)
@@ -394,7 +389,7 @@ impl RenderOnce for NavigationMenu {
                                 }
                             })
                             .on_click(move |_, window, cx| clicks.toggle(i, window, cx))
-                            .child(field_chevron(&part, here, color, window, cx))
+                            .child(field_chevron(&part, here, window, cx))
                     }
                 }
             })

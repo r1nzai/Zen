@@ -674,7 +674,7 @@ impl RenderOnce for Combobox {
                     .when(disabled, |v| v.text_color(muted))
                     .child(value),
             )
-            .child(field_chevron(&self.id, open, muted, window, cx))
+            .child(field_chevron(&self.id, open, window, cx))
             .when(!disabled, |f| {
                 let popup = popup.clone();
                 f.on_click(move |event, window, cx| {

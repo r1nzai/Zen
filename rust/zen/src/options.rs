@@ -1,12 +1,12 @@
 //! What Select, Combobox and the other pickers' lists share.
 
 use gpui::{
-    AnyElement, App, CursorStyle, ElementId, Hsla, IntoElement, Length, Role, ScrollHandle,
-    Stateful, Window, div, prelude::*, px,
+    AnyElement, App, CursorStyle, ElementId, IntoElement, Length, Role, ScrollHandle, Stateful,
+    Window, div, prelude::*, px,
 };
 
 use crate::{
-    Icon, IconName, Tokens, animated_value, ease,
+    ActiveTheme, Icon, IconName, Tokens, animated_value, ease,
     scroll::{BAR, Gutters, bars},
 };
 
@@ -14,19 +14,13 @@ use crate::{
 pub(crate) const LIST_HEIGHT: f32 = 288.0;
 
 /// The chevron of a field with a popup: turned over while it's open.
-pub(crate) fn field_chevron(
-    id: &ElementId,
-    open: bool,
-    color: Hsla,
-    window: &mut Window,
-    cx: &mut App,
-) -> Icon {
+pub(crate) fn field_chevron(id: &ElementId, open: bool, window: &mut Window, cx: &mut App) -> Icon {
     let to = if open { 1.0 } else { 0.0 };
     let turn = (id.clone(), "chevron");
     let turned = animated_value(turn, to, to, 300, ease::standard(), window, cx);
     Icon::new(IconName::ChevronDownMicro)
         .size(px(16.0))
-        .color(color)
+        .color(cx.theme().tokens.muted_foreground.color(1.0))
         .turn(180.0 * turned)
 }
 
