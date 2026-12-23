@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Segmented** has `fill`, to be as wide as what holds it, its options sharing the width evenly (a flyout's sort order).
+
 ## 0.35.0
 
 For GPUI only: the web library is still 0.27.0.

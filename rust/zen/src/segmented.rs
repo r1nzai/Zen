@@ -27,6 +27,7 @@ pub struct Segmented {
     default_value: Option<SharedString>,
     disabled: bool,
     focusable: bool,
+    fill: bool,
     items: Vec<SegmentedItem>,
     on_change: Option<OnChoose>,
 }
@@ -87,6 +88,7 @@ impl Segmented {
             default_value: None,
             disabled: false,
             focusable: true,
+            fill: false,
             items: items.into_iter().collect(),
             on_change: None,
         }
@@ -126,6 +128,12 @@ impl Segmented {
         self
     }
 
+    /// As wide as what holds it, its options sharing the width evenly (a flyout's sort order).
+    pub fn fill(mut self, fill: bool) -> Self {
+        self.fill = fill;
+        self
+    }
+
     pub fn on_change(
         mut self,
         handler: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
@@ -152,7 +160,7 @@ impl RenderOnce for Segmented {
             cx,
         );
         let keyboard = window.last_input_was_keyboard();
-        let focusable = self.focusable;
+        let (focusable, fills) = (self.focusable, self.fill);
         let (muted, foreground) = (t.muted_foreground.color(1.0), t.foreground.color(1.0));
 
         let items: Vec<_> = self
@@ -170,6 +178,7 @@ impl RenderOnce for Segmented {
                         .relative()
                         .flex()
                         .items_center()
+                        .when(fills, |d| d.flex_1().min_w_0().justify_center())
                         .gap(px(6.0))
                         .px_3()
                         .py(px(6.0))
@@ -222,7 +231,8 @@ impl RenderOnce for Segmented {
         let track = div()
             .relative()
             .flex()
-            .flex_wrap()
+            .when(fills, |d| d.w_full())
+            .when(!fills, |d| d.flex_wrap())
             .gap_1()
             .p_1()
             .rounded(px(t.radius + 2.0))
@@ -259,7 +269,8 @@ impl RenderOnce for Segmented {
             })
             .flex()
             .flex_col()
-            .items_start()
+            .when(fills, |d| d.w_full())
+            .when(!fills, |d| d.items_start())
             .gap_2()
             .when_some(self.label, |g, label| {
                 g.child(
