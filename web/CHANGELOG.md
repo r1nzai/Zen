@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** draws a menu's panel in place, with no trigger, for a menu in a window of its own (as a desktop app's menus are): the same items, keys and look as Menu's. Choosing an item or pressing Escape runs `on_close`.
+- **DialogPanel** draws a dialog's card in place, with no page under it, for a dialog in a window of its own. Its close button and Escape run `on_close`.
+- **Button** has `ButtonSize::Xs`, 24 px high, for buttons inside a row or a field, and an outline Button with `tone(ButtonTone::Negative)` is red.
+
 ## 0.30.1
 
 For GPUI only: the web library is still 0.27.0.
