@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Segmented**, **Tabs** and the other tracks with a sliding box: one just drawn where its item is no longer asks for frames for the length of a slide.
+
 ## 0.36.0
 
 For GPUI only: the web library is still 0.27.0.
