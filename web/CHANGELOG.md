@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Dialog** has `alert`, for a dialog that asks before something that can't be undone: screen readers read it as an alert dialog, as they do ConfirmDialog.
+
 ## 0.32.1
 
 For GPUI only: the web library is still 0.27.0.

@@ -91,6 +91,13 @@ impl Dialog {
         self
     }
 
+    /// It asks before something that can't be undone: read as an alert dialog, as ConfirmDialog
+    /// is.
+    pub fn alert(mut self, alert: bool) -> Self {
+        self.alert = alert;
+        self
+    }
+
     /// What gets the focus as it opens, in place of what's first in it.
     pub fn initial_focus(mut self, handle: &FocusHandle) -> Self {
         self.initial_focus = Some(handle.clone());
