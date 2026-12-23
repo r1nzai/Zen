@@ -1,6 +1,6 @@
 [package]
 name = "rinzai-zen"
-version = "0.34.1"
+version = "0.35.0"
 description = "GPUI components in dark glass, in lockstep with Zen for the web."
 edition.workspace = true
 license.workspace = true
