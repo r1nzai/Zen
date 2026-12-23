@@ -102,7 +102,7 @@ pub struct Button {
     focus: Option<FocusHandle>,
     focusable: bool,
     on_click: Vec<OnClick>,
-    element: Option<MapElement>,
+    element: Vec<MapElement>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -125,7 +125,7 @@ impl Button {
             focus: None,
             focusable: true,
             on_click: Vec::new(),
-            element: None,
+            element: Vec::new(),
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
@@ -210,9 +210,10 @@ impl Button {
     }
 
     /// Adds to the element it draws what's the app's own, after Zen's look and handlers: keys of
-    /// its own, a tooltip it draws itself, a hint for assistive technology.
+    /// its own, a tooltip it draws itself, a hint for assistive technology. Each call adds to
+    /// the ones before.
     pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
-        self.element = Some(Box::new(f));
+        self.element.push(Box::new(f));
         self
     }
 
@@ -465,9 +466,17 @@ impl RenderOnce for Button {
         let button = button
             .when(self.loading, |b| b.child(Spinner::new()))
             .children(self.children);
-        let element = self.element.unwrap_or_else(|| Box::new(|b| b));
+        let maps = self.element;
+        let element = move |button: Stateful<Div>| maps.into_iter().fold(button, |b, f| f(b));
         if !enabled {
-            return element(button.layer_opacity(0.5));
+            // Disabled with the keyboard on it (a button that starts what it waits for), it keeps
+            // the keyboard, out of Tab's way, rather than leaving nothing focused.
+            let button = button.layer_opacity(0.5);
+            let button = match given {
+                true => button.track_focus(&focus.tab_stop(false)),
+                false => button,
+            };
+            return element(button);
         }
         let button = match (self.focusable, given) {
             (true, _) => button.track_focus(&focus.tab_stop(true)),
