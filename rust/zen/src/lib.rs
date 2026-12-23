@@ -213,7 +213,7 @@ pub use rounded_clip::{RoundedClip, rounded_clip};
 pub use scroll::ScrollArea;
 pub use seek_bar::{SeekBar, SeekTimes, format_duration};
 pub use segmented::{Segmented, SegmentedItem};
-pub use select::{Select, SelectItem};
+pub use select::{Select, SelectButton, SelectItem, SelectPanel};
 pub use separator::{Orientation, Separator};
 pub use side_nav::{SideNav, SideNavGroup, SideNavLink};
 pub use skeleton::Skeleton;

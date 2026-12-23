@@ -174,3 +174,97 @@ fn chips_that_do_not_fit_go_behind_a_button(cx: &mut TestAppContext) {
     press(cx, "tab tab tab enter tab enter");
     assert_eq!(*values.borrow(), [4]);
 }
+
+/// A Select's list drawn in place, its keys its owner's: the pointer chooses, a disabled option
+/// can't be, and only the rows of a long list in view are made.
+#[gpui::test]
+fn a_select_panel_chooses_by_the_pointer_and_makes_only_the_rows_in_view(cx: &mut TestAppContext) {
+    let chosen = log();
+    let c = chosen.clone();
+    let cx = &mut stage(cx, move || {
+        let (c, d) = (c.clone(), c.clone());
+        let named = |value: &'static str| {
+            move |row: gpui::Stateful<gpui::Div>| {
+                gpui::InteractiveElement::debug_selector(row, move || value.into())
+            }
+        };
+        div()
+            .flex()
+            .gap(px(8.0))
+            .child(
+                SelectPanel::new("short")
+                    .value(Some("list"))
+                    .highlighted(Some("tiles"))
+                    .item(SelectItem::new("list", "List").element(named("list")))
+                    .item(SelectItem::new("tiles", "Tiles").element(named("tiles")))
+                    .item(
+                        SelectItem::new("off", "Off")
+                            .disabled(true)
+                            .element(named("off")),
+                    )
+                    .separator()
+                    .item(
+                        SelectItem::new("hidden", "Hidden items")
+                            .checked(true)
+                            .element(named("hidden")),
+                    )
+                    .on_change(move |v, _, _| c.borrow_mut().push(v.to_string()))
+                    .w(px(200.0)),
+            )
+            .child(
+                SelectPanel::new("long")
+                    .uniform(500, |n| {
+                        SelectItem::new(format!("{n}"), format!("Font {n}")).element(move |row| {
+                            gpui::InteractiveElement::debug_selector(row, move || {
+                                format!("font-{n}")
+                            })
+                        })
+                    })
+                    .on_change(move |v, _, _| d.borrow_mut().push(v.to_string()))
+                    .w(px(200.0))
+                    .max_h(px(200.0)),
+            )
+    });
+    let click = |cx: &mut VisualTestContext, name: &'static str| {
+        let at = cx.debug_bounds(name).expect("drawn").center();
+        cx.simulate_click(at, gpui::Modifiers::none());
+    };
+    click(cx, "tiles");
+    click(cx, "off");
+    click(cx, "hidden");
+    click(cx, "font-2");
+    assert_eq!(*chosen.borrow(), ["tiles", "hidden", "2"]);
+    assert!(cx.debug_bounds("font-3").is_some());
+    assert!(
+        cx.debug_bounds("font-400").is_none(),
+        "only the rows in view are made"
+    );
+}
+
+/// A Select's field by itself: Zen's look and a Tab stop, its owner opening the list.
+#[gpui::test]
+fn a_select_button_is_a_tab_stop_its_owner_opens(cx: &mut TestAppContext) {
+    let opened = log();
+    let o = opened.clone();
+    let cx = &mut stage(cx, move || {
+        let o = o.clone();
+        SelectButton::new("b", "Details")
+            .element(move |el| {
+                gpui::StatefulInteractiveElement::on_click(
+                    gpui::InteractiveElement::debug_selector(el, || "b".into()),
+                    move |_, _, _| o.borrow_mut().push(()),
+                )
+            })
+            .w(px(160.0))
+    });
+    let at = cx.debug_bounds("b").expect("drawn").center();
+    cx.simulate_click(at, gpui::Modifiers::none());
+    assert_eq!(opened.borrow().len(), 1);
+    press(cx, "tab");
+    press(cx, "space");
+    assert_eq!(
+        opened.borrow().len(),
+        2,
+        "Space presses it once it has the focus"
+    );
+}

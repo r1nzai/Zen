@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SelectButton** and **SelectPanel**: a Select's field and its list apart, for an owner that opens the list itself, e.g. in a window of its own, and keeps its keys. The panel lights the option its owner says (`highlighted`), scrolls past its `max_h`, and with `uniform` makes only the rows of a long list in view.
+- **SelectItem** has `checked`, for a switch among the options, and `element`, to add what's the app's own to its row.
+
 ## 0.38.2
 
 For GPUI only: the web library is still 0.27.0.
