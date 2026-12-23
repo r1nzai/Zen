@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **PopupPanel**: a popup's panel by itself (the popover's glass, blur, radius and shadow), for an app that places and opens its own flyouts, lists of jobs or command palette.
+
 ## 0.54.0
 
 For GPUI only: the web library is still 0.27.0.

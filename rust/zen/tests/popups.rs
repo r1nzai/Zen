@@ -511,3 +511,21 @@ fn a_menu_panels_header_and_footer_stay_while_its_items_scroll(cx: &mut TestAppC
         "the items scroll between them: {list:?}"
     );
 }
+
+/// A popup's panel by itself, for an app that opens its own: the owner's size and children.
+#[gpui::test]
+fn a_popup_panel_holds_what_its_owner_puts_in_it(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, ParentElement as _, Styled as _, div, px};
+    let cx = &mut stage(cx, || {
+        with(|_, cx| {
+            PopupPanel::into_div("flyout", cx)
+                .debug_selector(|| "flyout".into())
+                .w(px(240.0))
+                .p(px(8.0))
+                .child(div().h(px(40.0)))
+        })
+    });
+    let panel = cx.debug_bounds("flyout").expect("drawn");
+    assert_eq!(panel.size.width, px(240.0));
+    assert!(panel.size.height >= px(56.0));
+}
