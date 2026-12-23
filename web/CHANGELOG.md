@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.32.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Button** has `focusable(false)`, for a toolbar's buttons, which its own keys move between: it isn't a Tab stop, and a click leaves the keyboard where it was. A `focus_handle` given to a Button makes it a Tab stop too, as its own does.
+- **Button** has `element`, to add what's the app's own to the element it draws (keys, a tooltip of its own, an accessibility hint), `description` for assistive technology, and `debug_selector`; tests find a Button by its id without one.
+- **Button**'s `label` is its name for screen readers whatever it shows: text inside a Button isn't read on its own, so give the text there too.
+
 ## 0.31.0
 
 For GPUI only: the web library is still 0.27.0.
