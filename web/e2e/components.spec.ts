@@ -26,7 +26,11 @@ const example = (page: Page, title: string | null) =>
 /** Once nothing animates it: one animation can be cancelled for another (a popup placed again as it opens). */
 const settled = (el: Locator) =>
     el.evaluate(async (e) => {
-        while (e.getAnimations().length) await Promise.allSettled(e.getAnimations().map((a) => a.finished));
+        // WebKit counts one that has finished until it draws the next frame.
+        while (e.getAnimations().length) {
+            await Promise.allSettled(e.getAnimations().map((a) => a.finished));
+            await new Promise(requestAnimationFrame);
+        }
     });
 
 let errors: string[] = [];
@@ -220,8 +224,7 @@ test("a menu doesn't move when the pointer leaves its (hover-scaled) trigger for
     await trigger.click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
-    // Let its opening animation finish.
-    await page.waitForTimeout(500);
+    await settled(menu);
     const before = await menu.boundingBox();
     const box = before!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
