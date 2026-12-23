@@ -382,12 +382,18 @@ fn a_switch_and_a_checkbox_can_leave_the_keyboard_where_it_is(cx: &mut TestAppCo
             )
     });
     press(cx, "tab");
-    assert!(cx.update(|window, cx| window.focused(cx)).is_none(), "neither is a Tab stop");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "neither is a Tab stop"
+    );
     let switch = cx.debug_bounds("switch").expect("found by its id").center();
     let tick = cx.debug_bounds("box").expect("found by its id").center();
     click(cx, f32::from(switch.x), f32::from(switch.y));
     click(cx, f32::from(tick.x), f32::from(tick.y));
     assert_eq!(*switched.borrow(), [true]);
     assert_eq!(*ticked.borrow(), [true]);
-    assert!(cx.update(|window, cx| window.focused(cx)).is_none(), "a click focuses neither");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "a click focuses neither"
+    );
 }

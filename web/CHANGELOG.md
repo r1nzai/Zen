@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Checkbox**: a screen reader's click ticks it. It arrives as Enter, which a check box leaves alone, so it did nothing.
+
 ## 0.34.0
 
 For GPUI only: the web library is still 0.27.0.

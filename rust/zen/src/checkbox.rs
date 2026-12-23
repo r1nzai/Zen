@@ -231,12 +231,17 @@ impl RenderOnce for Checkbox {
             CursorStyle::OperationNotAllowed
         };
         let field = field.cursor(cursor).when(enabled, |b| {
-            let toggle = toggle.clone();
+            let (toggle, asked) = (toggle.clone(), toggle.clone());
             b.on_click(move |event, window, cx| {
                 cx.stop_propagation();
                 if pressed(event) {
                     toggle(window, cx)
                 }
+            })
+            // A screen reader's click arrives as Enter, which a check box leaves alone: it's
+            // asked for here instead.
+            .on_a11y_action(gpui::accesskit::Action::Click, move |_, window, cx| {
+                asked(window, cx)
             })
         });
         let selector = self.selector.unwrap_or_else(|| self.id.to_string());
