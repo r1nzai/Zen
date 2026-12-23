@@ -268,3 +268,21 @@ fn a_select_button_is_a_tab_stop_its_owner_opens(cx: &mut TestAppContext) {
         "Space presses it once it has the focus"
     );
 }
+
+/// A Select's field with its owner's focus handle: the owner can put the focus on it.
+#[gpui::test]
+fn a_select_button_takes_its_owners_focus(cx: &mut TestAppContext) {
+    let focus = cx.update(|cx| cx.focus_handle());
+    let f = focus.clone();
+    let cx = &mut stage(cx, move || {
+        SelectButton::new("b", "C:").track_focus(&f).w(px(120.0))
+    });
+    cx.update(|window, cx| focus.focus(window, cx));
+    cx.run_until_parked_with_frame();
+    assert!(cx.update(|window, _| focus.is_focused(window)));
+    press(cx, "tab");
+    assert!(
+        cx.update(|window, _| focus.is_focused(window)),
+        "still the only Tab stop"
+    );
+}

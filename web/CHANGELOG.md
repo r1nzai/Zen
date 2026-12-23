@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SelectButton** has `track_focus`, to take the focus with its owner's handle, for an owner that moves the focus to it.
+
 ## 0.39.0
 
 For GPUI only: the web library is still 0.27.0.

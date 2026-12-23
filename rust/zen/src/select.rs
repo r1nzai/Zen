@@ -526,6 +526,7 @@ pub struct SelectButton {
     content: Option<AnyElement>,
     open: bool,
     focusable: bool,
+    focus: Option<gpui::FocusHandle>,
     field: FieldProps,
     style: StyleRefinement,
     element: Vec<MapElement>,
@@ -540,6 +541,7 @@ impl SelectButton {
             content: None,
             open: false,
             focusable: true,
+            focus: None,
             field: FieldProps::default(),
             style: StyleRefinement::default(),
             element: Vec::new(),
@@ -564,6 +566,12 @@ impl SelectButton {
         self
     }
 
+    /// Takes the focus with its owner's handle, for an owner that moves the focus to it.
+    pub fn track_focus(mut self, focus: &gpui::FocusHandle) -> Self {
+        self.focus = Some(focus.clone());
+        self
+    }
+
     /// Adds to the field it draws what's the app's own, after Zen's look: what opens its list,
     /// its keys. Each call adds to the ones before.
     pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
@@ -577,7 +585,11 @@ field_props!(SelectButton);
 impl RenderOnce for SelectButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
-        let field = self.field.trigger(&self.id, window, cx);
+        let mut field = self.field.trigger(&self.id, window, cx);
+        if let Some(focus) = self.focus {
+            field.visible = focus.is_focused(window) && window.last_input_was_keyboard();
+            field.focus = focus.tab_stop(true);
+        }
         let open = self.open;
         let muted = t.muted_foreground.color(1.0);
         let shell = field.shell(
