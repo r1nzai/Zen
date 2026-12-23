@@ -562,3 +562,33 @@ fn only_the_columns_in_view_are_drawn(cx: &mut TestAppContext) {
     run(cx, &[16]);
     assert_eq!(drawn.take().pop(), Some((18..26, 18..51)));
 }
+
+/// An item's highlight as a layer fills the item it's under; a focused selection shows in the
+/// accent and an unfocused one doesn't.
+#[gpui::test]
+fn an_item_highlight_layer_fills_its_item(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, ParentElement as _, Styled as _, div, px};
+    let cx = &mut stage(cx, || {
+        with(|_, cx| {
+            div()
+                .debug_selector(|| "row".into())
+                .relative()
+                .w(px(200.0))
+                .h(px(28.0))
+                .child(
+                    ItemHighlight::new()
+                        .selected(true)
+                        .focused(true)
+                        .layer(cx)
+                        .debug_selector(|| "wash".into()),
+                )
+        })
+    });
+    assert_eq!(cx.debug_bounds("wash"), cx.debug_bounds("row"));
+    cx.update(|_, cx| {
+        assert_ne!(
+            ItemHighlight::selection(true, cx),
+            ItemHighlight::selection(false, cx)
+        );
+    });
+}

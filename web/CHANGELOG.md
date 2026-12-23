@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.52.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ItemHighlight**: the highlight of an item in a long list or grid its owner draws (a file manager's rows and tiles): the selection in the accent while the list has the focus and in grey without it, the keyboard cursor's ring, and the pointer's hover. On the item itself, or as a layer under its content.
+
 ## 0.51.0
 
 For GPUI only: the web library is still 0.27.0.
