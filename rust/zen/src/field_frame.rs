@@ -1,0 +1,77 @@
+//! A text field's box by itself, for a text box its owner edits itself.
+
+use gpui::{
+    AnyElement, App, ElementId, IntoElement, ParentElement, RenderOnce, StyleRefinement, Window,
+    prelude::*,
+};
+
+use crate::{
+    ActiveTheme, FieldSize,
+    styles::{FieldLook, field_box},
+};
+
+/// Zen's text field box around what its owner puts in it, e.g. a text editor of its own and an
+/// icon: faintly tinted, the pointer light along its border, glowing while `focused`, red while
+/// `invalid`. Its children go inside, in a row. Styled as any element.
+#[derive(IntoElement)]
+pub struct FieldFrame {
+    id: ElementId,
+    size: FieldSize,
+    look: FieldLook,
+    style: StyleRefinement,
+    children: Vec<AnyElement>,
+}
+
+impl FieldFrame {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            size: FieldSize::default(),
+            look: FieldLook::default(),
+            style: StyleRefinement::default(),
+            children: Vec::new(),
+        }
+    }
+
+    /// Height, matching Button's: sm (32px), default (40px) or lg (44px).
+    pub fn size(mut self, size: FieldSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    /// What's in it has the focus: it glows.
+    pub fn focused(mut self, focused: bool) -> Self {
+        self.look.focused = focused;
+        self
+    }
+
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.look.invalid = invalid;
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.look.disabled = disabled;
+        self
+    }
+}
+
+impl gpui::Styled for FieldFrame {
+    fn style(&mut self) -> &mut StyleRefinement {
+        &mut self.style
+    }
+}
+
+impl ParentElement for FieldFrame {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements)
+    }
+}
+
+impl RenderOnce for FieldFrame {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let mut frame = field_box(self.id, &cx.theme().tokens, self.size, self.look);
+        frame.style().refine(&self.style);
+        frame.children(self.children)
+    }
+}

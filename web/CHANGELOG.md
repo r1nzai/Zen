@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **FieldFrame**: a text field's box by itself, around a text box its owner edits itself (and its icon or clear button), glowing while `focused`.
+
 ## 0.42.0
 
 For GPUI only: the web library is still 0.27.0.

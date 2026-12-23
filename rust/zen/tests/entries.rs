@@ -150,3 +150,29 @@ fn keypads_type_amounts(cx: &mut TestAppContext) {
     click(cx, 260.0, 220.0);
     assert_eq!(*amounts.borrow(), ["0.", "0.5", "0."]);
 }
+
+/// A field's box by itself, around a text box its owner edits: a field's height, its children
+/// inside.
+#[gpui::test]
+fn a_field_frame_is_a_fields_box_around_its_children(cx: &mut TestAppContext) {
+    let cx = &mut stage(cx, || {
+        gpui::InteractiveElement::debug_selector(
+            div().child(
+                FieldFrame::new("f")
+                    .size(FieldSize::Sm)
+                    .focused(true)
+                    .w(px(200.0))
+                    .child(gpui::InteractiveElement::debug_selector(
+                        div().w(px(40.0)).h(px(16.0)),
+                        || "inside".into(),
+                    )),
+            ),
+            || "frame".into(),
+        )
+    });
+    let frame = cx.debug_bounds("frame").expect("drawn");
+    let inside = cx.debug_bounds("inside").expect("drawn");
+    assert_eq!(frame.size.height, px(32.0));
+    assert_eq!(frame.size.width, px(200.0));
+    assert!(frame.contains(&inside.center()));
+}
