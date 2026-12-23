@@ -10,8 +10,8 @@ use std::{
 
 use common::*;
 use gpui::{
-    App, ExternalPaths, FileDropEvent, InteractiveElement, IntoElement, ParentElement,
-    ScrollHandle, SharedString, StatefulInteractiveElement, Styled, TestAppContext,
+    App, ClipboardKind, ExternalPaths, FileDropEvent, InteractiveElement, IntoElement,
+    ParentElement, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, TestAppContext,
     VisualTestContext, Window, div, px,
 };
 use zen::*;
@@ -193,7 +193,7 @@ fn code_is_copied(cx: &mut TestAppContext) {
     let cx = &mut stage(cx, || CodeBlock::new("code", "\nlet x = 1;\n").w(px(300.0)));
     click(cx, 270.0, 20.0);
     let copied = cx
-        .update(|_, cx| cx.read_from_clipboard())
+        .update(|_, cx| cx.read_clipboard(ClipboardKind::Standard))
         .and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("let x = 1;"));
 }

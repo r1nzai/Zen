@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.52.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- On r1nzai/gpui `29f4c08d`, Zed's GPUI of 23 December 2026 with the fork's changes. Copying and pasting go through `read_clipboard` and `write_clipboard` with `ClipboardKind::Standard`, Zed's new names for the clipboard calls.
+
 ## 0.52.0
 
 For GPUI only: the web library is still 0.27.0.

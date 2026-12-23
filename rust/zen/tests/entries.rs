@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use gpui::{ClipboardItem, ParentElement, Styled, TestAppContext, div, px};
+use gpui::{ClipboardItem, ClipboardKind, ParentElement, Styled, TestAppContext, div, px};
 use zen::*;
 
 #[gpui::test]
@@ -69,7 +69,12 @@ fn code_inputs_fill_from_typing_and_pasting(cx: &mut TestAppContext) {
     assert_eq!(*typed.borrow(), ["1", "12"]);
     press(cx, "left backspace");
     assert_eq!(typed.borrow().last().unwrap(), "1");
-    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("2-3 4 5".into())));
+    cx.update(|_, cx| {
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            ClipboardItem::new_string("2-3 4 5".into()),
+        )
+    });
     press(cx, "ctrl-v");
     assert_eq!(*codes.borrow(), ["1234"]);
 }
@@ -100,7 +105,12 @@ fn tag_inputs_add_take_back_and_remove(cx: &mut TestAppContext) {
     press(cx, "backspace");
     assert_eq!(last(), "food rent");
     press(cx, "ctrl-a");
-    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("fun, gifts\nz".into())));
+    cx.update(|_, cx| {
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            ClipboardItem::new_string("fun, gifts\nz".into()),
+        )
+    });
     press(cx, "ctrl-v");
     assert_eq!(last(), "food rent fun gifts");
     type_in(cx, "oo");

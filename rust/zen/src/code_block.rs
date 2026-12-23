@@ -3,8 +3,8 @@
 use std::{ops::Range, rc::Rc, time::Duration};
 
 use gpui::{
-    App, ClipboardItem, CursorStyle, ElementId, FontWeight, Hsla, IntoElement, RenderOnce, Role,
-    ScrollHandle, SharedString, StyleRefinement, StyledText, Window, canvas, div,
+    App, ClipboardItem, ClipboardKind, CursorStyle, ElementId, FontWeight, Hsla, IntoElement,
+    RenderOnce, Role, ScrollHandle, SharedString, StyleRefinement, StyledText, Window, canvas, div,
     linear_color_stop, linear_gradient_stops, prelude::*, px,
 };
 
@@ -317,7 +317,10 @@ fn copy_button(
         .cursor(CursorStyle::PointingHand)
         .child(if done { m.copied() } else { m.copy() })
         .on_click(move |_, window, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(code.to_string()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                ClipboardItem::new_string(code.to_string()),
+            );
             let weak = copied.downgrade();
             let wait = window.spawn(cx, async move |cx| {
                 cx.background_executor().timer(COPIED).await;
