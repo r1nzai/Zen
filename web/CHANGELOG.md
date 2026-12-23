@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SelectPanel**'s rows in a `uniform` list are as wide as the list (they were as wide as their text).
+
 ## 0.40.0
 
 For GPUI only: the web library is still 0.27.0.

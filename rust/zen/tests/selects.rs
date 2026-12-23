@@ -239,6 +239,11 @@ fn a_select_panel_chooses_by_the_pointer_and_makes_only_the_rows_in_view(cx: &mu
         cx.debug_bounds("font-400").is_none(),
         "only the rows in view are made"
     );
+    let row = cx.debug_bounds("font-3").expect("drawn");
+    assert!(
+        row.size.width > px(150.0),
+        "a row is as wide as the list: {row:?}"
+    );
 }
 
 /// A Select's field by itself: Zen's look and a Tab stop, its owner opening the list.

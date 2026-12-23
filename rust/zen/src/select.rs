@@ -776,8 +776,13 @@ impl RenderOnce for SelectPanel {
                 .child(
                     uniform_list((id.clone(), "list"), count, move |range, _, cx| {
                         let t = cx.theme().tokens;
+                        // A row of a uniform list is only as wide as its content by itself.
                         range
-                            .map(|n| row(child_id(&list_id, n), item(n), &t))
+                            .map(|n| {
+                                div()
+                                    .w_full()
+                                    .child(row(child_id(&list_id, n), item(n), &t))
+                            })
                             .collect::<Vec<_>>()
                     })
                     .track_scroll(&scroll)
