@@ -102,6 +102,8 @@ pub(crate) fn scroller(
         .relative()
         .flex()
         .flex_col()
+        // It gives way in a column with other parts that stay (a menu's header and footer).
+        .min_h_0()
         .max_h(height)
         .child(view)
         .child(bars(

@@ -477,6 +477,8 @@ fn a_menu_panel_its_owner_lights_leaves_the_focus_where_it_is(cx: &mut TestAppCo
 /// taller than it's let be.
 #[gpui::test]
 fn a_menu_panels_header_and_footer_stay_while_its_items_scroll(cx: &mut TestAppContext) {
+    let scroll = gpui::ScrollHandle::new();
+    let s = scroll.clone();
     let cx = &mut stage(cx, move || {
         let named = |name: &'static str| {
             gpui::InteractiveElement::debug_selector(div().h(px(30.0)).w(px(100.0)), move || {
@@ -485,6 +487,7 @@ fn a_menu_panels_header_and_footer_stay_while_its_items_scroll(cx: &mut TestAppC
         };
         let panel = MenuPanel::new("m")
             .highlighted(None)
+            .track_scroll(&s)
             .header(named("header"))
             .footer(named("footer"))
             .items((0..30).map(|n| MenuItem::new(format!("Item {n}"))))
@@ -501,5 +504,10 @@ fn a_menu_panels_header_and_footer_stay_while_its_items_scroll(cx: &mut TestAppC
     assert!(
         header.top() >= panel.top() && footer.bottom() <= panel.bottom(),
         "{footer:?}"
+    );
+    let list = scroll.bounds();
+    assert!(
+        list.top() >= header.bottom() && list.bottom() <= footer.top(),
+        "the items scroll between them: {list:?}"
     );
 }

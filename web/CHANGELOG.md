@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel**'s items give way to its header and footer when it's too tall: they scroll between them (they ran under the footer).
+
 ## 0.41.0
 
 For GPUI only: the web library is still 0.27.0.
