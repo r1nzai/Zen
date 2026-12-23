@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.48.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SideNavLink** has `focusable(false)`, for a row whose owner keeps the keys and names its role (a tree's row): no Tab stop, no focus ring, not read as a link. `into_div` gives the link itself to build on in place, and `active_colors` the current link's fill and edge, for an owner that draws the mark moving between links.
+
 ## 0.47.0
 
 For GPUI only: the web library is still 0.27.0.

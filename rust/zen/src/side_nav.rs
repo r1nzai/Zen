@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, CursorStyle, ElementId, IntoElement, RenderOnce, Role,
-    SharedString, StyleRefinement, Window, div, prelude::*, px,
+    AnyElement, App, ClickEvent, CursorStyle, Div, ElementId, Hsla, IntoElement, RenderOnce, Role,
+    SharedString, Stateful, StyleRefinement, Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -98,6 +98,7 @@ type OnClick = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 pub struct SideNavLink {
     id: ElementId,
     active: bool,
+    focusable: bool,
     on_click: Option<OnClick>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
@@ -108,6 +109,7 @@ impl SideNavLink {
         Self {
             id: id.into(),
             active: false,
+            focusable: true,
             on_click: None,
             style: StyleRefinement::default(),
             children: Vec::new(),
@@ -126,17 +128,35 @@ impl SideNavLink {
         self.on_click = Some(Rc::new(handler));
         self
     }
-}
 
-styled_parent!(SideNavLink);
+    /// Whether it takes the keyboard focus (and Tab) and reads as a link. Off for a row whose
+    /// owner keeps the keys and names its role itself, as in a tree: it then shows no focus ring.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
 
-impl RenderOnce for SideNavLink {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    /// The fill and the edge (1px, inside) the current link wears, for an owner that draws the
+    /// mark itself while it moves from one link to another.
+    pub fn active_colors(cx: &App) -> (Hsla, Hsla) {
         let t = cx.theme().tokens;
-        let (focus, focus_visible) = control_focus(&self.id, window, cx);
+        (t.primary.color(0.15), t.primary.color(0.25))
+    }
+
+    /// The link itself, Zen's look and what was given so far, for an owner that builds the rest of
+    /// it on the div in place (a long chain of handlers that need the owner's context).
+    pub fn into_div(self, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+        let t = cx.theme().tokens;
+        let (focus, focus_visible) = if self.focusable {
+            let (focus, visible) = control_focus(&self.id, window, cx);
+            (Some(focus), visible)
+        } else {
+            (None, false)
+        };
+        let (fill, edge) = Self::active_colors(cx);
         let edge = gpui::BoxShadow {
             inset: true,
-            ..spread(t.primary.color(0.25), 1.0)
+            ..spread(edge, 1.0)
         };
         let foreground = t.foreground.color(1.0);
         let hover = t.tint.color(0.05);
@@ -149,7 +169,7 @@ impl RenderOnce for SideNavLink {
             .text_color(t.muted_foreground.color(1.0))
             .map(|link| {
                 if self.active {
-                    link.bg(t.primary.color(0.15)).text_color(foreground)
+                    link.bg(fill).text_color(foreground)
                 } else {
                     link.hover(move |s| s.bg(hover).text_color(foreground))
                 }
@@ -163,13 +183,21 @@ impl RenderOnce for SideNavLink {
             );
         link.style().refine(&self.style);
         transition(link, 200)
-            .role(Role::Link)
+            .when(self.focusable, |l| l.role(Role::Link))
             .when(self.active, |l| l.aria_current(true))
-            .track_focus(&focus)
+            .when_some(focus, |l, focus| l.track_focus(&focus))
             .cursor(CursorStyle::PointingHand)
             .when_some(self.on_click, |l, handler| {
                 l.on_click(move |event, window, cx| handler(event, window, cx))
             })
             .children(self.children)
+    }
+}
+
+styled_parent!(SideNavLink);
+
+impl RenderOnce for SideNavLink {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        self.into_div(window, cx)
     }
 }

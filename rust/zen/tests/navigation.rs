@@ -105,3 +105,40 @@ fn keys_open_a_panel_go_into_it_and_leave_it(cx: &mut TestAppContext) {
     click(cx, COMPANY, ROW);
     assert!(heard().is_empty());
 }
+
+/// A side navigation link its owner keeps the keys for, as a tree row: no Tab stop, a click
+/// still runs it and takes no focus, and its owner can build on the link in place.
+#[gpui::test]
+fn a_side_nav_link_left_to_its_owner_takes_no_focus(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, StatefulInteractiveElement as _};
+    let clicked = log::<()>();
+    let heard = clicked.clone();
+    let cx = &mut stage(cx, move || {
+        let heard = heard.clone();
+        with(move |window, cx| {
+            div().w(px(200.0)).child(
+                SideNavLink::new("row")
+                    .active(true)
+                    .focusable(false)
+                    .into_div(window, cx)
+                    .debug_selector(|| "row".into())
+                    .h(px(28.0))
+                    .on_click(move |_, _, _| heard.borrow_mut().push(()))
+                    .child("Documents"),
+            )
+        })
+    });
+    press(cx, "tab");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "not a Tab stop"
+    );
+    let row = cx.debug_bounds("row").expect("found by its id");
+    assert_eq!(row.size.height, px(28.0), "the owner's height");
+    click(cx, f32::from(row.center().x), f32::from(row.center().y));
+    assert_eq!(clicked.borrow().len(), 1);
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "a click takes no focus"
+    );
+}
