@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.50.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ToastCard**: a toast's card by itself (glass, the tone's edge and glow, the pointer's light), for an app that places, stacks and times its own toasts.
+- **ProgressBar**: a thin bar for how far a job is, grey while it's paused.
+
 ## 0.49.0
 
 For GPUI only: the web library is still 0.27.0.

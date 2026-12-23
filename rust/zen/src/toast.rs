@@ -484,16 +484,16 @@ impl RenderOnce for Toaster {
     }
 }
 
-struct ToneLook {
-    icon: IconName,
-    ring: Hsla,
-    badge: Hsla,
-    ink: Hsla,
-    bar: Hsla,
-    glow: gpui::BoxShadow,
+pub(crate) struct ToneLook {
+    pub(crate) icon: IconName,
+    pub(crate) ring: Hsla,
+    pub(crate) badge: Hsla,
+    pub(crate) ink: Hsla,
+    pub(crate) bar: Hsla,
+    pub(crate) glow: gpui::BoxShadow,
 }
 
-fn tone_look(tone: Tone, cx: &App) -> ToneLook {
+pub(crate) fn tone_look(tone: Tone, cx: &App) -> ToneLook {
     let t = &cx.theme().tokens;
     let glow = |color: Hsla| css_shadow(color, 0.0, 18.0, 50.0, -18.0, false);
     let k = t.glow_k();

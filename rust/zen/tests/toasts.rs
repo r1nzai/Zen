@@ -153,3 +153,59 @@ fn toasts_can_be_reached_from_a_dialog(cx: &mut TestAppContext) {
     press(cx, "tab enter");
     assert_eq!(closed.borrow().len(), 1);
 }
+
+/// A toast's card by itself, placed by its owner: its children inside, its owner's size.
+#[gpui::test]
+fn a_toast_card_holds_what_its_owner_puts_in_it(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, Styled as _, px};
+    let cx = &mut stage(cx, || {
+        div().w(px(300.0)).child(
+            ToastCard::new("card")
+                .tone(Tone::Negative)
+                .element(|el| el.debug_selector(|| "card".into()))
+                .p(px(12.0))
+                .child(
+                    div()
+                        .debug_selector(|| "said".into())
+                        .w(px(100.0))
+                        .h(px(20.0)),
+                ),
+        )
+    });
+    let card = cx.debug_bounds("card").expect("drawn");
+    let said = cx.debug_bounds("said").expect("drawn");
+    assert_eq!(card.size.width, px(300.0));
+    // What it holds, its padding and the glass's 1px edge.
+    assert_eq!(card.size.height, px(46.0));
+    assert!(card.contains(&said.center()));
+}
+
+/// A job's bar, filled as far as the job is, and no further than full.
+#[gpui::test]
+fn a_progress_bar_fills_as_far_as_the_job_is(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, Styled as _, px};
+    let cx = &mut stage(cx, || {
+        div()
+            .w(px(200.0))
+            .child(
+                ProgressBar::new("half", 0.5)
+                    .element(|el| el.debug_selector(|| "half".into()))
+                    .fill_element(|el| el.debug_selector(|| "half-fill".into())),
+            )
+            .child(
+                ProgressBar::new("over", 3.0)
+                    .paused(true)
+                    .fill_element(|el| el.debug_selector(|| "over-fill".into())),
+            )
+    });
+    let bar = cx.debug_bounds("half").expect("drawn");
+    assert_eq!(bar.size.height, px(4.0));
+    assert_eq!(
+        cx.debug_bounds("half-fill").expect("drawn").size.width,
+        px(100.0)
+    );
+    assert_eq!(
+        cx.debug_bounds("over-fill").expect("drawn").size.width,
+        px(200.0)
+    );
+}
