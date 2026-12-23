@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, ClickEvent, CursorStyle, ElementId, FocusHandle, FontWeight, Hsla,
-    IntoElement, ParentElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Toggled,
+    AnyElement, App, ClickEvent, CursorStyle, Div, ElementId, FocusHandle, FontWeight, Hsla,
+    IntoElement, ParentElement, RenderOnce, Role, SharedString, Stateful, StyleRefinement, Styled, Toggled,
     Window, div, hsla, linear_color_stop, linear_gradient, prelude::*, px,
 };
 
@@ -81,6 +81,7 @@ impl ButtonSize {
 }
 
 type OnClick = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
 
 /// A button in one of Zen's styles. Its children are its content (text, an Icon); style it
 /// further as any element (rounded_full(), a width), which goes over its own look.
@@ -96,8 +97,12 @@ pub struct Button {
     pressed: Option<bool>,
     color: Option<Hsla>,
     label: Option<SharedString>,
+    description: Option<SharedString>,
+    selector: Option<String>,
     focus: Option<FocusHandle>,
+    focusable: bool,
     on_click: Vec<OnClick>,
+    element: Option<MapElement>,
     style: StyleRefinement,
     children: Vec<AnyElement>,
 }
@@ -115,8 +120,12 @@ impl Button {
             pressed: None,
             color: None,
             label: None,
+            description: None,
+            selector: None,
             focus: None,
+            focusable: true,
             on_click: Vec::new(),
+            element: None,
             style: StyleRefinement::default(),
             children: Vec::new(),
         }
@@ -167,15 +176,43 @@ impl Button {
         self
     }
 
-    /// Names a button that shows only an icon.
+    /// Its name for assistive technology. Text inside it isn't read on its own, so a button with
+    /// text gives the text here too, and one with only an icon says what it does.
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
         self
     }
 
     /// A handle to focus it with, from elsewhere; make it a tab stop to keep it one.
+    /// More for assistive technology, read after its name (what a toast's Undo undoes).
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// What tests find it by, when its id isn't (an id that tells apart many of a kind).
+    pub fn debug_selector(mut self, selector: impl FnOnce() -> String) -> Self {
+        self.selector = Some(selector());
+        self
+    }
+
+    /// Off for a toolbar's buttons, which its own keys move between: not a Tab stop, and a click
+    /// leaves the keyboard where it is (on the list being worked on). A `focus_handle` given to
+    /// it can still be focused from code.
+    pub fn focusable(mut self, focusable: bool) -> Self {
+        self.focusable = focusable;
+        self
+    }
+
     pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.focus = Some(handle.clone());
+        self
+    }
+
+    /// Adds to the element it draws what's the app's own, after Zen's look and handlers: keys of
+    /// its own, a tooltip it draws itself, a hint for assistive technology.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element = Some(Box::new(f));
         self
     }
 
@@ -205,6 +242,7 @@ impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let enabled = !self.disabled && !self.loading;
+        let given = self.focus.is_some();
         let (focus, focus_visible) = match self.focus {
             Some(handle) => {
                 let visible = handle.is_focused(window) && window.last_input_was_keyboard();
@@ -270,10 +308,14 @@ impl RenderOnce for Button {
             },
         };
 
+        let selector = self.selector.unwrap_or_else(|| self.id.to_string());
         let mut button = div()
             .id(self.id.clone())
+            // Tests find it by its id.
+            .debug_selector(move || selector)
             .role(Role::Button)
             .when_some(self.label.clone(), |b, label| b.aria_label(label))
+            .when_some(self.description, |b, about| b.aria_description(about))
             .when_some(self.popup_open, |b, open| b.aria_expanded(open))
             .when_some(self.pressed, |b, on| b.aria_toggled(Toggled::from(on)))
             .relative()
@@ -423,15 +465,22 @@ impl RenderOnce for Button {
         let button = button
             .when(self.loading, |b| b.child(Spinner::new()))
             .children(self.children);
+        let element = self.element.unwrap_or_else(|| Box::new(|b| b));
         if !enabled {
-            return button.layer_opacity(0.5);
+            return element(button.layer_opacity(0.5));
         }
+        let button = match (self.focusable, given) {
+            (true, _) => button.track_focus(&focus.tab_stop(true)),
+            (false, true) => button.track_focus(&focus.tab_stop(false)),
+            (false, false) => button,
+        };
         let button = button
-            .track_focus(&focus)
             .cursor(CursorStyle::PointingHand)
             .when(!link, |b| b.active(|s| s.layer_scale(0.97)));
-        self.on_click
+        let button = self
+            .on_click
             .into_iter()
-            .fold(button, |button, handler| button.on_click(handler))
+            .fold(button, |button, handler| button.on_click(handler));
+        element(button)
     }
 }

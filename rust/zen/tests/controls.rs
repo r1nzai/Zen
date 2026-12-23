@@ -324,3 +324,36 @@ fn a_box_made_pressable_is_a_button(cx: &mut TestAppContext) {
         .expect("a tree");
     assert!(tree.contains("Play Halo"), "{tree}");
 }
+
+#[gpui::test]
+fn a_toolbar_button_leaves_the_keyboard_where_it_is(cx: &mut TestAppContext) {
+    let (typed, pressed) = (log(), log());
+    let (t, p) = (typed.clone(), pressed.clone());
+    let cx = &mut stage(cx, move || {
+        let (t, p) = (t.clone(), p.clone());
+        div()
+            .flex()
+            .child(
+                Input::new("name")
+                    .w(px(200.0))
+                    .on_change(move |text, _, _| t.borrow_mut().push(text.to_string())),
+            )
+            .child(
+                Button::new("bold")
+                    .focusable(false)
+                    .w(px(100.0))
+                    .child("Bold")
+                    .on_click(move |_, _, _| p.borrow_mut().push(())),
+            )
+            .child(Button::new("after").w(px(100.0)).child("After"))
+    });
+    click(cx, 100.0, 20.0);
+    // Pressed with the pointer, it runs and the text box keeps the keyboard.
+    click(cx, 250.0, 20.0);
+    assert_eq!(pressed.borrow().len(), 1);
+    type_in(cx, "x");
+    assert_eq!(*typed.borrow(), ["x"]);
+    // Tab passes it by, to the button after it: Enter there doesn't press it.
+    press(cx, "tab enter");
+    assert_eq!(pressed.borrow().len(), 1);
+}
