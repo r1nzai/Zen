@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** has `header` and `footer`, shown above and below its items and kept in view while they scroll (a note, a row of buttons).
+
 ## 0.40.1
 
 For GPUI only: the web library is still 0.27.0.

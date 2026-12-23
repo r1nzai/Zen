@@ -1115,6 +1115,8 @@ pub struct MenuPanel {
     on_close: Option<OnClose>,
     highlighted: Option<Option<usize>>,
     scroll: Option<ScrollHandle>,
+    header: Option<AnyElement>,
+    footer: Option<AnyElement>,
     list: List,
 }
 
@@ -1127,6 +1129,8 @@ impl MenuPanel {
             on_close: None,
             highlighted: None,
             scroll: None,
+            header: None,
+            footer: None,
             list: List::default(),
         }
     }
@@ -1148,6 +1152,18 @@ impl MenuPanel {
     /// Where its list is scrolled (with a most height), for its owner to read or move.
     pub fn track_scroll(mut self, scroll: &ScrollHandle) -> Self {
         self.scroll = Some(scroll.clone());
+        self
+    }
+
+    /// Shown above its items, and kept in view while they scroll: a note, a row of buttons.
+    pub fn header(mut self, header: impl IntoElement) -> Self {
+        self.header = Some(header.into_any_element());
+        self
+    }
+
+    /// Shown below its items, and kept in view while they scroll.
+    pub fn footer(mut self, footer: impl IntoElement) -> Self {
+        self.footer = Some(footer.into_any_element());
         self
     }
 }
@@ -1198,11 +1214,35 @@ impl RenderOnce for MenuPanel {
             style.size.height = None;
         }
         style.refine(&owner_style);
+        let most = style.max_size.height;
         let Panel {
-            shell, children, ..
+            mut shell,
+            mut children,
+            ..
         } = Popup::within(&popup, || {
             context.panel(id, entries, label, &style, window, cx)
         });
+        let (header, footer) = (self.header, self.footer);
+        if let Some(most) = most.filter(|_| header.is_some() || footer.is_some()) {
+            // All of it is no taller than it's let be: the items give way, in a list that scrolls,
+            // and what's above and below them stays, padded as the items are.
+            shell.style().max_size.height = Some(most);
+            let rest = div()
+                .flex()
+                .flex_col()
+                .min_h_0()
+                .flex_shrink(1.0)
+                .children(children);
+            let edge = |part: AnyElement| div().flex_none().px(px(6.0)).child(part);
+            children = header
+                .map(|h| edge(h).pt(px(6.0)).into_any_element())
+                .into_iter()
+                .chain([rest.into_any_element()])
+                .chain(footer.map(|f| edge(f).pb(px(6.0)).into_any_element()))
+                .collect();
+        } else {
+            children = header.into_iter().chain(children).chain(footer).collect();
+        }
         let panel = popup.read(cx).panel.clone();
         shell
             // Its owner keeping the keys, a press in it doesn't take them either.

@@ -472,3 +472,34 @@ fn a_menu_panel_its_owner_lights_leaves_the_focus_where_it_is(cx: &mut TestAppCo
         "still the text box's"
     );
 }
+
+/// A menu panel's header and footer stay in view while its items scroll, and all of it is no
+/// taller than it's let be.
+#[gpui::test]
+fn a_menu_panels_header_and_footer_stay_while_its_items_scroll(cx: &mut TestAppContext) {
+    let cx = &mut stage(cx, move || {
+        let named = |name: &'static str| {
+            gpui::InteractiveElement::debug_selector(div().h(px(30.0)).w(px(100.0)), move || {
+                name.into()
+            })
+        };
+        let panel = MenuPanel::new("m")
+            .highlighted(None)
+            .header(named("header"))
+            .footer(named("footer"))
+            .items((0..30).map(|n| MenuItem::new(format!("Item {n}"))))
+            .w(px(240.0))
+            .max_h(px(300.0));
+        gpui::InteractiveElement::debug_selector(div().child(panel), || "panel".into())
+    });
+    let panel = cx.debug_bounds("panel").expect("drawn");
+    let (header, footer) = (
+        cx.debug_bounds("header").expect("drawn"),
+        cx.debug_bounds("footer").expect("drawn"),
+    );
+    assert!(panel.size.height <= px(302.0), "{panel:?}");
+    assert!(
+        header.top() >= panel.top() && footer.bottom() <= panel.bottom(),
+        "{footer:?}"
+    );
+}
