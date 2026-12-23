@@ -433,3 +433,32 @@ fn a_menu_panel_keeps_its_owners_size_and_scroll_and_shows_the_lit_item(cx: &mut
     );
     assert!(scroll.offset().y < px(0.0), "its owner sees it scrolled");
 }
+
+/// A menu panel its owner lights, as under a text box, leaves the keyboard where it is as it
+/// opens.
+#[gpui::test]
+fn a_menu_panel_its_owner_lights_leaves_the_focus_where_it_is(cx: &mut TestAppContext) {
+    let typing = cx.update(|cx| cx.focus_handle());
+    let open = Rc::new(std::cell::Cell::new(false));
+    let (t, o) = (typing.clone(), open.clone());
+    let cx = &mut stage(cx, move || {
+        let panel = o.get().then(|| {
+            MenuPanel::new("m")
+                .highlighted(Some(0))
+                .item(MenuItem::new("Documents"))
+                .w(px(200.0))
+        });
+        gpui::InteractiveElement::track_focus(div(), &t)
+            .size(px(100.0))
+            .children(panel)
+    });
+    cx.update(|window, cx| typing.focus(window, cx));
+    open.set(true);
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked_with_frame();
+    cx.run_until_parked_with_frame();
+    assert!(
+        cx.update(|window, _| typing.is_focused(window)),
+        "the text box keeps the keys"
+    );
+}

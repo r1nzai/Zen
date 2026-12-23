@@ -1133,7 +1133,8 @@ impl MenuPanel {
     }
 
     /// Its owner moves the highlight, counting its items from 0 (separators aside): for a menu
-    /// in a window that doesn't take the keyboard, whose keys go to the window that opened it.
+    /// whose keys stay with its owner, in a window that doesn't take the keyboard or under a text
+    /// box that keeps it. It leaves the focus where it is.
     pub fn highlighted(mut self, item: Option<usize>) -> Self {
         self.highlighted = Some(item);
         self
@@ -1161,6 +1162,9 @@ impl RenderOnce for MenuPanel {
         }));
         let context = self.list.context(&self.id, window, cx);
         let (lit, scroll) = (self.highlighted, self.scroll.take());
+        if lit.is_some() {
+            Popup::leaves_focus(&context.popup, cx);
+        }
         context.items.update(cx, |items, _| {
             if let Some(lit) = lit {
                 items.lit = lit;

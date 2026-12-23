@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** whose owner lights its items (`highlighted`) leaves the focus where it is as it opens, so a text box over it keeps its typing.
+
 ## 0.38.0
 
 For GPUI only: the web library is still 0.27.0.

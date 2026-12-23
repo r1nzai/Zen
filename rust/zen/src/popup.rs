@@ -360,6 +360,11 @@ impl Popup {
         popup.update(cx, |p, _| p.takes_focus = true);
     }
 
+    /// Leaves the focus where it is as it opens, its owner keeping the keys.
+    pub(crate) fn leaves_focus(popup: &Entity<Popup>, cx: &mut App) {
+        popup.update(cx, |p, _| p.takes_focus = false);
+    }
+
     /// Whether the pointer is over its panel.
     pub fn under_pointer(&self, window: &Window) -> bool {
         self.open && self.panel_bounds.contains(&window.mouse_position())
