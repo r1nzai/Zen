@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use common::*;
 use gpui::{
-    Modifiers, ParentElement, Styled, TestAppContext, TestBackgroundExecutorExt as _,
+    Modifiers, MouseButton, ParentElement, Styled, TestAppContext, TestBackgroundExecutorExt as _,
     VisualTestContext, div, px,
 };
 use zen::*;
@@ -87,6 +87,24 @@ fn a_click_keeps_what_the_pointer_opened_and_then_closes_it(cx: &mut TestAppCont
     click(cx, PRODUCTS, 18.0);
     click(cx, PRODUCTS, ROW);
     assert!(went.borrow().is_empty());
+}
+
+#[gpui::test]
+fn a_long_unsteady_press_keeps_the_panel(cx: &mut TestAppContext) {
+    let went = log();
+    let cx = &mut page(cx, &went);
+    point(cx, PRODUCTS, 18.0, 160);
+    let none = Modifiers::default();
+    cx.simulate_mouse_down(at(PRODUCTS, 18.0), MouseButton::Left, none);
+    cx.simulate_mouse_move(at(PRODUCTS + 1.0, 18.0), Some(MouseButton::Left), none);
+    cx.run_until_parked_with_frame();
+    cx.executor().advance_clock(Duration::from_millis(500));
+    cx.run_until_parked_with_frame();
+    // Still there, before the button is let go.
+    cx.simulate_mouse_move(at(PRODUCTS, ROW), Some(MouseButton::Left), none);
+    cx.simulate_mouse_up(at(PRODUCTS, ROW), MouseButton::Left, none);
+    click(cx, PRODUCTS, ROW);
+    assert_eq!(went.borrow_mut().split_off(0), ["one"]);
 }
 
 #[gpui::test]

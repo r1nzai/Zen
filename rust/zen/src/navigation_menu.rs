@@ -368,6 +368,7 @@ impl RenderOnce for NavigationMenu {
                             .aria_current(active)
                             .when(active, |l| l.text_color(foreground))
                             .on_click(move |event, window, cx| on_click(event, window, cx))
+                            .into_any_element()
                     }
                     Leads::Panel { draw, align: to } => {
                         panels.push(Some(draw));
@@ -376,10 +377,16 @@ impl RenderOnce for NavigationMenu {
                             align = to;
                         }
                         let (hovers, clicks) = (nav.clone(), nav.clone());
-                        label
+                        let label = label
                             .role(Role::Button)
                             .aria_expanded(here)
                             .when(here, |l| l.bg(t.tint.color(0.07)).text_color(foreground))
+                            .on_click(move |_, window, cx| clicks.toggle(i, window, cx))
+                            .child(field_chevron(&part, here, window, cx));
+                        // Around the label: what takes clicks counts as left while it's pressed.
+                        div()
+                            .id((part, "hover"))
+                            .flex_none()
                             .on_hover(move |on, window, cx| {
                                 let over = Over::Label(i);
                                 if *on {
@@ -388,8 +395,8 @@ impl RenderOnce for NavigationMenu {
                                     hovers.point_out(over, window, cx)
                                 }
                             })
-                            .on_click(move |_, window, cx| clicks.toggle(i, window, cx))
-                            .child(field_chevron(&part, here, window, cx))
+                            .child(label)
+                            .into_any_element()
                     }
                 }
             })
@@ -540,8 +547,13 @@ impl RenderOnce for NavigationMenuLink {
             .py(px(8.0))
             .text(TextSize::Sm)
             .shadow(visible.then(|| ring(&t)).into_iter().collect())
-            .hover(move |s| s.bg(lit))
-            .when(self.active, |l| l.bg(t.primary.color(0.1)))
+            .map(|l| {
+                if self.active {
+                    l.bg(t.primary.color(0.1))
+                } else {
+                    l.hover(move |s| s.bg(lit))
+                }
+            })
             .when_some(self.on_click, |l, f| {
                 l.on_click(move |event, window, cx| f(event, window, cx))
             });

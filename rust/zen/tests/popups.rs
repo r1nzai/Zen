@@ -256,6 +256,25 @@ fn menus_go_by_the_pointer(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_long_unsteady_press_keeps_the_submenu(cx: &mut TestAppContext) {
+    let (chosen, opened) = (log(), log());
+    let cx = &mut menu_stage(cx, &chosen, &opened);
+    let none = gpui::Modifiers::default();
+    let left = gpui::MouseButton::Left;
+    click(cx, 50.0, 20.0);
+    cx.simulate_mouse_move(at(50.0, 143.0), None, none);
+    cx.run_until_parked_with_frame();
+    cx.simulate_mouse_down(at(50.0, 143.0), left, none);
+    cx.simulate_mouse_move(at(51.0, 143.0), Some(left), none);
+    cx.run_until_parked_with_frame();
+    cx.executor().advance_clock(Duration::from_millis(500));
+    cx.run_until_parked_with_frame();
+    cx.simulate_mouse_up(at(250.0, 179.0), left, none);
+    click(cx, 250.0, 179.0);
+    assert_eq!(*chosen.borrow(), ["pdf"]);
+}
+
+#[gpui::test]
 fn context_menus_open_at_the_pointer(cx: &mut TestAppContext) {
     let chosen = log();
     let heard = chosen.clone();

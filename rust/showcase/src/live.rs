@@ -46,7 +46,6 @@ pub fn accounts_menu(window: &mut Window, cx: &mut App) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .items_center()
         .gap(px(16.0))
         .child(menu)
         .child(

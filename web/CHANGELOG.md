@@ -4,7 +4,8 @@
 
 ### GPUI
 
-- **NavigationMenu**: a label's chevron stays muted while its panel is open, as on the web, rather than turning white.
+- **NavigationMenu**: a label's chevron stays muted while its panel is open, as on the web, rather than turning white, and the link to the page you're on keeps its tint while pointed at.
+- **NavigationMenu**, **MenuSub**: a long press that moved a little closed the panel the pointer had opened.
 
 ### Kotlin
 

@@ -907,19 +907,11 @@ impl MenuContext {
                     .child(Icon::new(IconName::ChevronRightMicro).size(px(16.0))),
             )
             .when(!sub.disabled, |r| {
-                let (click, hover, key) = (show.clone(), show.clone(), show);
-                let leave = hide_soon.clone();
+                let (click, key) = (show.clone(), show.clone());
                 r.on_click(move |event, window, cx| {
                     // From the keyboard, its first item takes the focus.
                     let keyboard = matches!(event, ClickEvent::Keyboard(_));
                     click(keyboard.then_some(Edge::First), window, cx);
-                })
-                .on_hover(move |on, window, cx| {
-                    if *on {
-                        hover(None, window, cx);
-                    } else {
-                        leave(window, cx);
-                    }
                 })
                 .on_key_down(move |event, window, cx| {
                     if event.keystroke.key == "right" && !event.keystroke.modifiers.modified() {
@@ -929,6 +921,23 @@ impl MenuContext {
                     }
                 })
             });
+        // Around the row: what takes clicks counts as left while it's pressed.
+        let row = div()
+            .id((id.clone(), "hover"))
+            .flex()
+            .flex_col()
+            .flex_none()
+            .when(!sub.disabled, |r| {
+                let leave = hide_soon.clone();
+                r.on_hover(move |on, window, cx| {
+                    if *on {
+                        show(None, window, cx);
+                    } else {
+                        leave(window, cx);
+                    }
+                })
+            })
+            .child(row);
         let (entries, style, label) = (sub.entries, sub.style, sub.label);
         let place = Placement {
             side: Side::Beside,
