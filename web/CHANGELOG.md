@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.51.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **PageTab**: a tab of an app's open pages, as a browser's. The current one wears the page's own surface (`page`, Zen's card by default) so it reads as joined to it; the others are quiet until pointed at. `focusable(false)` and `into_owned_div` for tabs whose owner keeps the keys, and `active_colors` for a mark that moves between tabs.
+
 ## 0.50.0
 
 For GPUI only: the web library is still 0.27.0.

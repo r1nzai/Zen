@@ -141,3 +141,49 @@ fn a_side_nav_link_left_to_its_owner_takes_no_focus(cx: &mut TestAppContext) {
         "a click takes no focus"
     );
 }
+
+/// Tabs of open pages: a click on one runs it, and the current one wears the page's surface.
+/// Owned by its owner, a tab takes no focus.
+#[gpui::test]
+fn page_tabs_take_clicks_and_the_owner_keeps_the_keys(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, StatefulInteractiveElement as _};
+    let clicked = log::<&'static str>();
+    let heard = clicked.clone();
+    let cx = &mut stage(cx, move || {
+        let (one, two) = (heard.clone(), heard.clone());
+        with(move |window, cx| {
+            div()
+                .flex()
+                .child(
+                    PageTab::new("one")
+                        .active(true)
+                        .on_click(move |_, _, _| one.borrow_mut().push("one"))
+                        .w(px(120.0))
+                        .h(px(32.0))
+                        .into_div(window, cx)
+                        .debug_selector(|| "one".into())
+                        .child("Downloads"),
+                )
+                .child(
+                    PageTab::new("two")
+                        .into_owned_div(cx)
+                        .debug_selector(|| "two".into())
+                        .w(px(120.0))
+                        .h(px(32.0))
+                        .on_click(move |_, _, _| two.borrow_mut().push("two"))
+                        .child("Documents"),
+                )
+        })
+    });
+    let one = cx.debug_bounds("one").expect("drawn");
+    let two = cx.debug_bounds("two").expect("drawn");
+    assert_eq!(one.size.width, px(120.0));
+    click(cx, f32::from(two.center().x), f32::from(two.center().y));
+    click(cx, f32::from(one.center().x), f32::from(one.center().y));
+    assert_eq!(*clicked.borrow(), ["two", "one"]);
+    press(cx, "tab");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_some(),
+        "the focusable tab is a Tab stop"
+    );
+}

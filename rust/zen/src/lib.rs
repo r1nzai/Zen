@@ -70,6 +70,7 @@ mod navigation_menu;
 mod number_field;
 mod options;
 mod page_header;
+mod page_tab;
 mod page_transition;
 mod pagination;
 mod pickers;
@@ -198,6 +199,7 @@ pub use motion::{Motion, MotionExt, Pose, Spring, animated_value, ease, seen_sin
 pub use navigation_menu::{NavigationMenu, NavigationMenuItem, NavigationMenuLink};
 pub use number_field::{NumberField, NumberFieldChange};
 pub use page_header::PageHeader;
+pub use page_tab::PageTab;
 pub use page_transition::PageTransition;
 pub use pagination::{Pagination, page_range};
 pub use pills::{Pill, Pills};
