@@ -6,6 +6,9 @@
 
 - **NavigationMenu**: a label's chevron stays muted while its panel is open, as on the web, rather than turning white, and the link to the page you're on keeps its tint while pointed at.
 - **NavigationMenu**, **MenuSub**: a long press that moved a little closed the panel the pointer had opened.
+- **Less drawing, the same look**: glass blurs only what shows through it (three panels on a 4K screen take a third of the GPU time they did), and a popup that has faded out takes none.
+- **Spinner**, **Skeleton**, **Marquee** stop redrawing the window while scrolled out of view, and cards that glow under the pointer redraw only when it can reach them.
+- The engine is at a new `rev`: change it in both lines.
 
 ### Kotlin
 
