@@ -75,3 +75,23 @@ fn a_button_says_if_its_on(cx: &mut TestAppContext) {
         .expect("a tree");
     assert_eq!(tree.matches("toggled").count(), 1, "{tree}");
 }
+
+/// A menu's separators are said, as lines between its groups.
+#[gpui::test]
+fn a_menus_lines_are_said(cx: &mut TestAppContext) {
+    let cx = &mut stage(cx, || {
+        MenuPanel::new("m")
+            .item(MenuItem::new("Copy"))
+            .separator()
+            .item(MenuItem::new("Delete"))
+    });
+    cx.simulate_accessibility_activation();
+    run(cx, &[16, 16]);
+    let tree = cx
+        .update(|window, _| window.debug_a11y_tree_json())
+        .expect("a tree");
+    assert!(
+        tree.contains("splitter") || tree.contains("Splitter"),
+        "no line:\n{tree}"
+    );
+}

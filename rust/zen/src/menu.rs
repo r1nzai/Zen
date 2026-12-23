@@ -764,6 +764,9 @@ impl MenuContext {
                 }
                 Entry::Separator => children.push(
                     div()
+                        .id(entry_id)
+                        // A screen reader tells the groups apart by the line, as the eye does.
+                        .role(Role::Splitter)
                         .h(px(1.0))
                         .mx(px(8.0))
                         .my(px(4.0))

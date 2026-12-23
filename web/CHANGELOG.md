@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.41.2
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Menu**'s separators are told to screen readers, as lines between its groups.
+
 ## 0.41.1
 
 For GPUI only: the web library is still 0.27.0.
