@@ -529,3 +529,17 @@ fn a_popup_panel_holds_what_its_owner_puts_in_it(cx: &mut TestAppContext) {
     assert_eq!(panel.size.width, px(240.0));
     assert!(panel.size.height >= px(56.0));
 }
+
+/// The panel's look on an element its owner already has, as a dragged chip.
+#[gpui::test]
+fn a_popup_panel_can_dress_an_element_its_owner_has(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, ParentElement as _, Styled as _, div, px};
+    let cx = &mut stage(cx, || {
+        with(|_, cx| {
+            PopupPanel::on(div().debug_selector(|| "chip".into()).w(px(120.0)), cx)
+                .child(div().h(px(20.0)))
+        })
+    });
+    let chip = cx.debug_bounds("chip").expect("drawn");
+    assert_eq!(chip.size.width, px(120.0));
+}

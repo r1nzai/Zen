@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.56.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **PopupPanel::on**: the popup panel's look on an element its owner already has, such as a chip that follows the pointer during a drag.
+
 ## 0.55.0
 
 For GPUI only: the web library is still 0.27.0.
