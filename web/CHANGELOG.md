@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **ColumnHead**: a column's heading over a long list its owner draws, in the table heading's small spaced capitals, with an arrow the way the list is sorted by it and its place when sorted by several. Its owner sizes and moves the columns and says what a press does.
+
 ## 0.52.0
 
 For GPUI only: the web library is still 0.27.0.

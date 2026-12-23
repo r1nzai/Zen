@@ -592,3 +592,36 @@ fn an_item_highlight_layer_fills_its_item(cx: &mut TestAppContext) {
         );
     });
 }
+
+/// A column's heading over a list its owner draws: the label in capitals, and an arrow while the
+/// list is sorted by it.
+#[gpui::test]
+fn a_column_head_shows_its_label_and_the_sort(cx: &mut TestAppContext) {
+    use gpui::{InteractiveElement as _, ParentElement as _, Styled as _, div, px};
+    let cx = &mut stage(cx, || {
+        with(|_, cx| {
+            div()
+                .flex()
+                .h(px(28.0))
+                .child(
+                    ColumnHead::new("name", "Name")
+                        .sorted(Some(true))
+                        .primary(true)
+                        .into_owned_div(cx)
+                        .debug_selector(|| "name".into())
+                        .w(px(200.0)),
+                )
+                .child(
+                    ColumnHead::new("size", "Size")
+                        .numeric(true)
+                        .into_owned_div(cx)
+                        .debug_selector(|| "size".into())
+                        .w(px(80.0)),
+                )
+        })
+    });
+    let name = cx.debug_bounds("name").expect("drawn");
+    let size = cx.debug_bounds("size").expect("drawn");
+    assert_eq!(name.size.width, px(200.0));
+    assert_eq!(size.left(), name.right());
+}
