@@ -1,0 +1,91 @@
+//! What redraws, and what has no reason to.
+
+mod common;
+
+use std::{cell::Cell, rc::Rc, time::Duration};
+
+use common::*;
+use gpui::{
+    AnyElement, AppContext, Context, InteractiveElement, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, StyleRefinement, Styled, TestAppContext,
+    TestBackgroundExecutorExt as _, VisualTestContext, Window, div, point, px, size,
+};
+use zen::*;
+
+/// A cached view that counts how often it's drawn.
+struct Counted {
+    drawn: Rc<Cell<usize>>,
+    draw: fn(&Window) -> AnyElement,
+}
+
+impl Render for Counted {
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.drawn.set(self.drawn.get() + 1);
+        (self.draw)(window)
+    }
+}
+
+struct Page(gpui::Entity<Counted>);
+
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let whole = StyleRefinement::default().w(px(400.0)).h(px(300.0));
+        div()
+            .size_full()
+            .child(Backdrop::dots())
+            .child(self.0.clone().cached(whole))
+    }
+}
+
+fn page(
+    cx: &mut TestAppContext,
+    draw: fn(&Window) -> AnyElement,
+) -> (Rc<Cell<usize>>, VisualTestContext) {
+    cx.update(init);
+    let drawn = Rc::new(Cell::new(0));
+    let count = drawn.clone();
+    let window = cx.open_window(size(px(1600.0), px(900.0)), move |_, cx| {
+        Page(cx.new(|_| Counted { drawn: count, draw }))
+    });
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    frames(&mut cx, 2);
+    drawn.set(0);
+    (drawn, cx)
+}
+
+fn frames(cx: &mut VisualTestContext, count: usize) {
+    for _ in 0..count {
+        cx.background_executor()
+            .advance_clock(Duration::from_millis(16));
+        cx.run_until_parked_with_frame();
+    }
+}
+
+#[gpui::test]
+fn what_loads_out_of_view_redraws_nothing(cx: &mut TestAppContext) {
+    let (drawn, mut cx) = page(cx, |_| {
+        div()
+            .id("list")
+            .size_full()
+            .overflow_y_scroll()
+            .child(div().h(px(2000.0)).flex_none())
+            .child(Spinner::new())
+            .child(Skeleton::new("row").w(px(100.0)).h(px(20.0)))
+            .child(
+                Marquee::new("title", "A title much longer than the room there is for it")
+                    .trigger(MarqueeTrigger::Always)
+                    .w(px(60.0)),
+            )
+            .into_any_element()
+    });
+    frames(&mut cx, 4);
+    drawn.set(0);
+    frames(&mut cx, 10);
+    assert_eq!(drawn.get(), 0);
+
+    cx.simulate_scroll(at(100.0, 100.0), point(px(0.0), px(-3000.0)));
+    frames(&mut cx, 1);
+    drawn.set(0);
+    frames(&mut cx, 10);
+    assert_eq!(drawn.get(), 10, "in view, they move every frame");
+}

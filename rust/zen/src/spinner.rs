@@ -5,6 +5,8 @@ use gpui::{
     point, prelude::*, px,
 };
 
+use crate::motion::in_view;
+
 /// Small circular spinner in the current text colour (size-4 by default). Decorative unless
 /// given a `label`, which screen readers announce.
 #[derive(IntoElement)]
@@ -64,6 +66,9 @@ impl RenderOnce for Spinner {
         let turning = canvas(
             |_, _, _| {},
             move |bounds: Bounds<Pixels>, _, window, cx| {
+                if !in_view(bounds, window) {
+                    return;
+                }
                 // animate-spin: a turn a second; still with reduced motion.
                 let turn = if cx.reduce_motion() {
                     0.0

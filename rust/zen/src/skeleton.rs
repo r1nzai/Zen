@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use crate::styles::corners;
-use crate::{ActiveTheme, Motion, MotionExt, motion::ease};
+use crate::{ActiveTheme, Motion, MotionExt, motion::ease, motion::in_view};
 
 /// Shimmering placeholder in the shape of content that's on its way. Size it as any element.
 ///
@@ -78,6 +78,9 @@ impl RenderOnce for Skeleton {
                 canvas(
                     |_, _, _| {},
                     move |bounds, _, window, cx| {
+                        if !in_view(bounds, window) {
+                            return;
+                        }
                         let progress = if cx.reduce_motion() {
                             0.0
                         } else {

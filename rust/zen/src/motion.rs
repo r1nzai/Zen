@@ -6,8 +6,8 @@ use std::{
 };
 
 use gpui::{
-    Animation, AnimationElement, AnimationExt, App, Canvas, ElementId, IntoElement, Pixels, Point,
-    Styled, Window, canvas, point, px,
+    Animation, AnimationElement, AnimationExt, App, Bounds, Canvas, ElementId, IntoElement, Pixels,
+    Point, Styled, Window, canvas, point, px,
 };
 
 /// The timing functions Zen's CSS uses.
@@ -354,6 +354,12 @@ pub fn animated_value(
     value
 }
 
+/// Whether any of `bounds` shows, for what moves all the time to rest while it's scrolled away.
+/// Ask while painting.
+pub(crate) fn in_view(bounds: Bounds<Pixels>, window: &Window) -> bool {
+    bounds.intersects(&window.content_mask().bounds)
+}
+
 /// When an element was first on screen, for animations held at their start until they're seen
 /// (a chart drawing itself in): `None` until then. Put the returned probe inside the element.
 pub fn seen_since(
@@ -365,7 +371,7 @@ pub fn seen_since(
     let since = *state.read(cx);
     let probe = canvas(
         move |bounds, window, cx| {
-            if state.read(cx).is_none() && bounds.intersects(&window.content_mask().bounds) {
+            if state.read(cx).is_none() && in_view(bounds, window) {
                 state.update(cx, |since, _| *since = Some(Instant::now()));
                 window.refresh();
             }

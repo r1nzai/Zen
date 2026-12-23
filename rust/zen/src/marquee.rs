@@ -8,7 +8,9 @@ use gpui::{
     size, underline_y_offset,
 };
 
-use crate::{ActiveTheme, child_id, ease, interaction::control_focus, styles::ring};
+use crate::{
+    ActiveTheme, child_id, ease, interaction::control_focus, motion::in_view, styles::ring,
+};
 
 const SPEED: f32 = 40.0; // px per second, whatever the length
 const PAUSE: f32 = 1200.0; // ms at each end
@@ -214,7 +216,7 @@ impl RenderOnce for Marquee {
                         changed
                     });
                     // Only one that moves is drawn by it. (A refresh does nothing while drawing.)
-                    if changed && active {
+                    if changed && active || moving && in_view(*shown, window) {
                         window.request_animation_frame();
                     }
                 }
@@ -241,7 +243,6 @@ impl RenderOnce for Marquee {
                 .child(div().w_full().truncate().child(Line::new(text, links)))
                 .child(probe);
         }
-        window.request_animation_frame();
         let distance = hidden + FADE;
         let (moved, fade) = at(
             now.saturating_duration_since(since).as_secs_f32() * 1000.0,
