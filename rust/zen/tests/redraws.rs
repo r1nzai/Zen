@@ -6,8 +6,8 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 
 use common::*;
 use gpui::{
-    AnyElement, AppContext, Context, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, StyleRefinement, Styled, TestAppContext,
+    AnyElement, AppContext, Context, InteractiveElement, IntoElement, Modifiers, ParentElement,
+    Render, StatefulInteractiveElement, StyleRefinement, Styled, TestAppContext,
     TestBackgroundExecutorExt as _, VisualTestContext, Window, div, point, px, size,
 };
 use zen::*;
@@ -59,6 +59,34 @@ fn frames(cx: &mut VisualTestContext, count: usize) {
             .advance_clock(Duration::from_millis(16));
         cx.run_until_parked_with_frame();
     }
+}
+
+fn point_at(cx: &mut VisualTestContext, x: f32, y: f32) {
+    cx.simulate_mouse_move(at(x, y), None, Modifiers::default());
+    frames(cx, 1);
+}
+
+#[gpui::test]
+fn the_pointer_light_redraws_only_the_edges_it_reaches(cx: &mut TestAppContext) {
+    let (drawn, mut cx) = page(cx, |window| {
+        let card = div().size(px(100.0)).border_1().glow_edge(window);
+        card.into_any_element()
+    });
+    frames(&mut cx, 5);
+    assert_eq!(drawn.get(), 0, "no light, and nothing moves");
+    for x in [1000.0, 1100.0, 1200.0] {
+        point_at(&mut cx, x, 600.0);
+    }
+    let away = drawn.replace(0);
+    assert!(away <= 1, "drawn {away} times for a pointer far away");
+    for x in [200.0, 150.0, 50.0] {
+        point_at(&mut cx, x, 50.0);
+        assert!(drawn.replace(0) > 0, "lit from {x}");
+    }
+    point_at(&mut cx, 1200.0, 600.0);
+    assert!(drawn.replace(0) > 0, "no longer lit");
+    point_at(&mut cx, 1300.0, 600.0);
+    assert_eq!(drawn.get(), 0);
 }
 
 #[gpui::test]

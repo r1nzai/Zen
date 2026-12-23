@@ -3,6 +3,7 @@
 
 use std::{
     collections::HashMap,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
@@ -34,8 +35,36 @@ struct Lights(HashMap<WindowId, Light>);
 impl Global for Lights {}
 
 /// Where the light is in the window and how lit it is (0 with the pointer away, up to 1). Call
-/// while painting: the window redraws as the pointer moves, and while the light trails or fades.
+/// while painting: the view being painted redraws as the pointer moves, and while the light trails
+/// or fades.
 pub fn pointer_light(window: &mut Window, cx: &mut App) -> (Point<Pixels>, f32) {
+    let (at, lit, going) = follow(window, cx);
+    if going {
+        window.request_animation_frame();
+    }
+    redraw_as_it_moves(window, |_| true);
+    (at, lit)
+}
+
+/// Redraws the view being painted when the pointer moves to where `lights` holds.
+fn redraw_as_it_moves(window: &mut Window, lights: impl Fn(Point<Pixels>) -> bool + 'static) {
+    let view = window.current_view();
+    let lights = Rc::new(lights);
+    let there = lights.clone();
+    window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+        if phase == DispatchPhase::Bubble && there(event.position) {
+            cx.notify(view);
+        }
+    });
+    window.on_mouse_event(move |event: &MouseExitEvent, phase, _, cx| {
+        if phase == DispatchPhase::Bubble && lights(event.position) {
+            cx.notify(view);
+        }
+    });
+}
+
+/// Moves the window's light on: where it is, how lit, and whether it's still trailing or fading.
+fn follow(window: &Window, cx: &mut App) -> (Point<Pixels>, f32, bool) {
     let now = Instant::now();
     let target = window.mouse_position();
     let inside = window.is_window_hovered();
@@ -63,7 +92,8 @@ pub fn pointer_light(window: &mut Window, cx: &mut App) -> (Point<Pixels>, f32) 
         };
         let to = if light.inside { 1.0 } else { 0.0 };
         let t = ease::css()(progress.min(1.0));
-        (light.lit_from + (to - light.lit_from) * t, progress < 1.0)
+        let fading = progress < 1.0 && light.lit_from != to;
+        (light.lit_from + (to - light.lit_from) * t, fading)
     };
     if inside != light.inside {
         light.lit_from = fade(light).0;
@@ -88,20 +118,7 @@ pub fn pointer_light(window: &mut Window, cx: &mut App) -> (Point<Pixels>, f32) 
     let (lit, fading) = fade(light);
     let at = light.at;
 
-    if fading || !settled {
-        window.request_animation_frame();
-    }
-    window.on_mouse_event(|_: &MouseMoveEvent, phase, window, _| {
-        if phase == DispatchPhase::Bubble {
-            window.refresh();
-        }
-    });
-    window.on_mouse_event(|_: &MouseExitEvent, phase, window, _| {
-        if phase == DispatchPhase::Bubble {
-            window.refresh();
-        }
-    });
-    (at, lit)
+    (at, lit, fading || !settled)
 }
 
 /// An element whose border lights up near the pointer, as the web library's `glow-edge`: the
@@ -169,13 +186,22 @@ pub(crate) fn edge_light_layer(
     canvas(
         |_, _, _| {},
         move |bounds: Bounds<Pixels>, _, window, cx| {
-            let (at, lit) = pointer_light(window, cx);
+            let (at, lit, going) = follow(window, cx);
             let reach = px(EDGE_LIGHT * 0.65);
-            let near = at.x > bounds.left() - reach
-                && at.x < bounds.right() + reach
-                && at.y > bounds.top() - reach
-                && at.y < bounds.bottom() + reach;
-            if lit <= 0.0 || !near {
+            let near = move |at: Point<Pixels>| {
+                at.x > bounds.left() - reach
+                    && at.x < bounds.right() + reach
+                    && at.y > bounds.top() - reach
+                    && at.y < bounds.bottom() + reach
+            };
+            // A light that trails can pass by with the pointer already elsewhere.
+            let trails = cx.theme().tokens.glow_trail > 0.0;
+            let shows = trails || near(at);
+            if going && shows {
+                window.request_animation_frame();
+            }
+            redraw_as_it_moves(window, move |to| shows || near(to));
+            if lit <= 0.0 || !near(at) {
                 return;
             }
             let t = &cx.theme().tokens;
