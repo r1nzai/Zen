@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **SideNavLink** has `into_owned_div`: the link as a row its owner keeps the keys for, with no window needed, for an owner that draws its rows where it has only its own context.
+
 ## 0.48.0
 
 For GPUI only: the web library is still 0.27.0.

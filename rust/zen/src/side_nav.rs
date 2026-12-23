@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, CursorStyle, Div, ElementId, Hsla, IntoElement, RenderOnce, Role,
-    SharedString, Stateful, StyleRefinement, Window, div, prelude::*, px,
+    AnyElement, App, ClickEvent, CursorStyle, Div, ElementId, FocusHandle, Hsla, IntoElement,
+    RenderOnce, Role, SharedString, Stateful, StyleRefinement, Window, div, prelude::*, px,
 };
 
 use crate::{
@@ -146,12 +146,22 @@ impl SideNavLink {
     /// The link itself, Zen's look and what was given so far, for an owner that builds the rest of
     /// it on the div in place (a long chain of handlers that need the owner's context).
     pub fn into_div(self, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+        let focus = self.focusable.then(|| control_focus(&self.id, window, cx));
+        self.build(focus, cx)
+    }
+
+    /// [`Self::into_div`] for a link that isn't [`focusable`](Self::focusable), which needs no
+    /// window: for an owner that draws its rows where it has only its own context.
+    pub fn into_owned_div(mut self, cx: &App) -> Stateful<Div> {
+        self.focusable = false;
+        self.build(None, cx)
+    }
+
+    fn build(self, focus: Option<(FocusHandle, bool)>, cx: &App) -> Stateful<Div> {
         let t = cx.theme().tokens;
-        let (focus, focus_visible) = if self.focusable {
-            let (focus, visible) = control_focus(&self.id, window, cx);
-            (Some(focus), visible)
-        } else {
-            (None, false)
+        let (focus, focus_visible) = match focus {
+            Some((focus, visible)) => (Some(focus), visible),
+            None => (None, false),
         };
         let (fill, edge) = Self::active_colors(cx);
         let edge = gpui::BoxShadow {

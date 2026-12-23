@@ -115,12 +115,11 @@ fn a_side_nav_link_left_to_its_owner_takes_no_focus(cx: &mut TestAppContext) {
     let heard = clicked.clone();
     let cx = &mut stage(cx, move || {
         let heard = heard.clone();
-        with(move |window, cx| {
+        with(move |_, cx| {
             div().w(px(200.0)).child(
                 SideNavLink::new("row")
                     .active(true)
-                    .focusable(false)
-                    .into_div(window, cx)
+                    .into_owned_div(cx)
                     .debug_selector(|| "row".into())
                     .h(px(28.0))
                     .on_click(move |_, _, _| heard.borrow_mut().push(()))
