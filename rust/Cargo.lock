@@ -1964,7 +1964,7 @@ dependencies = [
 [[package]]
 name = "gpui"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "accesskit",
  "anyhow",
@@ -2033,7 +2033,7 @@ dependencies = [
 [[package]]
 name = "gpui-macros"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -2044,7 +2044,7 @@ dependencies = [
 [[package]]
 name = "gpui_bench_metrics"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "criterion",
@@ -2056,7 +2056,7 @@ dependencies = [
 [[package]]
 name = "gpui_derive_refineable"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2066,7 +2066,7 @@ dependencies = [
 [[package]]
 name = "gpui_http_client"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "bytes",
@@ -2083,7 +2083,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "console_error_panic_hook",
@@ -2099,7 +2099,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform_apple"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "async-task",
@@ -2131,7 +2131,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform_ios"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "block2 0.6.2",
@@ -2153,7 +2153,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform_linux"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -2195,7 +2195,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform_macos"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -2235,7 +2235,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform_web"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -2265,7 +2265,7 @@ dependencies = [
 [[package]]
 name = "gpui_platform_windows"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -2295,7 +2295,7 @@ dependencies = [
 [[package]]
 name = "gpui_refineable"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "gpui_derive_refineable",
 ]
@@ -2303,7 +2303,7 @@ dependencies = [
 [[package]]
 name = "gpui_renderer_d3d11"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "etagere",
@@ -2318,7 +2318,7 @@ dependencies = [
 [[package]]
 name = "gpui_renderer_metal"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "block2 0.6.2",
@@ -2340,7 +2340,7 @@ dependencies = [
 [[package]]
 name = "gpui_renderer_wgpu"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2367,7 +2367,7 @@ dependencies = [
 [[package]]
 name = "gpui_scheduler"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "async-task",
  "backtrace",
@@ -2382,7 +2382,7 @@ dependencies = [
 [[package]]
 name = "gpui_shared_string"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "schemars",
  "serde",
@@ -2392,7 +2392,7 @@ dependencies = [
 [[package]]
 name = "gpui_sum_tree"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "heapless",
  "rayon",
@@ -2401,7 +2401,7 @@ dependencies = [
 [[package]]
 name = "gpui_util"
 version = "0.3.0"
-source = "git+https://github.com/r1nzai/gpui?rev=fc82fa258b127c52097853093809956e06689b48#fc82fa258b127c52097853093809956e06689b48"
+source = "git+https://github.com/r1nzai/gpui?rev=1b049bede58d688aded014626f18181a8b8acfd0#1b049bede58d688aded014626f18181a8b8acfd0"
 dependencies = [
  "anyhow",
  "log",
