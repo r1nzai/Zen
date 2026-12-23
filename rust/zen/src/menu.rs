@@ -19,6 +19,7 @@ use crate::{
 type OnSelect = Rc<dyn Fn(&mut Window, &mut App)>;
 type OnChecked = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 type OnValue = Rc<dyn Fn(&SharedString, &mut Window, &mut App)>;
+type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
 
 /// Something in a menu: an item, a submenu, a separator, or any element of yours.
 pub struct MenuEntry(Entry);
@@ -79,6 +80,7 @@ pub struct MenuItem {
     children: Vec<AnyElement>,
     content: Option<AnyElement>,
     style: StyleRefinement,
+    element: Vec<MapElement>,
 }
 
 impl MenuItem {
@@ -92,7 +94,15 @@ impl MenuItem {
             children: Vec::new(),
             content: None,
             style: StyleRefinement::default(),
+            element: Vec::new(),
         }
+    }
+
+    /// Adds to the row it draws what's the app's own, after Zen's look and handlers: what the
+    /// pointer over it does, what tests find it by. Each call adds to the ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
+        self
     }
 
     /// Shown in place of the label, which still names it and is what typing matches.
@@ -450,6 +460,9 @@ struct Items {
     scroll: ScrollHandle,
     /// The end to focus once its items are there.
     edge: Option<Edge>,
+    /// The item its owner has the highlight on, for a panel in a window that doesn't take the
+    /// keyboard (see `MenuPanel::highlighted`).
+    lit: Option<usize>,
 }
 
 impl Items {
@@ -794,7 +807,10 @@ impl MenuContext {
             .text_size(px(14.0))
             .line_height(px(20.0))
             .hover(move |s| s.bg(lit))
-            .when(focus.is_focused(window), |r| r.bg(lit))
+            .when(
+                focus.is_focused(window) || self.items.read(cx).lit == Some(at),
+                |r| r.bg(lit),
+            )
             .map(|r| {
                 if disabled {
                     r.layer_opacity(0.5)
@@ -842,6 +858,7 @@ impl MenuContext {
                     }
                 })
             })
+            .map(|r| item.element.into_iter().fold(r, |r, f| f(r)))
             .into_any_element()
     }
 
@@ -1079,6 +1096,7 @@ impl RenderOnce for ContextMenu {
 pub struct MenuPanel {
     id: ElementId,
     on_close: Option<OnClose>,
+    highlighted: Option<Option<usize>>,
     list: List,
 }
 
@@ -1089,6 +1107,7 @@ impl MenuPanel {
         Self {
             id: id.into(),
             on_close: None,
+            highlighted: None,
             list: List::default(),
         }
     }
@@ -1096,6 +1115,13 @@ impl MenuPanel {
     /// Done with: an item chosen, or Escape.
     pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         self.on_close = Some(Rc::new(f));
+        self
+    }
+
+    /// Its owner moves the highlight, counting its items from 0 (separators aside): for a menu
+    /// in a window that doesn't take the keyboard, whose keys go to the window that opened it.
+    pub fn highlighted(mut self, item: Option<usize>) -> Self {
+        self.highlighted = Some(item);
         self
     }
 }
@@ -1114,6 +1140,9 @@ impl RenderOnce for MenuPanel {
             }
         }));
         let context = self.list.context(&self.id, window, cx);
+        if let Some(lit) = self.highlighted {
+            context.items.update(cx, |items, _| items.lit = lit);
+        }
         let popup = context.popup.clone();
         // Always open: its window is its open.
         Popup::follow(&popup, &self.id, Some(true), true, window, cx);
@@ -1128,7 +1157,9 @@ impl RenderOnce for MenuPanel {
         let id = self.id;
         let Panel {
             shell, children, ..
-        } = Popup::within(&popup, || context.panel(id, entries, label, &style, window, cx));
+        } = Popup::within(&popup, || {
+            context.panel(id, entries, label, &style, window, cx)
+        });
         let panel = popup.read(cx).panel.clone();
         shell
             .size_full()

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.37.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** has `highlighted`, for a menu in a window that doesn't take the keyboard: its owner, which gets the keys, says which item is lit.
+- **MenuItem** has `element`, to add what's the app's own to the row it draws (what the pointer over it does, what tests find it by).
+
 ## 0.36.1
 
 For GPUI only: the web library is still 0.27.0.

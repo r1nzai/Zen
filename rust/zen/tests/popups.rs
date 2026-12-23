@@ -343,7 +343,9 @@ fn a_menu_panel_works_as_a_menu_and_closes_when_done(cx: &mut TestAppContext) {
         let d = d.clone();
         let (edit, notes) = (c.clone(), c.clone());
         MenuPanel::new("m")
-            .item(MenuItem::new("Edit").on_select(move |_, _| edit.borrow_mut().push("edit".into())))
+            .item(
+                MenuItem::new("Edit").on_select(move |_, _| edit.borrow_mut().push("edit".into())),
+            )
             .item(
                 MenuCheckboxItem::new("Notes")
                     .on_change(move |on, _, _| notes.borrow_mut().push(format!("notes {on}"))),
@@ -361,4 +363,36 @@ fn a_menu_panel_works_as_a_menu_and_closes_when_done(cx: &mut TestAppContext) {
     assert!(closed.borrow().is_empty());
     press(cx, "escape");
     assert_eq!(closed.borrow().len(), 1);
+}
+
+/// A menu panel in a window that doesn't take the keyboard: its owner moves the highlight, and
+/// its items take what's the app's own.
+#[gpui::test]
+fn a_menu_panel_can_take_its_highlight_from_its_owner(cx: &mut TestAppContext) {
+    let chosen = log();
+    let c = chosen.clone();
+    let cx =
+        &mut stage(cx, move || {
+            let c = c.clone();
+            MenuPanel::new("m")
+                .highlighted(Some(1))
+                .item(MenuItem::new("Restore").element(|row| {
+                    gpui::InteractiveElement::debug_selector(row, || "restore".into())
+                }))
+                .separator()
+                .item(
+                    MenuItem::new("Delete")
+                        .element(|row| {
+                            gpui::InteractiveElement::debug_selector(row, || "delete".into())
+                        })
+                        .on_select(move |_, _| c.borrow_mut().push("delete")),
+                )
+        });
+    assert!(
+        cx.debug_bounds("restore").is_some(),
+        "found by what the app gave it"
+    );
+    let delete = cx.debug_bounds("delete").expect("drawn").center();
+    click(cx, f32::from(delete.x), f32::from(delete.y));
+    assert_eq!(*chosen.borrow(), ["delete"]);
 }
