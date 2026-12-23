@@ -18,7 +18,12 @@ import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -86,6 +91,77 @@ class RemoteImageTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun trimsTheLeastRecentlyUsedOnceOverItsLimit() {
+        val server = serve { ByteArray(100) }
+        val dir = kotlin.io.path.createTempDirectory("zen-images").toFile()
+        try {
+            // Saved by an earlier run, and counted: 9 of the 10 that fit.
+            repeat(9) { File(dir, "old$it").apply { writeBytes(ByteArray(100)); setLastModified(1_000_000L + it * 10_000) } }
+            val cache = ImageDiskCache(dir, max = 1000)
+            runBlocking {
+                cache.fetch("${server.url}/a")
+                assertEquals(10, dir.list()!!.size)
+                cache.fetch("${server.url}/b")
+            }
+            // Eleven was over: down to nine tenths, the oldest two gone.
+            assertEquals(9, dir.list()!!.size)
+            assertEquals(listOf(false, false, true), (0..2).map { File(dir, "old$it").exists() })
+        } finally {
+            server.stop()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFlingDownloadsAFewAtOnceAndOnlyWhatStays() {
+        val hits = AtomicInteger()
+        val now = AtomicInteger()
+        val most = AtomicInteger()
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val server = serve {
+            hits.incrementAndGet()
+            most.accumulateAndGet(now.incrementAndGet(), ::maxOf)
+            gate.await()
+            now.decrementAndGet()
+            ByteArray(100)
+        }
+        val dir = kotlin.io.path.createTempDirectory("zen-images").toFile()
+        try {
+            val cache = ImageDiskCache(dir)
+            runBlocking(Dispatchers.Default) {
+                val passed = List(40) { launch { cache.fetch("${server.url}/passed$it") } }
+                withTimeout(5_000) { while (hits.get() < 6) delay(5) }
+                passed.forEach { it.cancel() }
+                val stays = async { cache.fetch("${server.url}/stays") }
+                gate.countDown()
+                assertEquals(100, stays.await().size)
+            }
+            assertEquals(6, most.get())
+            assertEquals(7, hits.get())
+        } finally {
+            gate.countDown()
+            server.stop()
+            dir.deleteRecursively()
+        }
+    }
+
+    private class Server(val url: String, val stop: () -> Unit)
+
+    private fun serve(body: () -> ByteArray): Server {
+        val threads = java.util.concurrent.Executors.newCachedThreadPool()
+        val server = com.sun.net.httpserver.HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            executor = threads
+            createContext("/") { x ->
+                val bytes = body()
+                x.sendResponseHeaders(200, bytes.size.toLong())
+                x.responseBody.use { it.write(bytes) }
+            }
+            start()
+        }
+        return Server("http://127.0.0.1:${server.address.port}") { server.stop(0); threads.shutdownNow() }
     }
 
     @Test

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
@@ -57,7 +58,7 @@ internal fun rememberRemoteImage(url: String?, width: Int = 0, height: Int = 0):
     if (url == null) return null
     Cache[key(url, width, height)]?.let { return Loaded.Image(it) }
     return produceState<Loaded?>(null, url, width, height) {
-        value = runCatching { load(url, width, height) }.fold({ Loaded.Image(it) }, { Loaded.Broken })
+        value = loadOrNull(url, width, height)?.let { Loaded.Image(it) } ?: Loaded.Broken
     }.value
 }
 
@@ -67,7 +68,11 @@ internal fun rememberRemoteImage(url: String?, width: Int = 0, height: Int = 0):
  * own size, from the same caches as RemoteImage. Null if it can't be had.
  */
 suspend fun loadRemoteImage(url: String, width: Int = 0, height: Int = width): ImageBitmap? =
-    runCatching { load(url, width, height) }.getOrNull()
+    loadOrNull(url, width, height)
+
+// Called off, it ends there: it isn't a picture that can't be had.
+private suspend fun loadOrNull(url: String, width: Int, height: Int): ImageBitmap? =
+    runCatching { load(url, width, height) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
 
 private fun key(url: String, width: Int, height: Int) = "$url ${width}x$height"
 

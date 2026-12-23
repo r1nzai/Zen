@@ -1,12 +1,6 @@
 package dev.rinzai.zen
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.URI
-
-internal actual suspend fun fetchBytes(url: String): ByteArray =
-    withContext(Dispatchers.IO) { URI(url).toURL().openStream().use { it.readBytes() } }
 
 // The user's cache folder, as the OS has it.
 private val disk by lazy {

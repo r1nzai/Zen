@@ -3,13 +3,7 @@ package dev.rinzai.zen
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.URI
-
-internal actual suspend fun fetchBytes(url: String): ByteArray =
-    withContext(Dispatchers.IO) { URI(url).toURL().openStream().use { it.readBytes() } }
 
 private val disk by lazy { ImageDiskCache(File(ZenInit.context.cacheDir, "zen-images")) }
 
