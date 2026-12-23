@@ -435,6 +435,11 @@ impl Popup {
         let had_focus = popup.read(cx).panel.contains_focused(window, cx);
         let focused = window.focused(cx);
         let id = window.window_handle().window_id();
+        // Its owner may have put the focus in it, or on what holds it, before it first drew:
+        // that goes with it, so it isn't where the focus goes back to.
+        let gone = |p: &Popup, to: &FocusHandle| {
+            p.panel.contains(to, window) || to.contains(&p.panel, window)
+        };
         let returns = popup.update(cx, |p, _| {
             let shown = p.shown();
             p.open = open;
@@ -447,7 +452,7 @@ impl Popup {
                 None
             } else {
                 let returns = return_focus && (had_focus || p.is_modal());
-                p.returns.take().filter(|_| returns)
+                p.returns.take().filter(|to| returns && !gone(p, to))
             }
         });
         let weak = popup.downgrade();
@@ -570,8 +575,14 @@ impl Popup {
 }
 
 /// Focuses `handle` once the frame being drawn is done: what had the focus may be drawn already.
+/// If something else took the focus meanwhile (a key pressed before it drew), it stays there.
 fn focus_after_draw(handle: FocusHandle, window: &mut Window, cx: &mut App) {
-    window.defer(cx, move |window, cx| handle.focus(window, cx));
+    let then = window.focused(cx);
+    window.defer(cx, move |window, cx| {
+        if window.focused(cx) == then {
+            handle.focus(window, cx);
+        }
+    });
 }
 
 /// What a key does that nothing in the window took: Tab goes through the tab stops, in and out of

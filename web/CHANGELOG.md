@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.33.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Dialog** and the other modals leave the keyboard where a key put it before they first drew, rather than taking it into one that key already closed.
+- **Dialog** and the other modals, closing, don't hand the keyboard back to something inside them, or around them, that their owner focused before they opened: that goes with them.
+
 ## 0.33.0
 
 For GPUI only: the web library is still 0.27.0.

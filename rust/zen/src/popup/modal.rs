@@ -286,8 +286,14 @@ impl Modal {
         if self.moves.read(cx).arriving {
             self.moves.update(cx, |m, _| m.arriving = false);
             let initial = self.initial_focus.take();
+            let then = window.focused(cx);
             window.defer(cx, move |window, cx| {
                 let panel = popup.read(cx).panel.clone();
+                // A key pressed before it drew may have closed it and put the focus elsewhere.
+                let moved = window.focused(cx) != then && !panel.contains_focused(window, cx);
+                if moved {
+                    return;
+                }
                 if let Some(initial) = initial {
                     initial.focus(window, cx);
                 } else if panel.is_focused(window) {
