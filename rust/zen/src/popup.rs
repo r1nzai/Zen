@@ -1075,7 +1075,7 @@ struct Measured {
 }
 
 impl Popup {
-    fn within<R>(popup: &Entity<Popup>, f: impl FnOnce() -> R) -> R {
+    pub(crate) fn within<R>(popup: &Entity<Popup>, f: impl FnOnce() -> R) -> R {
         AROUND.with_borrow_mut(|popups| popups.push(popup.clone()));
         let result = f();
         AROUND.with_borrow_mut(|popups| popups.pop());

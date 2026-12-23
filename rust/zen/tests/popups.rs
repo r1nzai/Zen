@@ -334,3 +334,31 @@ fn a_menus_items_can_wait_until_it_opens(cx: &mut TestAppContext) {
     press(cx, "up enter");
     assert_eq!(*chosen.borrow(), ["Edit", "Delete"]);
 }
+
+#[gpui::test]
+fn a_menu_panel_works_as_a_menu_and_closes_when_done(cx: &mut TestAppContext) {
+    let (chosen, closed) = (log(), log());
+    let (c, d) = (chosen.clone(), closed.clone());
+    let cx = &mut stage(cx, move || {
+        let d = d.clone();
+        let (edit, notes) = (c.clone(), c.clone());
+        MenuPanel::new("m")
+            .item(MenuItem::new("Edit").on_select(move |_, _| edit.borrow_mut().push("edit".into())))
+            .item(
+                MenuCheckboxItem::new("Notes")
+                    .on_change(move |on, _, _| notes.borrow_mut().push(format!("notes {on}"))),
+            )
+            .on_close(move |_, _| d.borrow_mut().push(()))
+    });
+    let said = || chosen.borrow_mut().split_off(0);
+    // It has the focus as it shows: ↓ is its first item, and choosing one is done with it.
+    press(cx, "down enter");
+    assert_eq!(said(), ["edit"]);
+    assert_eq!(closed.borrow_mut().split_off(0).len(), 1);
+    // Ticking is not done with it; Escape is.
+    press(cx, "n enter");
+    assert_eq!(said(), ["notes true"]);
+    assert!(closed.borrow().is_empty());
+    press(cx, "escape");
+    assert_eq!(closed.borrow().len(), 1);
+}

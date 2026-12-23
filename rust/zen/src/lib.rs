@@ -157,7 +157,9 @@ pub use color_picker::{ColorPanel, ColorPicker, ColorSwatch};
 pub use combobox::{Combobox, ComboboxItem};
 pub use command_palette::{CommandItem, CommandPalette};
 pub use date_picker::{DatePicker, DateRangePicker};
-pub use dialog::{ConfirmDialog, Dialog, DialogClose, DialogFooter, DialogSize, SheetSide};
+pub use dialog::{
+    ConfirmDialog, Dialog, DialogClose, DialogFooter, DialogPanel, DialogSize, SheetSide,
+};
 pub use disclosure::Disclosure;
 pub use drop_shadow::{DropShadow, drop_shadow};
 pub use editable_cell::{CloseEditor, EditableCell};
@@ -182,7 +184,8 @@ pub use load_more::LoadMore;
 pub use locale::{ActiveLocale, Locale, set_locale};
 pub use marquee::{Marquee, MarqueePart, MarqueeTrigger};
 pub use menu::{
-    ContextMenu, Menu, MenuCheckboxItem, MenuEntry, MenuItem, MenuRadioGroup, MenuSub, Menubar,
+    ContextMenu, Menu, MenuCheckboxItem, MenuEntry, MenuItem, MenuPanel, MenuRadioGroup, MenuSub,
+    Menubar,
 };
 pub use messages::{English, Messages};
 pub use meter::{Meter, MeterTone};

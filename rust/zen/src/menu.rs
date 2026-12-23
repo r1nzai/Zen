@@ -369,6 +369,7 @@ macro_rules! menu_list {
 }
 menu_list!(Menu);
 menu_list!(ContextMenu);
+menu_list!(MenuPanel);
 
 impl Menu {
     pub fn new(id: impl Into<ElementId>) -> Self {
@@ -1067,6 +1068,78 @@ impl RenderOnce for ContextMenu {
             ..Placement::default()
         };
         self.list.anchored(self.id, context, place, child).context()
+    }
+}
+
+/// A menu's panel drawn in place, with no trigger: for a menu in a window of its own, which its
+/// owner opens, sizes to the panel and closes. It looks and works as a Menu's: arrow keys, Home,
+/// End and typing move between items; choosing one, or Escape, runs `on_close`. A submenu opens
+/// inside the window, so give it room or leave submenus out.
+#[derive(IntoElement)]
+pub struct MenuPanel {
+    id: ElementId,
+    on_close: Option<OnClose>,
+    list: List,
+}
+
+type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
+
+impl MenuPanel {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            on_close: None,
+            list: List::default(),
+        }
+    }
+
+    /// Done with: an item chosen, or Escape.
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Some(Rc::new(f));
+        self
+    }
+}
+
+impl RenderOnce for MenuPanel {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let on_close = self.on_close.unwrap_or_else(|| Rc::new(|_, _| {}));
+        let closed = on_close.clone();
+        let owner = self.list.on_open_change.take();
+        self.list.on_open_change = Some(Rc::new(move |open, window, cx| {
+            if let Some(f) = &owner {
+                f(open, window, cx);
+            }
+            if !open {
+                closed(window, cx);
+            }
+        }));
+        let context = self.list.context(&self.id, window, cx);
+        let popup = context.popup.clone();
+        // Always open: its window is its open.
+        Popup::follow(&popup, &self.id, Some(true), true, window, cx);
+        let List {
+            mut entries,
+            build,
+            label,
+            style,
+            ..
+        } = self.list;
+        entries.extend(build.map(|build| build(window, cx)).into_iter().flatten());
+        let id = self.id;
+        let Panel {
+            shell, children, ..
+        } = Popup::within(&popup, || context.panel(id, entries, label, &style, window, cx));
+        let panel = popup.read(cx).panel.clone();
+        shell
+            .size_full()
+            .track_focus(&panel)
+            .children(children)
+            .on_key_down(move |event, window, cx| {
+                if event.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    on_close(window, cx);
+                }
+            })
     }
 }
 

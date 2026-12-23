@@ -25,8 +25,8 @@ pub enum ButtonVariant {
     Link,
 }
 
-/// Negative for a destructive action: a Default button filled red, a Ghost one red when pointed
-/// at, a Link red. Muted and Inherit are for links: muted (and always underlined, to read as a
+/// Negative for a destructive action: a Default button filled red, an Outline one outlined and
+/// written in red, a Ghost one red when pointed at, a Link red. Muted and Inherit are for links: muted (and always underlined, to read as a
 /// link), or in the surrounding text's colour.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonTone {
@@ -50,6 +50,9 @@ pub enum ButtonSize {
     IconLg,
     /// A small square inside a row (e.g. "add item"), rounded-md.
     IconXs,
+    /// A small text button inside a row or a list, as high as IconXs, with Sm's text, so a row
+    /// of them lines up with the text around it (Cancel and Undo beside a running copy).
+    Xs,
 }
 
 impl ButtonSize {
@@ -58,7 +61,7 @@ impl ButtonSize {
             ButtonSize::Default | ButtonSize::Icon => 40.0,
             ButtonSize::Sm | ButtonSize::IconSm => 32.0,
             ButtonSize::Lg | ButtonSize::IconLg => 44.0,
-            ButtonSize::IconXs => 24.0,
+            ButtonSize::IconXs | ButtonSize::Xs => 24.0,
         }
     }
 
@@ -67,6 +70,7 @@ impl ButtonSize {
             ButtonSize::Default => 16.0,
             ButtonSize::Sm => 12.0,
             ButtonSize::Lg => 24.0,
+            ButtonSize::Xs => 8.0,
             _ => 0.0,
         }
     }
@@ -212,7 +216,7 @@ impl RenderOnce for Button {
         let negative = self.tone == ButtonTone::Negative;
         let radius = px(match () {
             _ if link => t.radius - 4.0,
-            _ if self.size == ButtonSize::IconXs => t.radius - 2.0,
+            _ if matches!(self.size, ButtonSize::IconXs | ButtonSize::Xs) => t.radius - 2.0,
             _ => t.radius,
         });
         // Its own, or those it's been given: what's drawn over it follows them.
@@ -234,6 +238,10 @@ impl RenderOnce for Button {
                 } else {
                     t.primary_foreground.color(1.0)
                 });
+                (fg, fg)
+            }
+            ButtonVariant::Outline if negative => {
+                let fg = self.color.unwrap_or(t.destructive.color(1.0));
                 (fg, fg)
             }
             ButtonVariant::Secondary | ButtonVariant::Outline => {
@@ -281,7 +289,9 @@ impl RenderOnce for Button {
             .transition(std::time::Duration::from_millis(200), ease::out());
         button = match (link, self.size) {
             (true, _) => button.max_w_full().overflow_hidden().text_ellipsis(),
-            (false, ButtonSize::Sm) => button.text_size(px(12.0)).line_height(px(16.0)),
+            (false, ButtonSize::Sm | ButtonSize::Xs) => {
+                button.text_size(px(12.0)).line_height(px(16.0))
+            }
             (false, _) => button.text_size(px(14.0)).line_height(px(20.0)),
         };
         if !link {
@@ -354,11 +364,27 @@ impl RenderOnce for Button {
                     .when(enabled, |b| b.hover(move |s| s.bg(hover_bg)));
             }
             ButtonVariant::Outline => {
-                let (hover_bg, hover_border) = (t.tint.color(0.07), t.tint.color(0.2));
+                // Negative: the same outline in red, for what opens something destructive
+                // without shouting next to the other buttons.
+                let (rest_bg, hover_bg, rest_border, hover_border) = if negative {
+                    (
+                        t.destructive.color(0.03),
+                        t.destructive.color(0.1),
+                        t.destructive.color(0.5),
+                        t.destructive.color(0.8),
+                    )
+                } else {
+                    (
+                        t.tint.color(0.03),
+                        t.tint.color(0.07),
+                        t.tint.color(0.1),
+                        t.tint.color(0.2),
+                    )
+                };
                 button = button
-                    .bg(t.tint.color(if hovered { 0.07 } else { 0.03 }))
+                    .bg(if hovered { hover_bg } else { rest_bg })
                     .border_1()
-                    .border_color(t.tint.color(if hovered { 0.2 } else { 0.1 }))
+                    .border_color(if hovered { hover_border } else { rest_border })
                     .shadow(with_ring(vec![]))
                     .when(enabled, |b| {
                         b.hover(move |s| s.bg(hover_bg).border_color(hover_border))

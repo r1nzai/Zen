@@ -150,14 +150,30 @@ impl RenderOnce for Dialog {
             on_open_change,
             window,
             cx,
-            move |view, window, cx| self.panel(view, window, cx),
+            move |view, window, cx| self.panel(view, Close::Modal, window, cx),
         )
         .initial_focus(initial_focus)
     }
 }
 
+/// What a dialog's close button closes: the modal around it, or what its owner runs.
+#[derive(Clone)]
+enum Close {
+    Modal,
+    Run(OnClose),
+}
+
+type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
+
 impl Dialog {
-    fn panel(self, view: gpui::Size<Pixels>, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+    fn panel(
+        self,
+        view: gpui::Size<Pixels>,
+        close: Close,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Stateful<Div> {
+        let in_place = matches!(close, Close::Run(_));
         let t = cx.theme().tokens;
         let (id, side, none) = (self.id, self.side, px(0.0));
         let (xl, big) = (px(t.radius + 2.0), px(t.radius + 6.0));
@@ -196,11 +212,14 @@ impl Dialog {
             .rounded_br(corners.bottom_right)
             .rounded_bl(corners.bottom_left);
         let tall = match side {
+            // Drawn in place, it is the window, which its owner sizes to it.
+            None if in_place => view.height,
             None => view.height - px(32.0),
             Some(SheetSide::Bottom) => view.height * 0.85,
             Some(_) => view.height,
         };
         let mut shell = match side {
+            None if in_place => shell.w_full(),
             None => shell.max_w(view.width - px(32.0)).w(match self.size {
                 DialogSize::Md => px(448.0),
                 DialogSize::Lg => px(960.0),
@@ -271,6 +290,7 @@ impl Dialog {
                 shell.child(close_button(
                     &id,
                     side == Some(SheetSide::Bottom),
+                    close,
                     window,
                     cx,
                 ))
@@ -281,6 +301,7 @@ impl Dialog {
 fn close_button(
     id: &ElementId,
     under_grip: bool,
+    close: Close,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement + use<> {
@@ -306,11 +327,108 @@ fn close_button(
         .hover(move |s| s.bg(lit).text_color(foreground))
         .shadow(visible.then(|| ring(&t)).into_iter().collect())
         .child(Icon::new(IconName::XMarkMicro).size(px(16.0)))
-        .on_click(move |_, window, cx| {
-            if let Some(modal) = &modal {
-                Popup::set_open(modal, false, window, cx);
+        .on_click(move |_, window, cx| match &close {
+            Close::Run(close) => close(window, cx),
+            Close::Modal => {
+                if let Some(modal) = &modal {
+                    Popup::set_open(modal, false, window, cx);
+                }
             }
         })
+}
+
+/// A dialog's card drawn in place, with no page under it: for a dialog in a window of its own,
+/// which its owner opens, sizes to the card ([`DialogSize`] gives its width) and closes. It
+/// looks and reads as a Dialog: its title and description, its children under them, and the
+/// close button, which runs `on_close`, as Escape does.
+#[derive(IntoElement)]
+pub struct DialogPanel {
+    id: ElementId,
+    title: SharedString,
+    description: Option<SharedString>,
+    dismissible: bool,
+    alert: bool,
+    on_close: Option<OnClose>,
+    style: StyleRefinement,
+    children: Vec<AnyElement>,
+}
+
+styled_parent!(DialogPanel);
+
+impl DialogPanel {
+    pub fn new(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            title: title.into(),
+            description: None,
+            dismissible: true,
+            alert: false,
+            on_close: None,
+            style: StyleRefinement::default(),
+            children: Vec::new(),
+        }
+    }
+
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Off for what must be finished: no Escape and no close button.
+    pub fn dismissible(mut self, dismissible: bool) -> Self {
+        self.dismissible = dismissible;
+        self
+    }
+
+    /// Read as an alert: a question that wants an answer, as ConfirmDialog's.
+    pub fn alert(mut self, alert: bool) -> Self {
+        self.alert = alert;
+        self
+    }
+
+    /// Asked to close: the close button or Escape.
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Some(Rc::new(f));
+        self
+    }
+}
+
+impl RenderOnce for DialogPanel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let on_close: OnClose = self.on_close.unwrap_or_else(|| Rc::new(|_, _| {}));
+        let dismissible = self.dismissible;
+        let escape = on_close.clone();
+        let dialog = Dialog {
+            id: self.id,
+            open: true,
+            on_open_change: None,
+            title: self.title,
+            description: self.description,
+            dismissible,
+            initial_focus: None,
+            size: DialogSize::Md,
+            side: None,
+            alert: self.alert,
+            style: self.style,
+            children: self.children,
+        };
+        dialog
+            .panel(
+                window.viewport_size(),
+                Close::Run(on_close),
+                window,
+                cx,
+            )
+            .size_full()
+            .when(dismissible, |panel| {
+                panel.on_key_down(move |event, window, cx| {
+                    if event.keystroke.key == "escape" {
+                        cx.stop_propagation();
+                        escape(window, cx);
+                    }
+                })
+            })
+    }
 }
 
 /// The row of actions at the end of a dialog, lined up at its end.
