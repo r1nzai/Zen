@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.45.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Scrollbars**: Zen's scrollbars by themselves, for a box its owner scrolls itself (a list that makes only the rows in view), over the edges of the box they're put in. `reach` lets the vertical one take the pointer past its edge, for one beside the edge of a maximized window.
+
 ## 0.44.0
 
 For GPUI only: the web library is still 0.27.0.

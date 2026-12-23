@@ -280,6 +280,32 @@ pub(crate) fn bars(
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement + use<> {
+    bars_reaching(
+        id,
+        handle,
+        vertical,
+        horizontal,
+        gutters,
+        foot,
+        px(0.0),
+        window,
+        cx,
+    )
+}
+
+/// [`bars`] whose vertical one takes the pointer `reach` past the right edge of its box too.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn bars_reaching(
+    id: ElementId,
+    handle: ScrollHandle,
+    vertical: bool,
+    horizontal: bool,
+    gutters: Gutters,
+    foot: f32,
+    reach: Pixels,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement + use<> {
     let color = cx.theme().tokens.tint.color(0.14);
     // Where along the thumb it's held.
     let held = window.use_keyed_state((id, "held"), cx, |_, _| None::<(Axis, Pixels)>);
@@ -326,7 +352,12 @@ pub(crate) fn bars(
             .into_iter()
             .flatten()
             .map(|bar| {
-                let hitbox = window.insert_hitbox(bar.whole, HitboxBehavior::Normal);
+                // A vertical one may take the pointer past its edge, up to a screen's.
+                let mut area = bar.whole;
+                if bar.axis == Axis::Vertical {
+                    area.size.width += reach;
+                }
+                let hitbox = window.insert_hitbox(area, HitboxBehavior::Normal);
                 (bar, hitbox)
             })
             .collect()
@@ -413,5 +444,81 @@ fn arrows(bar: &Bar, color: Hsla, window: &mut Window) {
         if let Ok(path) = path.build() {
             window.paint_path(path, color);
         }
+    }
+}
+
+/// The scrollbars of a box its owner scrolls itself (a list that makes only the rows in view,
+/// say), over the right and bottom edges of the box they're put in, after what scrolls. They
+/// show only while there's something to scroll; `foot` keeps the vertical one that far short of
+/// the bottom.
+#[derive(IntoElement)]
+pub struct Scrollbars {
+    id: ElementId,
+    handle: ScrollHandle,
+    vertical: bool,
+    horizontal: bool,
+    foot: f32,
+    reach: Pixels,
+}
+
+impl Scrollbars {
+    /// The vertical scrollbar of what `handle` scrolls.
+    pub fn new(id: impl Into<ElementId>, handle: &ScrollHandle) -> Self {
+        Self {
+            id: id.into(),
+            handle: handle.clone(),
+            vertical: true,
+            horizontal: false,
+            foot: 0.0,
+            reach: px(0.0),
+        }
+    }
+
+    /// The sideways one instead.
+    pub fn horizontal(mut self) -> Self {
+        (self.vertical, self.horizontal) = (false, true);
+        self
+    }
+
+    /// Both.
+    pub fn both(mut self) -> Self {
+        (self.vertical, self.horizontal) = (true, true);
+        self
+    }
+
+    /// Keeps the vertical one this many pixels short of the bottom (of a sideways one of its
+    /// own, say).
+    pub fn foot(mut self, foot: f32) -> Self {
+        self.foot = foot;
+        self
+    }
+
+    /// The vertical one takes the pointer this far past the right edge of its box too: for one
+    /// beside the right edge of a maximized window, so the screen's edge reaches it.
+    pub fn reach(mut self, reach: Pixels) -> Self {
+        self.reach = reach;
+        self
+    }
+
+    /// How much room a scrollbar takes beside what scrolls.
+    pub const fn room() -> Pixels {
+        px(BAR)
+    }
+}
+
+impl RenderOnce for Scrollbars {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let gutters = Gutters::of(&self.id, window, cx);
+        div().absolute().inset_0().child(bars_reaching(
+            self.id,
+            self.handle,
+            self.vertical,
+            self.horizontal,
+            gutters,
+            self.foot,
+            self.reach,
+            window,
+            cx,
+        ))
     }
 }

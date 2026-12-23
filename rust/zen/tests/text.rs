@@ -239,3 +239,39 @@ fn tab_goes_through_the_controls_and_selects_a_lines_text(cx: &mut TestAppContex
     press(cx, "shift-tab");
     assert_eq!(copied(cx).as_deref(), Some("one"));
 }
+
+/// The scrollbar of a list its owner scrolls itself: over the edge of the box it's in, the thumb
+/// drags what the handle scrolls, and it takes the pointer as far past the edge as it reaches.
+#[gpui::test]
+fn scrollbars_of_their_own_scroll_what_their_handle_does(cx: &mut TestAppContext) {
+    let handle = ScrollHandle::new();
+    let shown = handle.clone();
+    let cx = &mut stage(cx, move || {
+        div()
+            .relative()
+            .w(px(100.0))
+            .h(px(100.0))
+            .child(
+                gpui::StatefulInteractiveElement::track_scroll(
+                    gpui::StatefulInteractiveElement::overflow_y_scroll(
+                        gpui::InteractiveElement::id(div(), "list"),
+                    ),
+                    &shown,
+                )
+                .size_full()
+                .child(div().h(px(400.0))),
+            )
+            .child(Scrollbars::new("bars", &shown).reach(px(20.0)))
+    });
+    let none = Modifiers::default();
+    cx.simulate_mouse_down(at(95.0, 30.0), MouseButton::Left, none);
+    cx.run_until_parked_with_frame();
+    cx.simulate_mouse_move(at(95.0, 200.0), MouseButton::Left, none);
+    cx.run_until_parked_with_frame();
+    cx.simulate_mouse_up(at(95.0, 200.0), MouseButton::Left, none);
+    cx.run_until_parked_with_frame();
+    assert_eq!(handle.offset().y, px(-300.0));
+    // Past the box's edge, as far as it reaches: above the thumb, a page up.
+    click(cx, 110.0, 30.0);
+    assert!(handle.offset().y > px(-300.0), "{:?}", handle.offset());
+}

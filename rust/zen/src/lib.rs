@@ -212,7 +212,7 @@ pub use repeat::{MonthDay, Repeat, RepeatUnit, describe_repeat, next_occurrences
 pub use repeat_picker::RepeatPicker;
 pub use resizable::{ResizablePanel, ResizablePanelGroup};
 pub use rounded_clip::{RoundedClip, rounded_clip};
-pub use scroll::ScrollArea;
+pub use scroll::{ScrollArea, Scrollbars};
 pub use seek_bar::{SeekBar, SeekTimes, format_duration};
 pub use segmented::{Segmented, SegmentedItem};
 pub use select::{Select, SelectButton, SelectItem, SelectPanel};
