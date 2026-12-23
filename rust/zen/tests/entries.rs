@@ -159,6 +159,7 @@ fn a_field_frame_is_a_fields_box_around_its_children(cx: &mut TestAppContext) {
         gpui::InteractiveElement::debug_selector(
             div().child(
                 FieldFrame::new("f")
+                    .element(|el| gpui::InteractiveElement::debug_selector(el, || "box".into()))
                     .size(FieldSize::Sm)
                     .focused(true)
                     .w(px(200.0))
@@ -175,4 +176,9 @@ fn a_field_frame_is_a_fields_box_around_its_children(cx: &mut TestAppContext) {
     assert_eq!(frame.size.height, px(32.0));
     assert_eq!(frame.size.width, px(200.0));
     assert!(frame.contains(&inside.center()));
+    assert_eq!(
+        cx.debug_bounds("box"),
+        Some(frame),
+        "its element is the box"
+    );
 }

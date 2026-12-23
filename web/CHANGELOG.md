@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.44.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **FieldFrame** has `element`, to add what's the app's own to the box it draws (its keys, what a press in it does).
+
 ## 0.43.0
 
 For GPUI only: the web library is still 0.27.0.

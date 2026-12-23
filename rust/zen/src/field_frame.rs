@@ -1,8 +1,8 @@
 //! A text field's box by itself, for a text box its owner edits itself.
 
 use gpui::{
-    AnyElement, App, ElementId, IntoElement, ParentElement, RenderOnce, StyleRefinement, Window,
-    prelude::*,
+    AnyElement, App, Div, ElementId, IntoElement, ParentElement, RenderOnce, Stateful,
+    StyleRefinement, Window, prelude::*,
 };
 
 use crate::{
@@ -20,7 +20,10 @@ pub struct FieldFrame {
     look: FieldLook,
     style: StyleRefinement,
     children: Vec<AnyElement>,
+    element: Vec<MapElement>,
 }
+
+type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
 
 impl FieldFrame {
     pub fn new(id: impl Into<ElementId>) -> Self {
@@ -30,7 +33,15 @@ impl FieldFrame {
             look: FieldLook::default(),
             style: StyleRefinement::default(),
             children: Vec::new(),
+            element: Vec::new(),
         }
+    }
+
+    /// Adds to the box it draws what's the app's own, after Zen's look: its keys, what a press
+    /// in it does, what tests find it by. Each call adds to the ones before.
+    pub fn element(mut self, f: impl FnOnce(Stateful<Div>) -> Stateful<Div> + 'static) -> Self {
+        self.element.push(Box::new(f));
+        self
     }
 
     /// Height, matching Button's: sm (32px), default (40px) or lg (44px).
@@ -72,6 +83,7 @@ impl RenderOnce for FieldFrame {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let mut frame = field_box(self.id, &cx.theme().tokens, self.size, self.look);
         frame.style().refine(&self.style);
-        frame.children(self.children)
+        let frame = frame.children(self.children);
+        self.element.into_iter().fold(frame, |frame, f| f(frame))
     }
 }
