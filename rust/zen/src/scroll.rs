@@ -288,12 +288,15 @@ pub(crate) fn bars(
         gutters,
         foot,
         px(0.0),
+        None,
         window,
         cx,
     )
 }
 
-/// [`bars`] whose vertical one takes the pointer `reach` past the right edge of its box too.
+/// [`bars`] whose vertical one takes the pointer `reach` past the right edge of its box too, or,
+/// with `to_edge`, as far as the right edge of a maximized window when that is no further than
+/// `to_edge` away.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn bars_reaching(
     id: ElementId,
@@ -303,6 +306,7 @@ pub(crate) fn bars_reaching(
     gutters: Gutters,
     foot: f32,
     reach: Pixels,
+    to_edge: Option<Pixels>,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement + use<> {
@@ -355,7 +359,11 @@ pub(crate) fn bars_reaching(
                 // A vertical one may take the pointer past its edge, up to a screen's.
                 let mut area = bar.whole;
                 if bar.axis == Axis::Vertical {
-                    area.size.width += reach;
+                    let gap = window.viewport_size().width - area.right();
+                    let edge = to_edge
+                        .filter(|most| window.is_maximized() && gap > px(0.0) && gap <= *most)
+                        .map(|_| gap);
+                    area.size.width += edge.unwrap_or(reach);
                 }
                 let hitbox = window.insert_hitbox(area, HitboxBehavior::Normal);
                 (bar, hitbox)
@@ -459,6 +467,7 @@ pub struct Scrollbars {
     horizontal: bool,
     foot: f32,
     reach: Pixels,
+    to_edge: Option<Pixels>,
 }
 
 impl Scrollbars {
@@ -471,6 +480,7 @@ impl Scrollbars {
             horizontal: false,
             foot: 0.0,
             reach: px(0.0),
+            to_edge: None,
         }
     }
 
@@ -500,6 +510,13 @@ impl Scrollbars {
         self
     }
 
+    /// The vertical one takes the pointer as far as the right edge of a maximized window, when
+    /// that is no further than `within` away: the screen's edge reaches it.
+    pub fn to_window_edge(mut self, within: Pixels) -> Self {
+        self.to_edge = Some(within);
+        self
+    }
+
     /// How much room a scrollbar takes beside what scrolls.
     pub const fn room() -> Pixels {
         px(BAR)
@@ -517,6 +534,7 @@ impl RenderOnce for Scrollbars {
             gutters,
             self.foot,
             self.reach,
+            self.to_edge,
             window,
             cx,
         ))

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.46.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Scrollbars** has `to_window_edge`: the vertical one takes the pointer as far as the right edge of a maximized window, when that's near, so the screen's edge reaches it.
+
 ## 0.45.0
 
 For GPUI only: the web library is still 0.27.0.
