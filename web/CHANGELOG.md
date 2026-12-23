@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.47.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **FieldFrame** has `into_div`: the box itself, for an owner that builds the rest of it in place, on a long chain of handlers that need its own context.
+
 ## 0.46.0
 
 For GPUI only: the web library is still 0.27.0.

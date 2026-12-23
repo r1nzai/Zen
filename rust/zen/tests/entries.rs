@@ -182,3 +182,33 @@ fn a_field_frame_is_a_fields_box_around_its_children(cx: &mut TestAppContext) {
         "its element is the box"
     );
 }
+
+/// A field's box taken as a div, for an owner that builds on it in place: the same box, with what
+/// the owner adds after.
+#[gpui::test]
+fn a_field_frame_taken_as_a_div_is_the_same_box(cx: &mut TestAppContext) {
+    use gpui::{App, IntoElement, RenderOnce, Window};
+    #[derive(IntoElement)]
+    struct Built;
+    impl RenderOnce for Built {
+        fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+            gpui::InteractiveElement::debug_selector(
+                FieldFrame::new("f")
+                    .size(FieldSize::Sm)
+                    .w(px(200.0))
+                    .into_div(cx),
+                || "box".into(),
+            )
+            .child(gpui::InteractiveElement::debug_selector(
+                div().w(px(40.0)).h(px(16.0)),
+                || "inside".into(),
+            ))
+        }
+    }
+    let cx = &mut stage(cx, || Built);
+    let frame = cx.debug_bounds("box").expect("drawn");
+    let inside = cx.debug_bounds("inside").expect("drawn");
+    assert_eq!(frame.size.height, px(32.0));
+    assert_eq!(frame.size.width, px(200.0));
+    assert!(frame.contains(&inside.center()));
+}
