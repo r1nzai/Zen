@@ -146,6 +146,13 @@ impl OneOf {
         self.handles[i].clone().tab_stop(self.tab_stop == Some(i))
     }
 
+    /// Chooses option `i` and leaves the keyboard where it is, for a group that isn't a Tab stop.
+    pub fn choose(&self, i: usize, window: &mut Window, cx: &mut App) {
+        if self.chosen != Some(i) {
+            (self.choose)(i, window, cx);
+        }
+    }
+
     /// Focuses and chooses option `i`, as a click on it does.
     pub fn pick(&self, i: usize, window: &mut Window, cx: &mut App) {
         self.handles[i].focus(window, cx);

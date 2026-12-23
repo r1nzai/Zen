@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Segmented** has `focusable(false)`, for a toolbar whose own keys move between its controls: no option is a Tab stop, and a click chooses without taking the keyboard.
+- **SegmentedItem** has `element`, to add what's the app's own to the option it draws (keys, a tooltip, a size of its own), and `debug_selector`.
+
 ## 0.34.1
 
 For GPUI only: the web library is still 0.27.0.

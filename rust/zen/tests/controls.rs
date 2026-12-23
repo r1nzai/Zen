@@ -397,3 +397,47 @@ fn a_switch_and_a_checkbox_can_leave_the_keyboard_where_it_is(cx: &mut TestAppCo
         "a click focuses neither"
     );
 }
+
+/// A toolbar's segmented control leaves the keyboard where it is, and each option takes what's
+/// the app's own.
+#[gpui::test]
+fn a_toolbar_segmented_control_leaves_the_keyboard_where_it_is(cx: &mut TestAppContext) {
+    let (chosen, tipped) = (log(), log());
+    let (c, t) = (chosen.clone(), tipped.clone());
+    let cx = &mut stage(cx, move || {
+        let (c, t) = (c.clone(), t.clone());
+        Segmented::new(
+            "view",
+            ["list", "grid"].map(|v| {
+                let t = t.clone();
+                SegmentedItem::new(v)
+                    .debug_selector(move || format!("view-{v}"))
+                    .element(move |el| {
+                        el.on_mouse_down(gpui::MouseButton::Left, move |_, _, _| {
+                            t.borrow_mut().push(v)
+                        })
+                    })
+                    .child(v)
+            }),
+        )
+        .focusable(false)
+        .default_value("list")
+        .on_change(move |v, _, _| c.borrow_mut().push(v.to_string()))
+    });
+    press(cx, "tab");
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "no option is a Tab stop"
+    );
+    let grid = cx
+        .debug_bounds("view-grid")
+        .expect("found by its selector")
+        .center();
+    click(cx, f32::from(grid.x), f32::from(grid.y));
+    assert_eq!(*chosen.borrow(), ["grid"]);
+    assert_eq!(*tipped.borrow(), ["grid"]);
+    assert!(
+        cx.update(|window, cx| window.focused(cx)).is_none(),
+        "a click focuses none"
+    );
+}
