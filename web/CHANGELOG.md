@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.32.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **Button**: each call of `element` adds to the ones before, where the last one replaced them.
+- **Button**: one disabled while it has the keyboard keeps it, out of Tab's way, when it was given a `focus_handle`, rather than leaving nothing focused.
+
 ## 0.32.0
 
 For GPUI only: the web library is still 0.27.0.
