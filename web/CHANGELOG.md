@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.37.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** keeps the size its owner gives it (it filled its window whatever it was given), and with a most height it's as tall as its items, up to that.
+- **MenuPanel**'s lit item (`highlighted`) is scrolled into view when it changes, as a focused one is.
+
 ## 0.37.0
 
 For GPUI only: the web library is still 0.27.0.

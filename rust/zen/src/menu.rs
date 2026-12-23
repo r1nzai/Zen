@@ -463,6 +463,8 @@ struct Items {
     /// The item its owner has the highlight on, for a panel in a window that doesn't take the
     /// keyboard (see `MenuPanel::highlighted`).
     lit: Option<usize>,
+    /// The lit item last scrolled into view.
+    shown_lit: Option<usize>,
 }
 
 impl Items {
@@ -644,6 +646,16 @@ impl MenuContext {
         });
         if let Some(edge) = edge.filter(|_| self.popup.read(cx).is_open()) {
             self.focus_edge(edge, window, cx);
+        }
+        // An item its owner lit, as focus does, is scrolled into view once.
+        let lit = self.items.update(cx, |items, _| {
+            let lit = items.lit;
+            (lit != std::mem::replace(&mut items.shown_lit, lit))
+                .then_some(lit)
+                .flatten()
+        });
+        if let Some(choice) = lit.and_then(|lit| self.choices.get(lit)) {
+            self.items.read(cx).scroll.scroll_to_item(choice.row);
         }
         let (typing, keys) = (self.clone(), self.clone());
         let mut shell = menu_look(div().id((id.clone(), "menu")), cx.theme())
@@ -1150,11 +1162,18 @@ impl RenderOnce for MenuPanel {
             mut entries,
             build,
             label,
-            style,
+            style: owner_style,
             ..
         } = self.list;
         entries.extend(build.map(|build| build(window, cx)).into_iter().flatten());
         let id = self.id;
+        // It fills its window, unless its owner sizes it, e.g. to fit its window to it; with a
+        // most height it's as tall as its items, up to that.
+        let mut style = div().size_full().style().clone();
+        if owner_style.max_size.height.is_some() {
+            style.size.height = None;
+        }
+        style.refine(&owner_style);
         let Panel {
             shell, children, ..
         } = Popup::within(&popup, || {
@@ -1162,7 +1181,6 @@ impl RenderOnce for MenuPanel {
         });
         let panel = popup.read(cx).panel.clone();
         shell
-            .size_full()
             .track_focus(&panel)
             .children(children)
             .on_key_down(move |event, window, cx| {

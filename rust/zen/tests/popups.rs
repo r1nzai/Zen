@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::time::Duration;
+use std::{rc::Rc, time::Duration};
 
 use common::*;
 use gpui::{
@@ -395,4 +395,38 @@ fn a_menu_panel_can_take_its_highlight_from_its_owner(cx: &mut TestAppContext) {
     let delete = cx.debug_bounds("delete").expect("drawn").center();
     click(cx, f32::from(delete.x), f32::from(delete.y));
     assert_eq!(*chosen.borrow(), ["delete"]);
+}
+
+/// A menu panel its owner sizes keeps that size, and the item its owner lights is scrolled into
+/// view, as a focused one is.
+#[gpui::test]
+fn a_menu_panel_keeps_its_owners_size_and_shows_the_lit_item(cx: &mut TestAppContext) {
+    let lit = Rc::new(std::cell::Cell::new(None));
+    let l = lit.clone();
+    let cx = &mut stage(cx, move || {
+        let items = (0..30).map(|n| {
+            MenuItem::new(format!("Folder {n}")).element(move |row| {
+                gpui::InteractiveElement::debug_selector(row, move || format!("row-{n}"))
+            })
+        });
+        let panel = MenuPanel::new("m")
+            .highlighted(l.get())
+            .items(items)
+            .w(px(300.0))
+            .max_h(px(200.0));
+        gpui::InteractiveElement::debug_selector(div().child(panel), || "panel".into())
+    });
+    let panel = cx.debug_bounds("panel").expect("drawn");
+    assert_eq!(panel.size.width, px(300.0), "as wide as it's made");
+    // Its border is on the outside of the list that scrolls.
+    assert!(panel.size.height <= px(202.0), "no taller than it's let be");
+    lit.set(Some(25));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked_with_frame();
+    cx.run_until_parked_with_frame();
+    let row = cx.debug_bounds("row-25").expect("drawn");
+    assert!(
+        row.bottom() <= panel.bottom() && row.top() >= panel.top(),
+        "{row:?} in {panel:?}"
+    );
 }
