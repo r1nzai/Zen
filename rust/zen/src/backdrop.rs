@@ -4,10 +4,11 @@
 use std::{collections::HashMap, time::Duration};
 
 use gpui::{
-    Animation, AnimationExt, App, Background, Bounds, ColorSpace, Div, Global, GradientPosition,
-    Hsla, IntoElement, LayerEffects, ParentElement, Pixels, RadialExtent, RadialShape, RenderOnce,
-    SharedString, Size, Styled, TransformationMatrix, Window, black, canvas, div, dot_grid, fill,
-    linear_color_stop, point, px, radial_gradient, size, transparent_black, white,
+    Animation, AnimationExt, App, Background, Bounds, ColorSpace, ContentMask, Div, Global,
+    GradientPosition, Hsla, IntoElement, LayerEffects, ParentElement, Pixels, Point, RadialExtent,
+    RadialShape, RenderOnce, SharedString, Size, Styled, TransformationMatrix, Window, black,
+    canvas, div, dot_grid, fill, linear_color_stop, point, px, radial_gradient, size,
+    transparent_black, white,
 };
 
 use crate::{ActiveTheme, Tokens, pointer::pointer_light};
@@ -241,6 +242,46 @@ fn cover(path: &SharedString, bounds: Bounds<Pixels>, cx: &mut App) -> Option<Bo
     ))
 }
 
+/// The light around the pointer, showing through what `lines` paints.
+fn light_contours(
+    bounds: Bounds<Pixels>,
+    at: Point<Pixels>,
+    lit: f32,
+    t: &Tokens,
+    window: &mut Window,
+    lines: impl FnOnce(&mut Window),
+) {
+    const RADIUS: f32 = 420.0;
+    const END: f32 = 0.7;
+    let local = at - bounds.origin;
+    let light = radial_gradient(
+        RadialShape::Circle(px(RADIUS)),
+        GradientPosition::offset(local.x, local.y),
+        &[
+            linear_color_stop(t.glow.color(0.9), 0.0),
+            linear_color_stop(t.glow_2.color(0.3), 0.45),
+            linear_color_stop(transparent_black(), END),
+        ],
+    )
+    .color_space(ColorSpace::Oklab);
+    let effects = LayerEffects {
+        opacity: 0.6 * t.topo_strength * t.glow_strength * lit,
+        ..Default::default()
+    };
+    // A pixel more, as the mask snaps to whole ones.
+    let reach = px(RADIUS * END + 1.0);
+    let mask = ContentMask {
+        bounds: Bounds::centered_at(at, size(reach * 2.0, reach * 2.0)),
+    };
+    window.with_content_mask(Some(mask), |window| {
+        window.paint_masked_effects(
+            effects,
+            |window| window.paint_quad(fill(bounds, light)),
+            lines,
+        );
+    });
+}
+
 impl RenderOnce for Backdrop {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
@@ -311,24 +352,9 @@ impl RenderOnce for Backdrop {
                         paint_lines(window, t.tint.color(0.1 * t.topo_strength), cx);
                         // …and lit up around the pointer in the glow colour.
                         if lit > 0.0 {
-                            let light = radial_gradient(
-                                RadialShape::Circle(px(420.0)),
-                                GradientPosition::offset(local.x, local.y),
-                                &[
-                                    linear_color_stop(t.glow.color(0.9), 0.0),
-                                    linear_color_stop(t.glow_2.color(0.3), 0.45),
-                                    linear_color_stop(transparent_black(), 0.7),
-                                ],
-                            )
-                            .color_space(ColorSpace::Oklab);
-                            window.paint_masked_effects(
-                                LayerEffects {
-                                    opacity: 0.6 * t.topo_strength * t.glow_strength * lit,
-                                    ..Default::default()
-                                },
-                                |window| window.paint_quad(fill(bounds, light)),
-                                |window| paint_lines(window, white(), cx),
-                            );
+                            light_contours(bounds, at, lit, &t, window, |window| {
+                                paint_lines(window, white(), cx)
+                            });
                         }
                     }
                 }
@@ -358,5 +384,40 @@ impl RenderOnce for Backdrop {
             .child(drifting_layers)
             .child(lines)
             .child(vignette)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{cell::Cell, rc::Rc};
+
+    use gpui::{AvailableSpace, TestAppContext};
+
+    use super::*;
+
+    #[gpui::test]
+    fn the_light_in_the_contours_is_drawn_only_where_it_reaches(cx: &mut TestAppContext) {
+        let drawn = Rc::new(Cell::new(None));
+        let seen = drawn.clone();
+        let mut cx = cx.add_empty_window();
+        let whole = size(px(1600.0), px(900.0));
+        cx.draw(
+            point(px(0.0), px(0.0)),
+            whole.map(AvailableSpace::Definite),
+            move |_, _| {
+                canvas(
+                    |_, _, _| {},
+                    move |_, _, window, _| {
+                        let page = Bounds::new(Default::default(), whole);
+                        let at = point(px(800.0), px(450.0));
+                        light_contours(page, at, 1.0, &Tokens::dark(), window, |window| {
+                            seen.set(Some(window.content_mask().bounds.size));
+                        });
+                    },
+                )
+                .size_full()
+            },
+        );
+        assert_eq!(drawn.get(), Some(size(px(590.0), px(590.0))));
     }
 }
