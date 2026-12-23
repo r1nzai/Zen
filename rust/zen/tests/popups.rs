@@ -435,7 +435,7 @@ fn a_menu_panel_keeps_its_owners_size_and_scroll_and_shows_the_lit_item(cx: &mut
 }
 
 /// A menu panel its owner lights, as under a text box, leaves the keyboard where it is as it
-/// opens.
+/// opens and when its items are pressed.
 #[gpui::test]
 fn a_menu_panel_its_owner_lights_leaves_the_focus_where_it_is(cx: &mut TestAppContext) {
     let typing = cx.update(|cx| cx.focus_handle());
@@ -445,7 +445,9 @@ fn a_menu_panel_its_owner_lights_leaves_the_focus_where_it_is(cx: &mut TestAppCo
         let panel = o.get().then(|| {
             MenuPanel::new("m")
                 .highlighted(Some(0))
-                .item(MenuItem::new("Documents"))
+                .item(MenuItem::new("Documents").element(|row| {
+                    gpui::InteractiveElement::debug_selector(row, || "documents".into())
+                }))
                 .w(px(200.0))
         });
         gpui::InteractiveElement::track_focus(div(), &t)
@@ -460,5 +462,13 @@ fn a_menu_panel_its_owner_lights_leaves_the_focus_where_it_is(cx: &mut TestAppCo
     assert!(
         cx.update(|window, _| typing.is_focused(window)),
         "the text box keeps the keys"
+    );
+    // A press on an item doesn't take them either.
+    let at = cx.debug_bounds("documents").expect("drawn").center();
+    cx.simulate_mouse_down(at, gpui::MouseButton::Left, gpui::Modifiers::none());
+    cx.run_until_parked_with_frame();
+    assert!(
+        cx.update(|window, _| typing.is_focused(window)),
+        "still the text box's"
     );
 }

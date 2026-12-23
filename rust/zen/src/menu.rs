@@ -465,6 +465,8 @@ struct Items {
     lit: Option<usize>,
     /// The lit item last scrolled into view.
     shown_lit: Option<usize>,
+    /// Its owner lights its items and keeps the keys: they never take the focus.
+    owned: bool,
 }
 
 impl Items {
@@ -806,6 +808,7 @@ impl MenuContext {
     ) -> Stateful<Div> {
         let t = cx.theme().tokens;
         let focus = &self.items.read(cx).handles[at];
+        let owned = self.items.read(cx).owned;
         let lit = t.tint.color(0.07);
         div()
             .id(id)
@@ -827,6 +830,8 @@ impl MenuContext {
                 if disabled {
                     r.layer_opacity(0.5)
                         .cursor(CursorStyle::OperationNotAllowed)
+                } else if owned {
+                    r.cursor(CursorStyle::PointingHand)
                 } else {
                     r.track_focus(focus).cursor(CursorStyle::PointingHand)
                 }
@@ -1134,7 +1139,7 @@ impl MenuPanel {
 
     /// Its owner moves the highlight, counting its items from 0 (separators aside): for a menu
     /// whose keys stay with its owner, in a window that doesn't take the keyboard or under a text
-    /// box that keeps it. It leaves the focus where it is.
+    /// box that keeps it. It leaves the focus where it is, and its items never take it.
     pub fn highlighted(mut self, item: Option<usize>) -> Self {
         self.highlighted = Some(item);
         self
@@ -1169,6 +1174,7 @@ impl RenderOnce for MenuPanel {
             if let Some(lit) = lit {
                 items.lit = lit;
             }
+            items.owned = lit.is_some();
             if let Some(scroll) = scroll {
                 items.scroll = scroll;
             }
@@ -1199,7 +1205,8 @@ impl RenderOnce for MenuPanel {
         });
         let panel = popup.read(cx).panel.clone();
         shell
-            .track_focus(&panel)
+            // Its owner keeping the keys, a press in it doesn't take them either.
+            .when(lit.is_none(), |shell| shell.track_focus(&panel))
             .children(children)
             .on_key_down(move |event, window, cx| {
                 if event.keystroke.key == "escape" {

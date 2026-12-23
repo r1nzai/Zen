@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.2
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- **MenuPanel** whose owner lights its items doesn't take the focus when one of them is pressed either.
+
 ## 0.38.1
 
 For GPUI only: the web library is still 0.27.0.
