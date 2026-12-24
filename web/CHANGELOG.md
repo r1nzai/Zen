@@ -5,6 +5,7 @@
 ### GPUI
 
 - **NavigationMenu**: a label's chevron stays muted while its panel is open, as on the web, rather than turning white, and the link to the page you're on keeps its tint while pointed at.
+- The mark of the link, tab or row you leave fades at once. After the first change its fade could start over every frame, taking seconds and redrawing all the while.
 - **NavigationMenu**, **MenuSub**: a long press that moved a little closed the panel the pointer had opened.
 - Glows and shadows are as even at the corners and ends of a box as along its sides, as in a browser. Around a button or a toast they were up to a third too faint there.
 - **Less drawing, the same look**: glass blurs only what shows through it (three panels on a 4K screen take a third of the GPU time they did), and a popup that has faded out takes none.
