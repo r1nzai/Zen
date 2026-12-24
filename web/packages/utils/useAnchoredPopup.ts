@@ -230,7 +230,10 @@ export function useAnchorFallback(ref: RefObject<HTMLElement | null>) {
     // After the placing above, so it measures where the popup ended up.
     useEffect(() => {
         const popup = ref.current;
-        return popup ? popupMotion(popup, () => nativeAnchors() && !fixedAnchorsBroken()) : undefined;
+        if (!popup) return;
+        return popupMotion(popup, () => {
+            if (!nativeAnchors() || fixedAnchorsBroken()) placeAgainstTrigger(popup);
+        });
     }, [ref]);
 }
 

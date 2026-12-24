@@ -326,10 +326,10 @@ function resizing(popup: HTMLElement) {
 }
 
 /**
- * Moves `popup` as it opens, shuts and changes size. `placed` says whether the browser has it in
- * its place as soon as it's shown. Returns what stops it.
+ * Moves `popup` as it opens, shuts and changes size. `place` puts it at its trigger where the
+ * browser doesn't. Returns what stops it.
  */
-export function popupMotion(popup: HTMLElement, placed: () => boolean) {
+export function popupMotion(popup: HTMLElement, place: () => void) {
     const tooltip = popup.getAttribute('role') === 'tooltip';
     const before = (e: Event) => {
         const opens = (e as ToggleEvent).newState === 'open';
@@ -345,10 +345,11 @@ export function popupMotion(popup: HTMLElement, placed: () => boolean) {
             }
             if (!handedTo.has(popup)) return;
         } else if (!moves(popup)) return;
-        if (opens && handedTo.has(popup) && placed()) {
+        if (opens && handedTo.has(popup)) {
             // Before a frame is drawn without it: the toggle event can come after one.
             queueMicrotask(() => {
                 if (!popup.matches(':popover-open') || !handedTo.has(popup)) return;
+                place();
                 open(popup);
                 movedOn.add(popup);
             });

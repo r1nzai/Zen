@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Kotlin
+
+- **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
+
+## 0.58.0
+
+The web library goes from 0.27.0 to 0.58.0: from here both have one number.
+
 ### Web and GPUI
 
 - **Tooltip**: a window has one, shared by every trigger in it with nothing to wrap them in. It opens once the pointer has rested on a trigger for 400ms (`openDelay`, `open_delay_ms`), so crossing a row of icons shows nothing. From there it goes with the pointer: it glides to the next trigger, eases to its new size and swaps its words, never closing between. For 300ms after the pointer leaves, another still opens at once.
@@ -15,10 +23,6 @@
 ### GPUI
 
 - **Input**, **InputGroup**, **Select** and every other field: given corners of its own (`rounded_full()`), a field's focused border and the pointer light along it follow them. They kept the theme's radius, a second outline showing at the ends of a pill.
-
-### Kotlin
-
-- **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
 
 ## 0.57.0
 

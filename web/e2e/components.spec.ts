@@ -837,7 +837,7 @@ for (const native of [true, false]) {
         });
         await bar.getByRole('button', { name: 'Add to favourites' }).hover();
         await expect(tip).toHaveCount(1);
-        if (native) expect(new Set(await frames)).toEqual(new Set([1]));
+        expect(new Set(await frames)).toEqual(new Set([1]));
         await under('Add to favourites');
         // At the window's edge it keeps clear of it.
         await bar.evaluate((e) => {
