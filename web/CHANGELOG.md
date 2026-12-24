@@ -6,6 +6,14 @@
 
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
 
+## 0.57.1
+
+For GPUI only: the web library is still 0.27.0.
+
+### GPUI
+
+- On r1nzai/gpui `f4bc0e3c`: the fork's `zen` branch with Zed's GPUI of 23 December 2026 merged in. Copying and pasting go through `read_clipboard` and `write_clipboard` with `ClipboardKind::Standard`, Zed's new names for the clipboard calls.
+
 ## 0.57.0
 
 For GPUI only: the web library is still 0.27.0.

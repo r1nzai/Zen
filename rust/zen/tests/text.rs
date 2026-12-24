@@ -4,8 +4,9 @@ mod common;
 
 use common::*;
 use gpui::{
-    ClipboardItem, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement,
-    ScrollDelta, ScrollEvent, ScrollHandle, Styled, TestAppContext, VisualTestContext, div, px,
+    ClipboardItem, ClipboardKind, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    ParentElement, ScrollDelta, ScrollEvent, ScrollHandle, Styled, TestAppContext,
+    VisualTestContext, div, px,
 };
 use zen::*;
 
@@ -32,7 +33,7 @@ fn click_times(cx: &mut VisualTestContext, x: f32, y: f32, times: usize) {
 fn copied(cx: &mut VisualTestContext) -> Option<String> {
     cx.simulate_keystrokes("ctrl-c");
     cx.run_until_parked_with_frame();
-    cx.update(|_, cx| cx.read_from_clipboard())
+    cx.update(|_, cx| cx.read_clipboard(ClipboardKind::Standard))
         .and_then(|item| item.text())
 }
 
@@ -97,7 +98,12 @@ fn pastes_go_on_one_line_and_no_longer_than_allowed(cx: &mut TestAppContext) {
     let (seen, mut cx) = field(cx, |i| i.max_length(6));
     let cx = &mut cx;
     click(cx, 100.0, 20.0);
-    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("ab\r\ncd\nefgh".into())));
+    cx.update(|_, cx| {
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            ClipboardItem::new_string("ab\r\ncd\nefgh".into()),
+        )
+    });
     press(cx, "ctrl-v");
     assert_eq!(last(&seen), "abcdef");
 }
