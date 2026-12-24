@@ -3,11 +3,11 @@
 use std::time::Duration;
 
 use gpui::{
-    BoxShadow, Corners, Div, Edges, ElementId, Hsla, Pixels, Stateful, StatefulInteractiveElement,
-    StyleRefinement, Styled, div, hsla, prelude::*, px,
+    AbsoluteLength, BoxShadow, Corners, Div, Edges, ElementId, Hsla, Pixels, Stateful,
+    StatefulInteractiveElement, StyleRefinement, Styled, div, hsla, prelude::*, px,
 };
 
-use crate::{Tokens, css_shadow, motion::ease, pointer::edge_light_layer};
+use crate::{Tokens, css_shadow, motion::ease, pointer::edge_light_along};
 
 /// What an app adds to the element a component draws (its `element`).
 pub(crate) type MapElement = Box<dyn FnOnce(Stateful<Div>) -> Stateful<Div>>;
@@ -91,12 +91,14 @@ pub(crate) struct FieldLook {
 
 /// A text field's box (FIELD in the web library): faintly tinted, with a border the pointer light
 /// runs along, brighter on hover; focused, a glowing border and halo; invalid, red. Its height and
-/// side padding come from `size`; children go inside, in a row.
+/// side padding come from `size`; children go inside, in a row. Its edge follows the corners the
+/// owner's `style` asks for, which goes on the box afterwards.
 pub(crate) fn field_box(
     id: impl Into<ElementId>,
     t: &Tokens,
     size: FieldSize,
     look: FieldLook,
+    style: &StyleRefinement,
 ) -> Stateful<Div> {
     let radius = px(t.radius);
     let FieldLook {
@@ -142,14 +144,19 @@ pub(crate) fn field_box(
             field.hover(move |s| s.border_color(hover_under))
         })
         .when(disabled, |field| field.layer_opacity(0.5))
-        .child(edge_cover(id, radius, over));
+        .child(edge_cover(id, given_corners(style, radius), over));
     transition(field, 200)
 }
 
 /// The corners a style asks for, `radius` where it doesn't say.
 pub(crate) fn corners(style: &StyleRefinement, radius: Pixels, rem: Pixels) -> Corners<Pixels> {
+    given_corners(style, radius).map(|r| r.to_pixels(rem))
+}
+
+/// [`corners`], in the lengths they were given in.
+pub(crate) fn given_corners(style: &StyleRefinement, radius: Pixels) -> Corners<AbsoluteLength> {
     let given = &style.corner_radii;
-    let or = |given: Option<gpui::AbsoluteLength>| given.map_or(radius, |r| r.to_pixels(rem));
+    let or = |given: Option<AbsoluteLength>| given.unwrap_or(radius.into());
     Corners {
         top_left: or(given.top_left),
         top_right: or(given.top_right),
@@ -159,8 +166,11 @@ pub(crate) fn corners(style: &StyleRefinement, radius: Pixels, rem: Pixels) -> C
 }
 
 /// The pointer light along a field's border, under `over`: the border drawn over it all.
-pub(crate) fn edge_cover(id: ElementId, radius: Pixels, over: Hsla) -> impl IntoElement {
-    let corners = Corners::all(radius);
+pub(crate) fn edge_cover(
+    id: ElementId,
+    corners: Corners<AbsoluteLength>,
+    over: Hsla,
+) -> impl IntoElement {
     let ring = Edges::all(px(1.0));
     let outside = |e: Div| {
         e.absolute()
@@ -172,11 +182,14 @@ pub(crate) fn edge_cover(id: ElementId, radius: Pixels, over: Hsla) -> impl Into
     div()
         .absolute()
         .inset_0()
-        .child(outside(div()).child(edge_light_layer(corners, ring).size_full()))
+        .child(outside(div()).child(edge_light_along(corners, ring).size_full()))
         .child(transition(
             outside(div())
                 .id((id, "cover"))
-                .rounded(radius)
+                .rounded_tl(corners.top_left)
+                .rounded_tr(corners.top_right)
+                .rounded_br(corners.bottom_right)
+                .rounded_bl(corners.bottom_left)
                 .border_1()
                 .border_color(over),
             200,

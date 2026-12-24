@@ -257,7 +257,10 @@ impl RenderOnce for Input {
         let t = cx.theme().tokens;
         let control = self.text.resolve(&self.id, window, cx);
         let mut field = control
-            .attach(field_box(self.id, &t, self.size, control.look), cx)
+            .attach(
+                field_box(self.id, &t, self.size, control.look, &self.style),
+                cx,
+            )
             .w_full()
             .line_height(gpui::px(20.0))
             .child(div().flex_1().min_w_0().child(control.text()));

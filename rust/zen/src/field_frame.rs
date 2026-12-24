@@ -67,7 +67,13 @@ impl FieldFrame {
     /// The box itself, Zen's look and what was given so far, for an owner that builds the rest of
     /// it on the div in place (a long chain of handlers that need the owner's context).
     pub fn into_div(self, cx: &App) -> Stateful<Div> {
-        let mut frame = field_box(self.id, &cx.theme().tokens, self.size, self.look);
+        let mut frame = field_box(
+            self.id,
+            &cx.theme().tokens,
+            self.size,
+            self.look,
+            &self.style,
+        );
         frame.style().refine(&self.style);
         let frame = frame.children(self.children);
         self.element.into_iter().fold(frame, |frame, f| f(frame))

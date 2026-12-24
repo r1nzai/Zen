@@ -61,9 +61,15 @@ impl RenderOnce for Textarea {
                 .text_size(px(14.0))
                 .text_color(t.foreground.color(1.0))
         } else {
-            field_box(self.id.clone(), &t, FieldSize::Default, control.look)
-                .items_start()
-                .p(px(0.0))
+            field_box(
+                self.id.clone(),
+                &t,
+                FieldSize::Default,
+                control.look,
+                &self.style,
+            )
+            .items_start()
+            .p(px(0.0))
         };
         let mut shell = control
             .attach(shell, cx)

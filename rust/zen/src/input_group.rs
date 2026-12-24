@@ -95,7 +95,7 @@ impl RenderOnce for InputGroup {
             border: self.border,
         };
         let (input, disabled) = (field.focus.clone(), field.disabled);
-        let mut shell = field_box(self.id, &t, self.size, look)
+        let mut shell = field_box(self.id, &t, self.size, look, &self.style)
             .track_focus(&group)
             .w_full()
             .gap(px(6.0))

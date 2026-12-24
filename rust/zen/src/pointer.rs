@@ -8,10 +8,10 @@ use std::{
 };
 
 use gpui::{
-    App, BackgroundClip, BorderStyle, Bounds, ColorSpace, Corners, DispatchPhase, Div, Edges,
-    Global, GradientPosition, Hsla, IntoElement, MouseExitEvent, MouseMoveEvent, ParentElement,
-    Pixels, Point, RadialShape, RenderOnce, Styled, Window, WindowId, canvas, linear_color_stop,
-    px, quad, radial_gradient, transparent_black,
+    AbsoluteLength, App, BackgroundClip, BorderStyle, Bounds, ColorSpace, Corners, DispatchPhase,
+    Div, Edges, Global, GradientPosition, Hsla, IntoElement, MouseExitEvent, MouseMoveEvent,
+    ParentElement, Pixels, Point, RadialShape, RenderOnce, Styled, Window, WindowId, canvas,
+    linear_color_stop, px, quad, radial_gradient, transparent_black,
 };
 
 use crate::styles::corners;
@@ -183,6 +183,14 @@ pub(crate) fn edge_light_layer(
     corner_radii: Corners<Pixels>,
     border_widths: Edges<Pixels>,
 ) -> gpui::Canvas<()> {
+    edge_light_along(corner_radii.map(|r| (*r).into()), border_widths)
+}
+
+/// [`edge_light_layer`] along corners as a style gives them.
+pub(crate) fn edge_light_along(
+    corner_radii: Corners<AbsoluteLength>,
+    border_widths: Edges<Pixels>,
+) -> gpui::Canvas<()> {
     canvas(
         |_, _, _| {},
         move |bounds: Bounds<Pixels>, _, window, cx| {
@@ -210,7 +218,9 @@ pub(crate) fn edge_light_layer(
             window.paint_quad(
                 quad(
                     bounds,
-                    corner_radii.clamp_radii_for_quad_size(bounds.size),
+                    corner_radii
+                        .map(|r| r.to_pixels(window.rem_size()))
+                        .clamp_radii_for_quad_size(bounds.size),
                     edge_light(
                         t.glow.color(0.7 * strength),
                         t.glow_2.color(0.2 * strength),

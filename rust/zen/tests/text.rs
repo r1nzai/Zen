@@ -275,3 +275,47 @@ fn scrollbars_of_their_own_scroll_what_their_handle_does(cx: &mut TestAppContext
     click(cx, 110.0, 30.0);
     assert!(handle.offset().y > px(-300.0), "{:?}", handle.offset());
 }
+
+#[gpui::test]
+fn a_fields_lit_edge_follows_the_corners_it_is_given(cx: &mut TestAppContext) {
+    fn check<E: gpui::IntoElement>(
+        cx: &mut TestAppContext,
+        what: &str,
+        field: impl Fn() -> E + 'static,
+    ) {
+        let cx = &mut stage(cx, field);
+        click(cx, 100.0, 20.0);
+        run(cx, &[150, 150]);
+        cx.update(|window, _| {
+            let scale = window.scale_factor();
+            // The border over the box, which only shows while the field has the focus.
+            let lit: Vec<_> = (window.painted_quads().into_iter())
+                .filter(|quad| {
+                    quad.bounds.size.width.as_f32() == 200.0 * scale
+                        && quad.border_widths.top.as_f32() > 0.0
+                        && quad.border_color.a > 0.5
+                })
+                .collect();
+            assert!(!lit.is_empty(), "{what}: it has the focus");
+            for quad in &lit {
+                assert_eq!(quad.corner_radii.top_right.as_f32(), 20.0 * scale, "{what}");
+            }
+        });
+    }
+    check(cx, "Input", || Input::new("i").w(px(200.0)).rounded_full());
+    check(cx, "InputGroup", || {
+        InputGroup::new("g")
+            .w(px(200.0))
+            .rounded_full()
+            .child(InputGroupInput::new("i"))
+    });
+    check(cx, "TimeField", || {
+        TimeField::new("t").w(px(200.0)).rounded_full()
+    });
+    check(cx, "FieldFrame", || {
+        FieldFrame::new("f")
+            .focused(true)
+            .w(px(200.0))
+            .rounded_full()
+    });
+}

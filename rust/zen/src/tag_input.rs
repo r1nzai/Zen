@@ -316,28 +316,34 @@ impl RenderOnce for TagInput {
         let tags: Vec<_> = tags.collect();
 
         let focus_input = input.clone();
-        let mut shell = field_box((self.id.clone(), "field"), &t, FieldSize::Default, look)
-            .flex_col()
-            .items_start()
-            .h_auto()
-            .min_h(px(40.0))
-            .max_h(px(144.0))
-            .w_full()
-            .gap(px(6.0))
-            .py(px(6.0))
-            .cursor(if look.disabled {
-                CursorStyle::OperationNotAllowed
-            } else {
-                CursorStyle::IBeam
-            })
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                if !window.default_prevented() {
-                    window.prevent_default();
-                    if !look.disabled {
-                        focus_input.focus(window, cx);
-                    }
+        let mut shell = field_box(
+            (self.id.clone(), "field"),
+            &t,
+            FieldSize::Default,
+            look,
+            &self.style,
+        )
+        .flex_col()
+        .items_start()
+        .h_auto()
+        .min_h(px(40.0))
+        .max_h(px(144.0))
+        .w_full()
+        .gap(px(6.0))
+        .py(px(6.0))
+        .cursor(if look.disabled {
+            CursorStyle::OperationNotAllowed
+        } else {
+            CursorStyle::IBeam
+        })
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            if !window.default_prevented() {
+                window.prevent_default();
+                if !look.disabled {
+                    focus_input.focus(window, cx);
                 }
-            });
+            }
+        });
         shell.style().refine(&self.style);
         shell
             .when(!tags.is_empty(), |shell| {

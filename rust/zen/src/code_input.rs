@@ -11,7 +11,7 @@ use crate::{
     input::TextProps,
     interaction::kept,
     intl::to_ascii_digits,
-    styles::{edge_cover, glow_focus, transition},
+    styles::{edge_cover, given_corners, glow_focus, transition},
 };
 
 /// A one-time code (sign-in, verification): a box per character. It's one real field under the
@@ -191,7 +191,11 @@ impl RenderOnce for CodeInput {
                     .border_color(under)
                     .bg(t.tint.color(if active { 0.05 } else { 0.035 }))
                     .shadow(if active { glow_focus(&t) } else { Vec::new() })
-                    .child(edge_cover(id, px(t.radius), over)),
+                    .child(edge_cover(
+                        id,
+                        given_corners(&StyleRefinement::default(), px(t.radius)),
+                        over,
+                    )),
                 200,
             )
             .flex()

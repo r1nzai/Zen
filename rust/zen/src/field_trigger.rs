@@ -103,7 +103,7 @@ impl FieldTrigger {
             disabled: self.disabled,
             border: None,
         };
-        let shell = field_box(id, &cx.theme().tokens, self.size, states)
+        let shell = field_box(id, &cx.theme().tokens, self.size, states, style)
             .role(Role::ComboBox)
             .aria_expanded(open)
             .when(self.invalid, |f| f.aria_invalid(true))

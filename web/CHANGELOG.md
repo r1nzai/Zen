@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### GPUI
+
+- **Input**, **InputGroup**, **Select** and every other field: given corners of its own (`rounded_full()`), a field's focused border and the pointer light along it follow them. They kept the theme's radius, a second outline showing at the ends of a pill.
+
 ### Kotlin
 
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
