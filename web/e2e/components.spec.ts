@@ -530,11 +530,11 @@ for (const [slug, title, opens] of [
 ] as const)
     test(`${slug}: the page starts without a view transition, though its example morphs`, async ({ page }) => {
         await page.addInitScript(() => {
-            const start = document.startViewTransition;
-            if (!start) return;
+            if (!document.startViewTransition) return;
+            const start = document.startViewTransition.bind(document);
             document.startViewTransition = function (...args) {
                 document.documentElement.dataset.transitions = 'started';
-                return start.apply(document, args);
+                return start(...args);
             };
         });
         errors = await open(page, `/components/${slug}/`);
