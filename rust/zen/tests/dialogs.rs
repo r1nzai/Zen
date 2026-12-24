@@ -7,7 +7,7 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 use common::*;
 use gpui::{
     AnyView, Context, IntoElement, ParentElement, Render, StyleRefinement, Styled, TestAppContext,
-    TestBackgroundExecutorExt as _, VisualTestContext, Window, div, px,
+    VisualTestContext, Window, div, px,
 };
 use zen::*;
 
@@ -164,7 +164,7 @@ fn confirming_waits_for_what_it_does(cx: &mut TestAppContext) {
             })
     });
     let wait = |cx: &mut VisualTestContext| {
-        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.advance_clock(Duration::from_secs(1));
         cx.run_until_parked_with_frame();
     };
     // Cancel has the focus.

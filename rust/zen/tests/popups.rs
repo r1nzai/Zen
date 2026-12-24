@@ -5,10 +5,7 @@ mod common;
 use std::{rc::Rc, time::Duration};
 
 use common::*;
-use gpui::{
-    ParentElement, Styled, TestAppContext, TestBackgroundExecutorExt as _, VisualTestContext, div,
-    px,
-};
+use gpui::{ParentElement, Styled, TestAppContext, VisualTestContext, div, px};
 use zen::*;
 
 fn popover(opened: &Log<bool>, typed: &Log<String>) -> impl gpui::IntoElement + use<> {
@@ -137,7 +134,7 @@ fn hover_cards_wait_and_let_the_pointer_in(cx: &mut TestAppContext) {
         cx.simulate_mouse_move(at(x, y), None, Default::default())
     };
     let wait = |cx: &mut VisualTestContext, ms| {
-        cx.executor().advance_clock(Duration::from_millis(ms));
+        cx.advance_clock(Duration::from_millis(ms));
         cx.run_until_parked_with_frame();
     };
     let shows = |cx: &mut VisualTestContext| {
@@ -248,7 +245,7 @@ fn menus_go_by_the_pointer(cx: &mut TestAppContext) {
     click(cx, 50.0, 20.0);
     to(cx, 50.0, 143.0);
     to(cx, 50.0, 70.0);
-    cx.executor().advance_clock(Duration::from_millis(300));
+    cx.advance_clock(Duration::from_millis(300));
     cx.run_until_parked_with_frame();
     click(cx, 250.0, 143.0);
     assert_eq!(chosen.borrow().len(), 1);
@@ -267,7 +264,7 @@ fn a_long_unsteady_press_keeps_the_submenu(cx: &mut TestAppContext) {
     cx.simulate_mouse_down(at(50.0, 143.0), left, none);
     cx.simulate_mouse_move(at(51.0, 143.0), Some(left), none);
     cx.run_until_parked_with_frame();
-    cx.executor().advance_clock(Duration::from_millis(500));
+    cx.advance_clock(Duration::from_millis(500));
     cx.run_until_parked_with_frame();
     cx.simulate_mouse_up(at(250.0, 179.0), left, none);
     click(cx, 250.0, 179.0);
