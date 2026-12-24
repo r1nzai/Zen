@@ -155,13 +155,7 @@ pub fn panels(window: &mut Window, cx: &mut App) -> AnyElement {
                         .p_4()
                         .child("Anything of yours"),
                 )
-                .child(
-                    TooltipCard::new("part-tooltip")
-                        .px_3()
-                        .py(px(6.0))
-                        .text_size(px(12.0))
-                        .child("Ctrl K"),
-                )
+                .child(TooltipCard::new("part-tooltip").child("Ctrl K"))
                 .into_any_element(),
         ),
     ])

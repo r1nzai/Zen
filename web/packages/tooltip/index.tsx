@@ -3,10 +3,23 @@ import { useGraphicsMode } from '@zen/utils/graphics';
 import { Slot } from '@zen/utils/slot';
 import { POPUP } from '@zen/utils/styles';
 import { anchoredStyle, anchorFor, useAnchorFallback } from '@zen/utils/useAnchoredPopup';
-import { type HoverPopup, useHoverPopup } from '@zen/utils/useHoverPopup';
-import { ComponentProps, createContext, ReactNode, useContext, useRef } from 'react';
+import {
+    Children,
+    ComponentProps,
+    createContext,
+    FocusEvent,
+    PointerEvent,
+    ReactNode,
+    useContext,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+} from 'react';
 
-const TooltipContext = createContext<HoverPopup | null>(null);
+import { focusIn, focusOut, panelIn, panelOut, pointIn, pointOut, setDelay, type Tip, watch } from './shared';
+
+const TooltipContext = createContext<Tip | null>(null);
 
 function useTooltip(part: string) {
     const ctx = useContext(TooltipContext);
@@ -15,14 +28,18 @@ function useTooltip(part: string) {
 }
 
 /**
- * A short hint shown while the pointer is over its trigger or the trigger has
- * keyboard focus; Escape hides it. The trigger is described by it for screen
- * readers. Put a TooltipTrigger and a TooltipContent inside. For anything to
- * click or fill in, use Popover.
+ * A short hint, shown once the pointer rests on its trigger (`openDelay`), or at
+ * once when the trigger gets keyboard focus. The page shows one at a time: from
+ * trigger to trigger it moves on, with no second wait and nothing to wrap them in.
+ * A click, Escape or scrolling closes it. The trigger is described by it for
+ * screen readers. Put a TooltipTrigger and a TooltipContent inside. For anything
+ * to click or fill in, use Popover.
  */
-export default function Tooltip({ children }: { children?: ReactNode }) {
+export default function Tooltip({ openDelay = 400, children }: TooltipProps) {
     useGraphicsMode();
-    const tip = useHoverPopup('zen__tooltip');
+    const id = `zen__tooltip-${useId().replace(/[^\w-]/g, '')}`;
+    const [tip] = useState<Tip>(() => ({ id, delay: openDelay, trigger: null }));
+    useEffect(() => setDelay(tip, openDelay), [tip, openDelay]);
     return <TooltipContext.Provider value={tip}>{children}</TooltipContext.Provider>;
 }
 
@@ -34,17 +51,32 @@ export function TooltipTrigger({
     onPointerLeave,
     onFocus,
     onBlur,
-    onKeyDown,
     children,
     ...rest
 }: TooltipTriggerProps) {
     const tip = useTooltip('TooltipTrigger');
+    useEffect(() => watch(tip), [tip]);
     const props = {
         'aria-describedby': tip.id,
         ...rest,
         ...anchorFor(tip.id),
         style: { ...anchorFor(tip.id).style, ...style },
-        ...tip.triggerProps<HTMLButtonElement>({ onPointerEnter, onPointerLeave, onFocus, onBlur, onKeyDown }),
+        onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
+            onPointerEnter?.(e);
+            if (e.pointerType === 'mouse') pointIn(tip, e);
+        },
+        onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => {
+            onPointerLeave?.(e);
+            pointOut(tip);
+        },
+        onFocus: (e: FocusEvent<HTMLButtonElement>) => {
+            onFocus?.(e);
+            focusIn(tip, e.currentTarget);
+        },
+        onBlur: (e: FocusEvent<HTMLButtonElement>) => {
+            onBlur?.(e);
+            focusOut(tip, e.currentTarget, e.relatedTarget);
+        },
     };
     if (asChild) return <Slot {...(props as unknown as ComponentProps<'a'>)}>{children}</Slot>;
     return (
@@ -72,6 +104,8 @@ export function TooltipContent({
 }: TooltipContentProps) {
     const tip = useTooltip('TooltipContent');
     const ref = useRef<HTMLDivElement>(null);
+    // Moving on, what's in it slides as one: words need an element to do that by.
+    const words = Children.toArray(children).some((child) => typeof child !== 'object');
     useAnchorFallback(ref);
     return (
         <div
@@ -81,24 +115,36 @@ export function TooltipContent({
             role="tooltip"
             // Manual: it doesn't close other popovers, and the trigger decides when it shows.
             popover="manual"
-            {...tip.contentProps({ onPointerEnter, onPointerLeave })}
+            onPointerEnter={(e) => {
+                onPointerEnter?.(e);
+                panelIn(tip);
+            }}
+            onPointerLeave={(e) => {
+                onPointerLeave?.(e);
+                panelOut(tip);
+            }}
             // Beside, the gap is across (theme.css), and it slides out sideways.
             data-zen-beside={side === 'beside' ? '' : undefined}
             style={{
-                ...anchoredStyle(tip.id, { side, align, offset, width: side === 'beside' ? undefined : 'at-least' }),
+                ...anchoredStyle(tip.id, { side, align, offset, edge: 8 }),
                 ...(side === 'beside' && { marginBlock: 0 }),
                 ...style,
             }}
             className={cx(
-                'zen__popover fixed z-50 overflow-visible p-0',
-                side === 'below' && 'w-max',
+                'zen__popover fixed z-50 w-max max-w-[min(20rem,calc(100vw-1rem))] overflow-visible px-2.5 py-1.5 text-xs',
                 POPUP,
                 className,
             )}
         >
-            {children}
+            {words ? <div>{children}</div> : children}
         </div>
     );
+}
+
+export interface TooltipProps {
+    /** How long the pointer rests on the trigger before it opens, in ms. Coming from another tooltip it opens at once. */
+    openDelay?: number;
+    children?: ReactNode;
 }
 
 export interface TooltipTriggerProps extends ComponentProps<'button'> {

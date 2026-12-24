@@ -8,10 +8,8 @@ export default function Default() {
                 <Badge variant="secondary">Beta</Badge>
             </TooltipTrigger>
             <TooltipContent>
-                <div className="p-3 text-sm">
-                    <p className="font-medium">Beta feature</p>
-                    <p className="text-muted-foreground mt-0.5!">This feature is still in preview and may change.</p>
-                </div>
+                <p className="font-medium">Beta feature</p>
+                <p className="text-muted-foreground mt-0.5!">This feature is still in preview and may change.</p>
             </TooltipContent>
         </Tooltip>
     );

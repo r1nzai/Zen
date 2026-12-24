@@ -58,6 +58,8 @@ pub(crate) struct Placement {
     /// How far past the trigger's edges it's lined up with, for a submenu level with its item
     /// inside its own padding.
     pub level: f32,
+    /// The least it keeps from the window's edges.
+    pub edge: f32,
 }
 
 /// The way from a popup to its trigger, and the point of its facing edge nearest the trigger, as
@@ -78,21 +80,20 @@ impl Placement {
         size: Size<Pixels>,
         window: Size<Pixels>,
     ) -> Bounds<Pixels> {
-        let gap = px(self.offset);
+        let (gap, edge) = (px(self.offset), px(self.edge));
         let mut trigger = trigger;
         trigger.origin.y -= px(self.level);
         trigger.size.height += px(self.level * 2.0);
+        // Below, its gap is a margin, on both sides.
+        let edge_y = match self.side {
+            Side::Below => gap.max(edge),
+            Side::Beside => edge,
+        };
         let fits = |b: Bounds<Pixels>| {
-            let mut b = b;
-            if self.side == Side::Below {
-                // Its gap is a margin, on both sides.
-                b.origin.y -= gap;
-                b.size.height += gap * 2.0;
-            }
-            b.left() >= px(0.0)
-                && b.top() >= px(0.0)
-                && b.right() <= window.width
-                && b.bottom() <= window.height
+            b.left() >= edge
+                && b.top() >= edge_y
+                && b.right() <= window.width - edge
+                && b.bottom() <= window.height - edge_y
         };
         let at = |inline: bool, block: bool| {
             let along = |start: Pixels, end: Pixels, length: Pixels, flip: bool| match self.align {
@@ -120,12 +121,8 @@ impl Placement {
             };
             Bounds { origin, size }
         };
-        let clamp = |v: Pixels, length: Pixels, window: Pixels| v.min(window - length).max(px(0.0));
-        // Its margin stays in the window too.
-        let clamp_y = |v: Pixels| match self.side {
-            Side::Below => clamp(v - gap, size.height + gap * 2.0, window.height) + gap,
-            Side::Beside => clamp(v, size.height, window.height),
-        };
+        let clamp_x = |v: Pixels| v.min(window.width - size.width - edge).max(edge);
+        let clamp_y = |v: Pixels| v.min(window.height - size.height - edge_y).max(edge_y);
         // Centred, only the side it's on flips; along the trigger it's shifted to fit.
         let tries: &[(bool, bool)] = match (self.align, self.side) {
             (Align::Center, Side::Below) => &[(false, false), (false, true)],
@@ -136,7 +133,7 @@ impl Placement {
             let mut b: Bounds<Pixels> = at(inline, block);
             if self.align == Align::Center {
                 match self.side {
-                    Side::Below => b.origin.x = clamp(b.origin.x, size.width, window.width),
+                    Side::Below => b.origin.x = clamp_x(b.origin.x),
                     Side::Beside => b.origin.y = clamp_y(b.origin.y),
                 }
             }
@@ -149,10 +146,7 @@ impl Placement {
             .unwrap_or_else(|| {
                 let b = at(false, false);
                 Bounds {
-                    origin: point(
-                        clamp(b.origin.x, size.width, window.width),
-                        clamp_y(b.origin.y),
-                    ),
+                    origin: point(clamp_x(b.origin.x), clamp_y(b.origin.y)),
                     size,
                 }
             })
@@ -198,6 +192,8 @@ pub(crate) enum Kind {
     Auto,
     /// Shown while its trigger is pointed at or focused.
     Hover { open_ms: u32, close_ms: u32 },
+    /// The window's one tooltip, which gives way to any popup opened by a press.
+    Tooltip,
     /// Over the page, which goes inert until its owner closes it.
     Modal { dismissible: bool },
 }
@@ -266,7 +262,17 @@ impl Popup {
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<Popup> {
-        let popup = window.use_keyed_state((id.clone(), "popup"), cx, |_, cx| Popup {
+        let popup = window.use_keyed_state((id.clone(), "popup"), cx, |_, cx| Popup::new(kind, cx));
+        popup.update(cx, |p, _| {
+            p.kind = kind;
+            p.on_open_change = on_open_change;
+            p.parent = Popup::around().map(|p| p.downgrade());
+        });
+        popup
+    }
+
+    pub fn new(kind: Kind, cx: &App) -> Self {
+        Popup {
             kind,
             open: false,
             moved: None,
@@ -287,13 +293,7 @@ impl Popup {
             hovered: (false, false),
             point: None,
             takes_focus: false,
-        });
-        popup.update(cx, |p, _| {
-            p.kind = kind;
-            p.on_open_change = on_open_change;
-            p.parent = Popup::around().map(|p| p.downgrade());
-        });
-        popup
+        }
     }
 
     /// Follows `open` when its owner keeps it, and opens at first when `default_open`.
@@ -372,12 +372,39 @@ impl Popup {
 
     /// Moves on, open, from where it is to another trigger, easing to its new place and size.
     pub fn hand_off(popup: &Entity<Popup>, window: &mut Window, cx: &mut App) {
+        // Not drawn yet, it has nowhere to move on from.
+        if popup.read(cx).panel_bounds.is_empty() {
+            return window.refresh();
+        }
         popup.update(cx, |p, _| {
             // Another move may be on its way.
             p.handed = Some((p.panel_bounds, Instant::now()));
             p.resized = None;
         });
         window.refresh();
+    }
+
+    /// Moves a shared popup in with the one around its trigger.
+    pub fn set_parent(&mut self, parent: Option<WeakEntity<Popup>>) {
+        self.parent = parent;
+    }
+
+    pub fn bounds(&self) -> Bounds<Pixels> {
+        self.panel_bounds
+    }
+
+    /// Its width at rest, whatever it's easing from.
+    pub fn width(&self) -> Pixels {
+        self.size.width
+    }
+
+    /// Whether a popup opened by a press is open on a trigger inside `scope`.
+    pub fn open_in(scope: &FocusHandle, window: &Window, cx: &mut App) -> bool {
+        let stack = Popup::stack(window, cx);
+        stack.iter().any(|p| {
+            let p = p.read(cx);
+            p.kind != Kind::Tooltip && scope.contains(&p.trigger, window)
+        })
     }
 
     /// Calls off a closing that was to come.
@@ -426,10 +453,13 @@ impl Popup {
         let kind = popup.read(cx).kind;
         for other in Popup::stack(window, cx) {
             let gives_way = if open {
-                // One at a time, but for those this one is inside.
-                !matches!(kind, Kind::Hover { .. })
-                    && other.read(cx).kind == Kind::Auto
-                    && !popup.read(cx).inside(&other, cx)
+                !matches!(kind, Kind::Hover { .. } | Kind::Tooltip)
+                    && match other.read(cx).kind {
+                        // One at a time, but for those this one is inside.
+                        Kind::Auto => !popup.read(cx).inside(&other, cx),
+                        Kind::Tooltip => true,
+                        _ => false,
+                    }
             } else {
                 other.read(cx).inside(popup, cx)
             };
@@ -445,8 +475,12 @@ impl Popup {
         let gone = |p: &Popup, to: &FocusHandle| {
             p.panel.contains(to, window) || to.contains(&p.panel, window)
         };
+        let reduce_motion = cx.reduce_motion();
         let returns = popup.update(cx, |p, _| {
             let shown = p.shown();
+            if !p.visible(reduce_motion) {
+                p.panel_bounds = Bounds::default();
+            }
             p.open = open;
             p.moved = Some((Instant::now(), shown));
             p.timer = None;
@@ -515,7 +549,7 @@ impl Popup {
     }
 
     /// Whether it's drawn: open, or still on its way out.
-    fn visible(&self, reduce_motion: bool) -> bool {
+    pub(crate) fn visible(&self, reduce_motion: bool) -> bool {
         self.open || !reduce_motion && self.moved.is_some_and(|(at, _)| since(at) < SHUT_MS)
     }
 
@@ -537,8 +571,10 @@ impl Popup {
         let moving = match (motion, self.open) {
             (PopupMotion::Fade, open) => {
                 let t = ease::out_soft()((elapsed / SHUT_MS).min(1.0));
+                // Turned back halfway, it goes on from there.
+                let away = 1.0 - self.moved.map_or(1.0, |(_, shown)| shown);
                 effects.opacity = self.shown();
-                effects.translate = toward(6.0 * if open { 1.0 - t } else { t });
+                effects.translate = toward(6.0 * mix(away, if open { 0.0 } else { 1.0 }, t));
                 elapsed < SHUT_MS
             }
             (PopupMotion::Grow, true) => {
@@ -669,7 +705,7 @@ fn press_outside(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
         let p = popup.read(cx);
         match p.kind {
             Kind::Auto => {}
-            Kind::Hover { .. } => continue,
+            Kind::Hover { .. } | Kind::Tooltip => continue,
             // What's under it is out of reach.
             Kind::Modal { .. } => return,
         }
@@ -763,6 +799,17 @@ pub(crate) struct Anchored {
     context: bool,
     /// What it's placed against, in place of the whole trigger.
     against: Option<FocusHandle>,
+    shared: Option<Shared>,
+}
+
+/// One trigger of a popup several share.
+pub(crate) struct Shared {
+    /// Around this trigger.
+    pub scope: FocusHandle,
+    /// Whether it's this one the popup is at.
+    pub here: bool,
+    /// Listens for what opens it, as the trigger is painted.
+    pub follow: Box<dyn FnOnce(gpui::Hitbox, &mut Window, &mut App)>,
 }
 
 /// A key pressed on the trigger, not in the panel; says whether it took it.
@@ -787,7 +834,13 @@ impl Anchored {
             on_trigger_key: None,
             context: false,
             against: None,
+            shared: None,
         }
+    }
+
+    pub fn shared(mut self, shared: Shared) -> Self {
+        self.shared = Some(shared);
+        self
     }
 
     pub fn on_trigger_key(
@@ -958,7 +1011,8 @@ impl Anchored {
                 style.max_size.width.get_or_insert(view.width.into());
                 let (panel, end) = (p.panel.clone(), p.end.clone());
                 let shell = shell
-                    .occlude()
+                    // A tooltip on its way out leaves what's under it to the pointer.
+                    .when(p.open || p.kind != Kind::Tooltip, |shell| shell.occlude())
                     .track_focus(&panel)
                     .children(children)
                     .child(div().absolute().size_0().track_focus(&end));
@@ -1022,18 +1076,10 @@ impl Anchored {
         }
 
         // Its box is drawn apart from what's in it, to ease to a new size while that has its own.
-        let mut shell = div();
-        if let Some(panel) = content.content.downcast_mut::<Stateful<Div>>() {
-            let style = panel.style();
-            let look = shell.style();
-            look.background = style.background.take();
-            look.box_shadow = style.box_shadow.take();
-            look.border_color = style.border_color.replace(transparent_black());
-            look.border_widths = style.border_widths.clone();
-            look.corner_radii = style.corner_radii.clone();
-            look.backdrop_blur = style.backdrop_blur.take();
-            look.backdrop_saturation = style.backdrop_saturation.take();
-        }
+        let mut shell = match content.content.downcast_mut::<Stateful<Div>>() {
+            Some(panel) => take_look(panel),
+            None => div(),
+        };
         let backdrop = effects
             .is_some()
             .then(|| lift_blur(&mut shell, bounds, window));
@@ -1059,6 +1105,20 @@ impl Anchored {
         floating.layout_as_root(available, window, cx);
         window.defer_draw(floating, bounds.origin, LEVEL + level, None);
     }
+}
+
+/// `panel`'s box by itself, taken off it but for the room its border takes.
+pub(crate) fn take_look(panel: &mut impl Styled) -> Div {
+    let mut shell = div();
+    let (style, look) = (panel.style(), shell.style());
+    look.background = style.background.take();
+    look.box_shadow = style.box_shadow.take();
+    look.border_color = style.border_color.replace(transparent_black());
+    look.border_widths = style.border_widths.clone();
+    look.corner_radii = style.corner_radii.clone();
+    look.backdrop_blur = style.backdrop_blur.take();
+    look.backdrop_saturation = style.backdrop_saturation.take();
+    shell
 }
 
 /// Takes `element`'s blur off it, for the layer it's in to draw: inside one there's nothing to blur.
@@ -1146,11 +1206,15 @@ impl Element for Anchored {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        let scope = self.popup.read(cx).trigger.clone();
+        let scope = match &self.shared {
+            Some(shared) => shared.scope.clone(),
+            None => self.popup.read(cx).trigger.clone(),
+        };
         window.set_focus_handle(&scope, cx);
         self.trigger.prepaint(window, cx);
         let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
-        if !self.popup.read(cx).visible(cx.reduce_motion()) {
+        if self.shared.as_ref().is_some_and(|s| !s.here) {
+        } else if !self.popup.read(cx).visible(cx.reduce_motion()) {
             if let Some(id) = id
                 && self.popup.read(cx).moved.is_some()
             {
@@ -1179,7 +1243,10 @@ impl Element for Anchored {
         cx: &mut App,
     ) {
         // Before the trigger is painted: after, its dispatch node would be the one listening.
-        self.follow_pointer(hitbox.clone(), window, cx);
+        match self.shared.take() {
+            Some(shared) => (shared.follow)(hitbox.clone(), window, cx),
+            None => self.follow_pointer(hitbox.clone(), window, cx),
+        }
         self.listen(bounds, hitbox.clone(), window);
         self.trigger.paint(window, cx);
     }

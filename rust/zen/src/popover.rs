@@ -136,6 +136,7 @@ impl RenderOnce for Popover {
             offset: self.offset,
             width: PopupWidth::AtLeast,
             level: 0.0,
+            edge: 0.0,
         };
         let (id, label, style) = (self.id.clone(), self.label, self.style);
         let (mut children, content) = (self.children, self.content);

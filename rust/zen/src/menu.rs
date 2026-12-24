@@ -981,6 +981,7 @@ impl MenuContext {
             align: Align::Start,
             offset: 8.0,
             level: 6.0,
+            edge: 0.0,
             ..Placement::default()
         };
         Anchored::new(

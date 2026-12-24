@@ -589,7 +589,7 @@ function Rail() {
                         {icon}
                     </TooltipTrigger>
                     <TooltipContent side="beside" offset={10}>
-                        <p className="px-2.5 py-1.5 text-sm">{label}</p>
+                        {label}
                     </TooltipContent>
                 </Tooltip>
             ))}

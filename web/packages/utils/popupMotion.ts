@@ -27,22 +27,37 @@ const ID = 'zen-popup-motion';
 const openedAt = new WeakMap<HTMLElement, number>();
 
 /** Popups opening in another's place (handOff): the box they start from, that one's contents, and which way they go. */
-const handedTo = new WeakMap<HTMLElement, { from: DOMRect; ghost: HTMLElement; dir: number }>();
+const handedTo = new WeakMap<HTMLElement, Handed>();
+interface Handed {
+    from: DOMRect;
+    /** How much of it showed: one on its way out is turned back. */
+    shown: number;
+    ghost: HTMLElement;
+    way: { x: number; y: number };
+}
 /** The contents a popup moved on from, shown in it as they go. */
 const ghosts = new WeakMap<HTMLElement, HTMLElement>();
 /** Popups giving way to another: they go at once, the other taking their place. */
 const givingWay = new WeakSet<HTMLElement>();
+/** Those that have, whose toggle event is still to come. */
+const movedOn = new WeakSet<HTMLElement>();
 
 /**
  * `to` opens where `from` is and `from` goes at once, as one panel moving on: `to` eases from
  * `from`'s place and size to its own as its contents take over from `from`'s, sliding the way it
- * goes (a NavigationMenu's panels, one for each label). Call it just before opening `to`.
+ * goes, along the axis it goes furthest on (a NavigationMenu's panels, one for each label; a
+ * tooltip going from trigger to trigger). Call it just before opening `to`.
  */
 export function handOff(from: HTMLElement, to: HTMLElement) {
     if (reducedMotion()) return;
     const [a, b] = [triggerOf(from), triggerOf(to)].map((t) => t?.getBoundingClientRect());
-    const dir = a && b ? Math.sign(b.left + b.width / 2 - (a.left + a.width / 2)) : 0;
-    handedTo.set(to, { from: from.getBoundingClientRect(), ghost: ghostOf(from), dir });
+    const x = a && b ? b.left + b.width / 2 - (a.left + a.width / 2) : 0;
+    const y = a && b ? b.top + b.height / 2 - (a.top + a.height / 2) : 0;
+    const way = Math.abs(x) >= Math.abs(y) ? { x: Math.sign(x), y: 0 } : { x: 0, y: Math.sign(y) };
+    const shown = Number(getComputedStyle(from).opacity);
+    // One moving on again hasn't got the contents it left before.
+    dropGhost(from);
+    handedTo.set(to, { from: from.getBoundingClientRect(), shown, ghost: ghostOf(from), way });
     givingWay.add(from);
 }
 
@@ -124,7 +139,7 @@ function open(popup: HTMLElement) {
     openedAt.set(popup, performance.now());
     const handed = handedTo.get(popup);
     handedTo.delete(popup);
-    if (handed) return moveOn(popup, handed.from, handed.ghost, handed.dir);
+    if (handed) return moveOn(popup, handed);
     if (!trigger) return;
     const { origin, dx, dy } = facing(popup, trigger);
     const [sx, sy] = dy ? [FROM_ALONG, FROM_ACROSS] : [FROM_ACROSS, FROM_ALONG];
@@ -148,13 +163,26 @@ const SWAP_SHIFT = 12;
 const SWAP_OUT_MS = 100;
 const SWAP_IN_AT = 60;
 
+/** Those moving on, and what ends it. */
+const moving = new WeakMap<HTMLElement, number>();
+
 /**
  * Opens in the place of the popup that was at `from`: eases to its own place and size as `ghost`,
- * its old contents, fades out and its own fade in, both sliding `dir` (-1, 0, 1) the way it goes.
+ * its old contents, fades out and its own fade in, both sliding the `way` it goes.
  */
-function moveOn(popup: HTMLElement, from: DOMRect, ghost: HTMLElement, dir: number) {
+function moveOn(popup: HTMLElement, { from, shown, ghost, way }: Handed) {
     const to = popup.getBoundingClientRect();
+    const widths = [...popup.children].map((child) => `${child.getBoundingClientRect().width}px`);
     popup.style.transformOrigin = '0 0';
+    // Held where it's going (theme.css): centred on its trigger, it would shift as its width changes.
+    popup.style.setProperty('--zen-held', `${to.top}px auto auto ${to.left}px`);
+    popup.toggleAttribute('data-zen-moving', true);
+    clearTimeout(moving.get(popup));
+    moving.set(
+        popup,
+        window.setTimeout(() => popup.removeAttribute('data-zen-moving'), RESIZE_MS),
+    );
+    if (shown < 1) run(popup, [{ opacity: shown }, { opacity: 1 }], { duration: 150 });
     run(
         popup,
         [
@@ -167,22 +195,19 @@ function moveOn(popup: HTMLElement, from: DOMRect, ghost: HTMLElement, dir: numb
         ],
         { duration: RESIZE_MS, easing: EASE_OUT_SOFT },
     );
-    // Its contents clipped to it while it moves (set, not animated: see resizing).
-    popup.style.overflow = 'clip';
-    setTimeout(() => (popup.style.overflow = ''), RESIZE_MS);
-    const shift = dir * SWAP_SHIFT;
-    for (const child of popup.children) {
+    const by = (k: number) => `${way.x * SWAP_SHIFT * k}px ${way.y * SWAP_SHIFT * k}px`;
+    [...popup.children].forEach((child, i) => {
+        // As wide as they end up, so words don't wrap anew on the way.
+        const wide = { width: widths[i], minWidth: widths[i] };
+        run(child, [wide, wide], { duration: RESIZE_MS });
         run(child, [{ opacity: 0 }, { opacity: 1 }], {
             duration: RESIZE_MS - SWAP_IN_AT,
             delay: SWAP_IN_AT,
             easing: EASE_OUT_SOFT,
             fill: 'backwards',
         });
-        run(child, [{ translate: `${shift}px 0` }, { translate: '0 0' }], {
-            duration: RESIZE_MS,
-            easing: EASE_OUT_SOFT,
-        });
-    }
+        run(child, [{ translate: by(1) }, { translate: '0 0' }], { duration: RESIZE_MS, easing: EASE_OUT_SOFT });
+    });
     // Where the old contents were: at the popup's top-left corner, inside its border.
     dropGhost(popup);
     ghost.style.setProperty('left', `${-popup.clientLeft}px`, 'important');
@@ -190,7 +215,7 @@ function moveOn(popup: HTMLElement, from: DOMRect, ghost: HTMLElement, dir: numb
     popup.append(ghost);
     ghosts.set(popup, ghost);
     run(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: SWAP_OUT_MS, easing: EASE_OUT_SOFT, fill: 'forwards' });
-    ghost.animate([{ translate: '0 0' }, { translate: `${-shift}px 0` }], {
+    ghost.animate([{ translate: '0 0' }, { translate: by(-1) }], {
         duration: RESIZE_MS,
         easing: EASE_OUT_SOFT,
     }).onfinish = () => {
@@ -300,18 +325,42 @@ function resizing(popup: HTMLElement) {
     return () => observer.disconnect();
 }
 
-/** Moves `popup` as it opens, shuts and changes size. Returns what stops it. */
-export function popupMotion(popup: HTMLElement) {
+/**
+ * Moves `popup` as it opens, shuts and changes size. `placed` says whether the browser has it in
+ * its place as soon as it's shown. Returns what stops it.
+ */
+export function popupMotion(popup: HTMLElement, placed: () => boolean) {
+    const tooltip = popup.getAttribute('role') === 'tooltip';
     const before = (e: Event) => {
-        if (!moves(popup)) return;
-        if ((e as ToggleEvent).newState === 'open') {
+        const opens = (e as ToggleEvent).newState === 'open';
+        if (tooltip) {
+            // It fades by itself (theme.css) but for moving on.
+            if (!opens) {
+                handedTo.delete(popup);
+                if (givingWay.delete(popup)) {
+                    cancel(popup);
+                    dropGhost(popup);
+                }
+                return;
+            }
+            if (!handedTo.has(popup)) return;
+        } else if (!moves(popup)) return;
+        if (opens && handedTo.has(popup) && placed()) {
+            // Before a frame is drawn without it: the toggle event can come after one.
+            queueMicrotask(() => {
+                if (!popup.matches(':popover-open') || !handedTo.has(popup)) return;
+                open(popup);
+                movedOn.add(popup);
+            });
+        } else if (opens) {
             // Held unseen until it's placed and measured (the toggle event can come after a frame).
             cancel(popup);
             run(popup, [{ opacity: 0 }, { opacity: 0 }], { duration: 1000, fill: 'forwards' });
         } else shut(popup);
     };
     const after = (e: Event) => {
-        if ((e as ToggleEvent).newState === 'open' && moves(popup)) open(popup);
+        if (movedOn.delete(popup)) return;
+        if ((e as ToggleEvent).newState === 'open' && (tooltip ? handedTo.has(popup) : moves(popup))) open(popup);
     };
     popup.addEventListener('beforetoggle', before);
     popup.addEventListener('toggle', after);

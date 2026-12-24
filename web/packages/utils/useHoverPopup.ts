@@ -4,12 +4,12 @@ export type HoverPopup = ReturnType<typeof useHoverPopup>;
 
 /**
  * A manual popover shown while its trigger is pointed at or has keyboard
- * focus (Tooltip's, HoverCard's): after `openDelay` for the pointer, hidden
+ * focus (HoverCard's): after `openDelay` for the pointer, hidden
  * `closeDelay` after it leaves (so it can move onto the popup), on blur and
  * on Escape. Spread `triggerProps` and `contentProps` from it, give the
  * popup its `id`, and place it with useAnchorFallback where it renders.
  */
-export function useHoverPopup(prefix: string, { openDelay = 0, closeDelay = 100 } = {}) {
+export function useHoverPopup(prefix: string, { openDelay, closeDelay }: { openDelay: number; closeDelay: number }) {
     const id = `${prefix}-${useId().replace(/[^\w-]/g, '')}`;
     const timer = useRef(0);
 

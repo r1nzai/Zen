@@ -92,7 +92,7 @@ export function anchorFor(id: string) {
  */
 export function anchoredStyle(
     id: string,
-    { align = 'start', offset = 4, width, side = 'below' }: AnchorOptions = {},
+    { align = 'start', offset = 4, width, side = 'below', edge }: AnchorOptions = {},
 ): CSSProperties {
     // A fallback is only taken where the popup fits its area, so the areas run to
     // the viewport's edges: a `center` column is only as wide as the trigger, and
@@ -117,6 +117,7 @@ export function anchoredStyle(
                   ? 'flip-inline'
                   : 'flip-block',
         inset: 'auto',
+        ...(edge !== undefined && edgeInset(side, align, offset, edge)),
         ...(width === 'at-least' && { minWidth: 'anchor-size(width)' }),
         ...(width === 'match' && { width: 'anchor-size(width)', minWidth: 0 }),
         '--zen-anchor': id,
@@ -127,11 +128,25 @@ export function anchoredStyle(
     } as CSSProperties;
 }
 
+/**
+ * Keeps a popup `edge` from the viewport: its area runs to the edges, less these. Toward the
+ * trigger there's none, and the gap, a margin on both sides, counts at the far one. They flip with it.
+ */
+function edgeInset(side: 'below' | 'beside', align: string, offset: number, edge: number): CSSProperties {
+    const away = Math.max(0, edge - offset);
+    const [start, end] = { start: [0, edge], end: [edge, 0], center: [edge, edge] }[align]!;
+    return side === 'beside'
+        ? { inset: `${start}px 0 ${end}px`, insetInlineEnd: away }
+        : { inset: `0 0 ${away}px`, insetInlineStart: start, insetInlineEnd: end };
+}
+
 interface AnchorOptions {
     align?: 'start' | 'end' | 'center';
     offset?: number;
     width?: 'match' | 'at-least';
     side?: 'below' | 'beside';
+    /** The least it keeps from the viewport's edges, in px. */
+    edge?: number;
 }
 
 /*
@@ -215,7 +230,7 @@ export function useAnchorFallback(ref: RefObject<HTMLElement | null>) {
     // After the placing above, so it measures where the popup ended up.
     useEffect(() => {
         const popup = ref.current;
-        return popup ? popupMotion(popup) : undefined;
+        return popup ? popupMotion(popup, () => nativeAnchors() && !fixedAnchorsBroken()) : undefined;
     }, [ref]);
 }
 

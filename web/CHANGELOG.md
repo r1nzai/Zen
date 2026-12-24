@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Web and GPUI
+
+- **Tooltip**: a window has one, shared by every trigger in it with nothing to wrap them in. It opens once the pointer has rested on a trigger for 400ms (`openDelay`, `open_delay_ms`), so crossing a row of icons shows nothing. From there it goes with the pointer: it glides to the next trigger, eases to its new size and swaps its words, never closing between. For 300ms after the pointer leaves, another still opens at once.
+- **Tooltip** closes on a click on its trigger (until the pointer leaves and comes back), on Escape wherever the focus is, on scrolling, as the window loses the focus or the pointer leaves it, as its trigger goes, and as a menu, popover or dialog opens. None opens on a trigger whose own menu is open.
+- **Tooltip** has padding and small text of its own, is as wide as its words (320px at most) rather than its trigger, and keeps 8px from the window's edges. Yours still win; take off what you'd set to make up for it.
+
+### Web
+
+- **NavigationMenu**, **Tooltip**: a panel moving on starts in the frame the pointer reaches the next label; one frame could be drawn without it. A centred one no longer drifts as it changes width, and its words don't wrap anew on the way.
+
 ### GPUI
 
 - **Input**, **InputGroup**, **Select** and every other field: given corners of its own (`rounded_full()`), a field's focused border and the pointer light along it follow them. They kept the theme's radius, a second outline showing at the ends of a pill.

@@ -253,9 +253,6 @@ impl CalendarHeatmap {
             }
         };
         Tooltip::new((id, "tip"))
-            .px_3()
-            .py(px(6.0))
-            .text(TextSize::Xs)
             .trigger(cell)
             .child(said)
             .into_any_element()

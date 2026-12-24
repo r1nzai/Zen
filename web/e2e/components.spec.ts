@@ -795,3 +795,63 @@ test('field: every control in a Field with an error has a red border', async ({ 
     expect(fields).toHaveLength(11);
     expect(fields.filter((f) => !f.red).map((f) => f.field)).toEqual([]);
 });
+
+for (const native of [true, false]) {
+    test(`tooltip: one, going from icon to icon${native ? '' : ', without CSS anchor positioning'}`, async ({
+        page,
+    }) => {
+        if (!native)
+            await page.addInitScript(() => {
+                const supports = CSS.supports.bind(CSS);
+                CSS.supports = ((property: string, value?: string) =>
+                    !`${property}:${value ?? ''}`.includes('position-area') &&
+                    (value === undefined ? supports(property) : supports(property, value))) as typeof CSS.supports;
+            });
+        errors = await open(page, '/components/tooltip/');
+        const bar = page.getByRole('toolbar', { name: 'Actions' });
+        const tip = page.locator('[role=tooltip]:popover-open');
+        const middle = async (of: Locator) => {
+            const box = (await of.boundingBox())!;
+            return box.x + box.width / 2;
+        };
+        const under = async (name: string) => {
+            await expect(tip).toHaveText(name);
+            await settled(tip);
+            expect(Math.abs((await middle(tip)) - (await middle(bar.getByRole('button', { name }))))).toBeLessThan(1.5);
+        };
+        await bar.getByRole('button', { name: 'Search' }).hover();
+        await expect(tip).toHaveCount(0);
+        await under('Search');
+        // Every frame on the way to the next shows one, whole.
+        const frames = page.evaluate(async () => {
+            const seen: number[] = [];
+            const until = performance.now() + 400;
+            while (performance.now() < until) {
+                await new Promise(requestAnimationFrame);
+                const showing = [...document.querySelectorAll('[role=tooltip]')].filter(
+                    (t) => getComputedStyle(t).display !== 'none',
+                );
+                seen.push(showing.length === 1 ? Number(getComputedStyle(showing[0]).opacity) : -1);
+            }
+            return seen;
+        });
+        await bar.getByRole('button', { name: 'Add to favourites' }).hover();
+        await expect(tip).toHaveCount(1);
+        if (native) expect(new Set(await frames)).toEqual(new Set([1]));
+        await under('Add to favourites');
+        // At the window's edge it keeps clear of it.
+        await bar.evaluate((e) => {
+            document.body.append(e); // over the rest of the page
+            e.style.cssText = 'position:fixed;bottom:0;inset-inline-end:0;z-index:100';
+        });
+        await page.keyboard.press('Escape');
+        await expect(tip).toHaveCount(0);
+        await bar.getByRole('button', { name: 'Remind me next week' }).hover();
+        await expect(tip).toHaveText('Remind me next week');
+        await settled(tip);
+        const box = (await tip.boundingBox())!;
+        const edge = (await bar.boundingBox())!;
+        if (native) expect(Math.round(edge.x + edge.width - box.x - box.width)).toBe(8);
+        expect(box.y).toBeLessThan(edge.y);
+    });
+}

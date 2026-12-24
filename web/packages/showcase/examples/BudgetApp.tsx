@@ -394,7 +394,7 @@ function Budget({ nav }: { nav: boolean }) {
                                     <Search />
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p className="mt-0! flex items-center gap-1 px-2.5 py-1.5 text-xs">
+                                    <p className="mt-0! flex items-center gap-1">
                                         Search <Kbd>⌘</Kbd>
                                         <Kbd>K</Kbd>
                                     </p>
@@ -1149,7 +1149,7 @@ function Appearance() {
                         <Badge variant="outline">?</Badge>
                     </TooltipTrigger>
                     <TooltipContent>
-                        <p className="text-muted-foreground mt-0! max-w-56 p-3 text-xs leading-5">
+                        <p className="text-muted-foreground mt-0! max-w-56 leading-5">
                             Every colour comes from these few settings, and stays readable in both themes.
                         </p>
                     </TooltipContent>

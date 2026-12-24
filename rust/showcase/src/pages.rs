@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Div, Entity, Image, ImageFormat, IntoElement, RenderOnce, SharedString, Task,
-    Window, div, prelude::*, px,
+    AnyElement, App, Div, ElementId, Entity, Image, ImageFormat, IntoElement, RenderOnce,
+    SharedString, Task, Window, div, prelude::*, px,
 };
 use zen::{
     intl::{Date, DateRange, RateTable},
@@ -417,6 +417,32 @@ fn popups() -> AnyElement {
                         .side(Side::Beside)
                         .trigger(outline("t2", "Or me"))
                         .child("Beside it"),
+                )
+                .into_any_element(),
+        ),
+        (
+            "Tooltip, along a row",
+            row()
+                .gap(px(4.0))
+                .children(
+                    [
+                        ("Search", IconName::Search),
+                        ("Refresh", IconName::ArrowPath),
+                        ("Add to favourites", IconName::Heart),
+                        ("Flag", IconName::Flag),
+                        ("Remind me next week", IconName::Calendar),
+                        ("Lock", IconName::Lock),
+                    ]
+                    .map(|(name, icon)| {
+                        let button = Button::new(name)
+                            .variant(ButtonVariant::Ghost)
+                            .size(ButtonSize::Icon)
+                            .label(name)
+                            .child(Icon::new(icon));
+                        Tooltip::new((ElementId::from(name), "tip"))
+                            .trigger(button)
+                            .child(name)
+                    }),
                 )
                 .into_any_element(),
         ),

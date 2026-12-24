@@ -682,9 +682,9 @@ export const COMPONENTS: ComponentDoc[] = [
         slug: 'tooltip',
         title: 'Tooltip',
         description:
-            'A short glass hint on hover or keyboard focus, describing its trigger to screen readers; below its trigger or beside it.',
+            'A short glass hint once the pointer rests on its trigger, or at once on keyboard focus, describing the trigger to screen readers. A page shows one, which glides from trigger to trigger.',
         parts: ['Tooltip', 'TooltipTrigger', 'TooltipContent'],
-        examples: ['Default', 'Beside'],
+        examples: ['Default', 'Toolbar', 'Beside'],
     },
     {
         slug: 'theming',

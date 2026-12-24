@@ -94,6 +94,7 @@ impl RenderOnce for HoverCard {
             offset: self.offset,
             width: PopupWidth::Auto,
             level: 0.0,
+            edge: 0.0,
         };
         let (id, style, children) = (self.id.clone(), self.style, self.children);
         Anchored::new(

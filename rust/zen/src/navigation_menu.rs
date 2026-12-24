@@ -1,21 +1,19 @@
-use std::{
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{rc::Rc, time::Duration};
 
 use gpui::{
     AnyElement, App, ClickEvent, CursorStyle, ElementId, Entity, FocusHandle, FontWeight,
-    IntoElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Task, Window, div, point,
+    IntoElement, RenderOnce, Role, SharedString, StyleRefinement, Styled, Task, Window, div,
     prelude::*, px,
 };
 
 use crate::{
-    ActiveTheme, Align, Pose, Side, TextSize, ZenTextExt, child_id, ease,
+    ActiveTheme, Align, Side, TextSize, ZenTextExt, child_id,
     interaction::control_focus,
     macros::styled_parent,
     options::field_chevron,
-    popup::{Anchored, Kind, Panel, Placement, Popup, PopupMotion, PopupWidth, Posed, popup_look},
+    popup::{Anchored, Kind, Panel, Placement, Popup, PopupMotion, PopupWidth, popup_look},
     styles::{ring, transition},
+    swap::Swap,
 };
 
 type OnClick = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
@@ -142,12 +140,6 @@ impl Styled for NavigationMenu {
     }
 }
 
-/// Moving on, how far the contents slide the way it goes; the old ones are gone by OUT_MS, the new
-/// start at IN_AT. popupMotion.ts's are the same.
-const SWAP_MS: f32 = 220.0;
-const SWAP_SHIFT: f32 = 12.0;
-const SWAP_OUT_MS: f32 = 100.0;
-const SWAP_IN_AT: f32 = 60.0;
 const PAD: f32 = 8.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -165,8 +157,8 @@ struct State {
     quiet: bool,
     over: Option<Over>,
     timer: Option<Task<()>>,
-    /// The item it moved on from, since when, and which way.
-    from: Option<(usize, Instant, f32)>,
+    /// The item it moved on from.
+    from: Option<(usize, Swap)>,
     held_focus: bool,
     started: bool,
 }
@@ -185,16 +177,13 @@ impl Nav {
     fn open(&self, i: usize, by_hover: bool, window: &mut Window, cx: &mut App) {
         let was = self.popup.read(cx).is_open();
         let from = self.state.read(cx).at;
-        let middle = |i: usize, window: &Window| {
-            let bounds = window.focus_bounds(&self.labels[i]);
-            bounds.map_or(px(0.0), |b| b.center().x)
-        };
-        let way = f32::from(middle(i, window) - middle(from, window)).signum();
+        let label = |i: usize| window.focus_bounds(&self.labels[i]).unwrap_or_default();
+        let swap = (was && from != i).then(|| (from, Swap::between(label(from), label(i))));
         self.state.update(cx, |s, _| {
             s.at = i;
             s.by_hover = by_hover;
             s.timer = None;
-            s.from = (was && from != i).then(|| (from, Instant::now(), way));
+            s.from = swap;
         });
         if !was {
             Popup::set_open(&self.popup, true, window, cx);
@@ -416,6 +405,7 @@ impl RenderOnce for NavigationMenu {
             offset: 8.0,
             width: PopupWidth::Auto,
             level: 0.0,
+            edge: 0.0,
         };
         let id = self.id.clone();
         Anchored::new(
@@ -440,41 +430,13 @@ impl RenderOnce for NavigationMenu {
                     });
                 let mut children: Vec<_> = draw(at, window, cx).into_iter().collect();
                 let from = state.read(cx).from.filter(|_| !cx.reduce_motion());
-                if let Some((was, since, way)) = from {
-                    let ms = since.elapsed().as_secs_f32() * 1000.0;
-                    let ease = |t: f32| ease::out_soft()(t.clamp(0.0, 1.0));
-                    let slid = ease(ms / SWAP_MS);
-                    let pose = |opacity: f32, x: f32| Pose {
-                        opacity,
-                        translate: point(px(x), px(0.0)),
-                        ..Pose::REST
-                    };
-                    if ms < SWAP_MS {
-                        let shown = ease((ms - SWAP_IN_AT) / (SWAP_MS - SWAP_IN_AT));
-                        let shift = SWAP_SHIFT * way;
-                        children = children
-                            .into_iter()
-                            .map(|child| {
-                                let pose = pose(shown, shift * (1.0 - slid));
-                                Posed { child, pose }.into_any_element()
-                            })
-                            .collect();
-                        let gone = 1.0 - ease(ms / SWAP_OUT_MS);
-                        if gone > 0.0
-                            && let Some(old) = draw(was, window, cx)
-                        {
-                            let child = div()
-                                .id("leaving")
-                                .absolute()
-                                .top_0()
-                                .left_0()
-                                .p(px(PAD))
-                                .child(old)
-                                .into_any_element();
-                            let pose = pose(gone, -shift * slid);
-                            children.push(Posed { child, pose }.into_any_element());
-                        }
-                    }
+                if let Some((was, swap)) = from {
+                    let old = swap.leaving().then(|| draw(was, window, cx)).flatten();
+                    let old = old.map(|old| {
+                        let old = div().id("leaving").absolute().top_0().left_0().child(old);
+                        old.p(px(PAD)).into_any_element()
+                    });
+                    children = swap.pose(children, old);
                 }
                 Panel {
                     shell,

@@ -104,6 +104,7 @@ mod spinner;
 mod status_pill;
 mod stepper;
 mod styles;
+mod swap;
 mod swatches;
 mod swipe;
 mod tab_bar;
