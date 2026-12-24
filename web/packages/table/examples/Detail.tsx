@@ -42,7 +42,7 @@ export default function Detail() {
 
     if (entry)
         return (
-            <ViewTransition name={`entry-${entry.id}`} share="zen-morph">
+            <ViewTransition name={`entry-${entry.id}`} share="zen-morph" update="none">
                 <Card className="w-full max-w-lg">
                     <CardHeader>
                         <CardTitle>{entry.label}</CardTitle>
@@ -71,7 +71,7 @@ export default function Detail() {
                 </TableHeader>
                 <TableBody className="rise-list">
                     {ENTRIES.map((e) => (
-                        <ViewTransition key={e.id} name={`entry-${e.id}`} share="zen-morph">
+                        <ViewTransition key={e.id} name={`entry-${e.id}`} share="zen-morph" update="none">
                             <TableRow onClick={() => go(e.id)} className="cursor-pointer">
                                 <TableCell>
                                     <button

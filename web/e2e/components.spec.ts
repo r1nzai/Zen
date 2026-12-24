@@ -523,6 +523,28 @@ test('resizable: drag a handle, within the panel’s limits, and nudge it with t
     await expect(handle).toHaveAttribute('aria-valuenow', '45');
 });
 
+// A view transition covers the page, so a press meanwhile is lost.
+for (const [slug, title, opens] of [
+    ['card', 'Morph', /^Savings/],
+    ['table', 'Detail', 'Weekly shop'],
+] as const)
+    test(`${slug}: the page starts without a view transition, though its example morphs`, async ({ page }) => {
+        await page.addInitScript(() => {
+            const start = document.startViewTransition;
+            if (!start) return;
+            document.startViewTransition = function (...args) {
+                document.documentElement.dataset.transitions = 'started';
+                return start.apply(document, args);
+            };
+        });
+        errors = await open(page, `/components/${slug}/`);
+        await page.waitForTimeout(500);
+        await expect(page.locator('html')).not.toHaveAttribute('data-transitions');
+        // Opening one does start one.
+        await example(page, title).getByRole('button', { name: opens }).click();
+        await expect(page.locator('html')).toHaveAttribute('data-transitions', 'started');
+    });
+
 test('sortable tree table: drag rows into another group, into an open sub-item, and under another item', async ({
     page,
 }) => {

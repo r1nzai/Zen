@@ -14,7 +14,7 @@ export default function Morph() {
 
     if (account)
         return (
-            <ViewTransition name={`account-${account.id}`} share="zen-morph">
+            <ViewTransition name={`account-${account.id}`} share="zen-morph" update="none">
                 <Card className="w-full max-w-md">
                     <CardHeader>
                         <CardTitle>{account.name}</CardTitle>
@@ -32,7 +32,7 @@ export default function Morph() {
     return (
         <div className="grid w-full max-w-md gap-3">
             {accounts.map((a) => (
-                <ViewTransition key={a.id} name={`account-${a.id}`} share="zen-morph">
+                <ViewTransition key={a.id} name={`account-${a.id}`} share="zen-morph" update="none">
                     <Card className="p-0 md:p-0">
                         <button
                             type="button"

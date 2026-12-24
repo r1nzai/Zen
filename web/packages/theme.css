@@ -1735,8 +1735,10 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 
 /*
  * Morphs: a card opening into its page. Give the pair the view-transition class
- * zen-morph (React: <ViewTransition name=… share="zen-morph">). The box moves and
- * resizes; what's in it keeps its size, clipped to the box, so text never stretches.
+ * zen-morph (React: <ViewTransition name=… share="zen-morph" update="none">; without
+ * the update, React may run one as the page loads, and presses meanwhile are lost).
+ * The box moves and resizes; what's in it keeps its size, clipped to the box, so
+ * text never stretches.
  */
 ::view-transition-group(*.zen-morph) {
     animation-duration: 0.42s;

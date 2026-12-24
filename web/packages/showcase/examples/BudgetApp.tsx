@@ -1022,7 +1022,7 @@ function Goals() {
                 )}
             </CardHeader>
             {open ? (
-                <ViewTransition name={`goal-${open.id}`} share="zen-morph">
+                <ViewTransition name={`goal-${open.id}`} share="zen-morph" update="none">
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center gap-4">
                             <IconPicker
@@ -1064,7 +1064,7 @@ function Goals() {
                         {order.map(goal).map((g) => (
                             <SortableItem key={g.id} id={g.id} className="flex items-center gap-1">
                                 <SortableHandle id={g.id} label={g.name} />
-                                <ViewTransition name={`goal-${g.id}`} share="zen-morph">
+                                <ViewTransition name={`goal-${g.id}`} share="zen-morph" update="none">
                                     <button
                                         type="button"
                                         onClick={() => show(g.id)}
