@@ -6,9 +6,8 @@ use std::{collections::HashMap, time::Duration};
 use gpui::{
     Animation, AnimationExt, App, Background, Bounds, ColorSpace, ContentMask, Div, Global,
     GradientPosition, Hsla, IntoElement, LayerEffects, ParentElement, Pixels, Point, RadialExtent,
-    RadialShape, RenderOnce, SharedString, Size, Styled, TransformationMatrix, Window, black,
-    canvas, div, dot_grid, fill, linear_color_stop, point, px, radial_gradient, size,
-    transparent_black, white,
+    RadialShape, RenderOnce, SharedString, Size, Styled, SvgRaster, Window, black, canvas, div,
+    dot_grid, fill, linear_color_stop, point, px, radial_gradient, size, transparent_black, white,
 };
 
 use crate::{ActiveTheme, Tokens, pointer::pointer_light};
@@ -301,6 +300,15 @@ impl RenderOnce for Backdrop {
             },
         );
 
+        // Contours take longer than a frame to draw, so a window being resized doesn't wait for them.
+        let raster = match &pattern {
+            Pattern::Contours(path) => {
+                Some(window.use_keyed_state(path.clone(), cx, |window, cx| {
+                    SvgRaster::new(path.clone(), window, cx)
+                }))
+            }
+            Pattern::Dots => None,
+        };
         let lines = canvas(
             |_, _, _| {},
             move |bounds, _, window, cx| {
@@ -336,17 +344,9 @@ impl RenderOnce for Backdrop {
                         let Some(image) = cover(path, bounds, cx) else {
                             return;
                         };
-                        let paint_lines = |window: &mut Window, color: Hsla, cx: &App| {
-                            window
-                                .paint_svg(
-                                    image,
-                                    path.clone(),
-                                    None,
-                                    TransformationMatrix::unit(),
-                                    color,
-                                    cx,
-                                )
-                                .ok();
+                        let Some(raster) = &raster else { return };
+                        let paint_lines = |window: &mut Window, color: Hsla, cx: &mut App| {
+                            window.paint_svg_raster(raster, image, color, cx).ok();
                         };
                         // Faint everywhere, in the ink colour…
                         paint_lines(window, t.tint.color(0.1 * t.topo_strength), cx);

@@ -6,6 +6,15 @@
 
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
 
+## 0.58.2
+
+The web library takes the number too; nothing in it changed.
+
+### GPUI
+
+- On r1nzai/gpui `f9747ed7`: change the `rev` in both lines.
+- **Backdrop** with contours no longer holds up a window being resized. The lines are drawn for the new size in the background, with the last ones stretched until they're ready, and only one size is kept; each used to stay in graphics memory.
+
 ## 0.58.1
 
 The web library takes the number too; nothing in it changed.

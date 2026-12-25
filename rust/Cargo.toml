@@ -8,6 +8,6 @@ license = "MIT"
 
 [workspace.dependencies]
 # Apps take GPUI with these same lines (docs/app/gpui.ts shows them): another rev is another library.
-gpui = { git = "https://github.com/r1nzai/gpui", rev = "6c24888ec4e85369387f6fa3fa3f46186c15c62c" }
-gpui_platform = { git = "https://github.com/r1nzai/gpui", rev = "6c24888ec4e85369387f6fa3fa3f46186c15c62c", features = ["font-kit", "wayland", "x11"] }
+gpui = { git = "https://github.com/r1nzai/gpui", rev = "f9747ed7efbf0a647ed98ddd0221f723656ef8e0" }
+gpui_platform = { git = "https://github.com/r1nzai/gpui", rev = "f9747ed7efbf0a647ed98ddd0221f723656ef8e0", features = ["font-kit", "wayland", "x11"] }
 zen = { path = "zen", package = "rinzai-zen" }
