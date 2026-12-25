@@ -4,11 +4,12 @@
 use std::{ops::Range, rc::Rc, time::Duration};
 
 use gpui::{
-    App, Bounds, ClipboardItem, Context, Element, ElementId, ElementInputHandler, Entity,
-    EntityInputHandler, FocusHandle, GlobalElementId, Hsla, InspectorElementId, KeyDownEvent,
-    LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
-    ScrollHandle, SharedString, Style, Task, TextAlign, TextRun, UTF16Selection, UnderlineStyle,
-    Window, WrappedLine, fill, point, previous_grapheme_boundary, px, relative, size,
+    App, Bounds, ClipboardItem, ClipboardKind, Context, Element, ElementId, ElementInputHandler,
+    Entity, EntityInputHandler, FocusHandle, GlobalElementId, Hsla, InspectorElementId,
+    KeyDownEvent, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
+    Point, ScrollHandle, SharedString, Style, Task, TextAlign, TextRun, UTF16Selection,
+    UnderlineStyle, Window, WrappedLine, fill, point, previous_grapheme_boundary, px, relative,
+    size,
 };
 
 use crate::{
@@ -247,7 +248,10 @@ impl Editor {
         let selected = self.buffer.selected();
         let copied = !selected.is_empty() && !self.options.masked;
         if copied {
-            cx.write_to_clipboard(ClipboardItem::new_string(selected.to_string()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                ClipboardItem::new_string(selected.to_string()),
+            );
         }
         copied
     }
@@ -382,7 +386,7 @@ impl Editor {
     }
 
     fn paste_clipboard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(item) = cx.read_from_clipboard() {
+        if let Some(item) = cx.read_clipboard(ClipboardKind::Standard) {
             self.paste(item, window, cx);
         }
     }

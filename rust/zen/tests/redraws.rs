@@ -7,8 +7,8 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 use common::*;
 use gpui::{
     AnyElement, AppContext, Context, InteractiveElement, IntoElement, Modifiers, ParentElement,
-    Render, StatefulInteractiveElement, StyleRefinement, Styled, TestAppContext,
-    TestBackgroundExecutorExt as _, VisualTestContext, Window, div, point, px, size,
+    Render, StatefulInteractiveElement, StyleRefinement, Styled, TestAppContext, VisualTestContext,
+    Window, div, point, px, size,
 };
 use zen::*;
 
@@ -55,8 +55,7 @@ fn page(
 
 fn frames(cx: &mut VisualTestContext, count: usize) {
     for _ in 0..count {
-        cx.background_executor()
-            .advance_clock(Duration::from_millis(16));
+        cx.advance_clock(Duration::from_millis(16));
         cx.run_until_parked_with_frame();
     }
 }

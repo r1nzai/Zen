@@ -5,10 +5,7 @@ mod common;
 use std::time::Duration;
 
 use common::*;
-use gpui::{
-    Modifiers, MouseButton, ParentElement, TestAppContext, TestBackgroundExecutorExt as _,
-    VisualTestContext, div,
-};
+use gpui::{Modifiers, MouseButton, ParentElement, TestAppContext, VisualTestContext, div};
 use zen::*;
 
 fn page(cx: &mut TestAppContext) -> VisualTestContext {
@@ -29,7 +26,7 @@ fn show(cx: &mut VisualTestContext, toast: Toast) -> ToastId {
 }
 
 fn wait(cx: &mut VisualTestContext, ms: u64) {
-    cx.executor().advance_clock(Duration::from_millis(ms));
+    cx.advance_clock(Duration::from_millis(ms));
     cx.run_until_parked_with_frame();
 }
 

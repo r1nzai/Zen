@@ -6,8 +6,7 @@ use std::time::Duration;
 
 use common::*;
 use gpui::{
-    Modifiers, MouseButton, ParentElement, Styled, TestAppContext, TestBackgroundExecutorExt as _,
-    VisualTestContext, div, px,
+    Modifiers, MouseButton, ParentElement, Styled, TestAppContext, VisualTestContext, div, px,
 };
 use zen::*;
 
@@ -42,7 +41,7 @@ fn point(cx: &mut VisualTestContext, x: f32, y: f32, ms: u64) {
     cx.simulate_mouse_move(at(x, y), None, Modifiers::default());
     cx.run_until_parked_with_frame();
     cx.run_until_parked_with_frame();
-    cx.executor().advance_clock(Duration::from_millis(ms));
+    cx.advance_clock(Duration::from_millis(ms));
     cx.run_until_parked_with_frame();
 }
 
@@ -98,7 +97,7 @@ fn a_long_unsteady_press_keeps_the_panel(cx: &mut TestAppContext) {
     cx.simulate_mouse_down(at(PRODUCTS, 18.0), MouseButton::Left, none);
     cx.simulate_mouse_move(at(PRODUCTS + 1.0, 18.0), Some(MouseButton::Left), none);
     cx.run_until_parked_with_frame();
-    cx.executor().advance_clock(Duration::from_millis(500));
+    cx.advance_clock(Duration::from_millis(500));
     cx.run_until_parked_with_frame();
     // Still there, before the button is let go.
     cx.simulate_mouse_move(at(PRODUCTS, ROW), Some(MouseButton::Left), none);

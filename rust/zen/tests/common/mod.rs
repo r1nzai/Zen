@@ -5,9 +5,8 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use gpui::{
     AnyElement, App, Context, IntoElement, KeyUpEvent, Keystroke, Modifiers, MouseButton,
-    ParentElement, Pixels, Point, Render, RenderOnce, Styled, TestAppContext,
-    TestBackgroundExecutorExt as _, TouchEvent, TouchId, TouchPhase, VisualTestContext, Window,
-    div, point, px,
+    ParentElement, Pixels, Point, Render, RenderOnce, Styled, TestAppContext, TouchEvent, TouchId,
+    TouchPhase, VisualTestContext, Window, div, point, px,
 };
 use zen::*;
 
@@ -123,7 +122,7 @@ pub fn press(cx: &mut VisualTestContext, keys: &'static str) {
 /// Lets time go by, drawing a frame after each of `steps` (ms).
 pub fn run(cx: &mut VisualTestContext, steps: &[u64]) {
     for &ms in steps {
-        cx.executor().advance_clock(Duration::from_millis(ms));
+        cx.advance_clock(Duration::from_millis(ms));
         cx.update(|window, _| window.refresh());
         cx.run_until_parked_with_frame();
     }

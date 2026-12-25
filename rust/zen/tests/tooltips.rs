@@ -8,7 +8,7 @@ use common::*;
 use gpui::{
     AnyElement, Bounds, InteractiveElement as _, IntoElement, Modifiers, MouseButton,
     MouseExitEvent, ParentElement, Pixels, StatefulInteractiveElement as _, Styled, TestAppContext,
-    TestBackgroundExecutorExt as _, VisualTestContext, div, point, px, size,
+    VisualTestContext, div, point, px, size,
 };
 use zen::*;
 
@@ -45,7 +45,7 @@ fn settle(cx: &mut VisualTestContext) {
 }
 
 fn wait(cx: &mut VisualTestContext, ms: u64) {
-    cx.executor().advance_clock(Duration::from_millis(ms));
+    cx.advance_clock(Duration::from_millis(ms));
     settle(cx);
 }
 
