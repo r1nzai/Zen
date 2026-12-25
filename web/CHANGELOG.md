@@ -8,6 +8,8 @@
 
 ## 0.58.1
 
+The web library takes the number too; nothing in it changed.
+
 ### GPUI
 
 - On r1nzai/gpui `6c24888e`: the fork's `zen` branch with Zed's GPUI of 24 December 2026 merged in. Copying and pasting go through `read_clipboard` and `write_clipboard` with `ClipboardKind::Standard`, Zed's new names for the clipboard calls, and the tests advance the clock through their test context, as Zed now asks.
