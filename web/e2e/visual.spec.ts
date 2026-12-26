@@ -22,7 +22,9 @@ for (const { slug } of COMPONENTS) {
         for (let i = 0; i < count; i++) {
             const preview = previews.nth(i);
             await preview.scrollIntoViewIfNeeded();
-            await expect(preview).toHaveScreenshot(`${slug}-${i + 1}.png`, { animations: 'disabled', caret: 'hide' });
+            // Soft: one that differs doesn't hide the ones after it.
+            const look = `${slug}-${i + 1}.png`;
+            await expect.soft(preview).toHaveScreenshot(look, { animations: 'disabled', caret: 'hide' });
         }
     });
 }
