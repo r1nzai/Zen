@@ -1252,6 +1252,207 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     --zen-ind-y: --zen-ind-t var(--zen-trail), --zen-ind-b var(--zen-lead);
 }
 
+/* ───────────────────────── Sliders ───────────────────────── */
+
+/*
+ * What Slider, RangeSlider and SeekBar are drawn with, under their unseen inputs (slider/rail.tsx):
+ * a thin track, which grows from its middle while it's pointed at, focused or held, and handles,
+ * round but narrow while held. The box, its area to grab and where a handle is for a value never
+ * change. sliding.rs and Rail.kt draw the same.
+ */
+.zen__rail {
+    --zen-dir: 1;
+    --zen-spring: var(--duration-spring) var(--ease-spring);
+    /* The track; a handle at rest, in use, and held. */
+    --zen-thin: 6px;
+    --zen-thick: 10px;
+    --zen-round: 14px;
+    --zen-round-used: 16px;
+    --zen-held-w: 8px;
+    --zen-held-h: 20px;
+    --zen-edge: 2px;
+    /* How far in from the ends a handle's centre turns: half the input's own thumb. */
+    --zen-ends: 10px;
+    --zen-h: var(--zen-thin);
+    --zen-size: var(--zen-round);
+    --zen-in: var(--zen-ends);
+    --zen-shown: 1;
+    --zen-lit: 0.4;
+}
+.zen__rail:dir(rtl) {
+    --zen-dir: -1;
+}
+.zen__rail[data-size='sm'] {
+    --zen-thin: 4px;
+    --zen-thick: 6px;
+    --zen-round: 10px;
+    --zen-round-used: 12px;
+    --zen-held-w: 6px;
+    --zen-held-h: 16px;
+    --zen-edge: 1.5px;
+    --zen-ends: 6px;
+}
+/* SeekBar's has no handle at rest: its fill runs from end to end, and ends round. */
+.zen__rail[data-bare] {
+    --zen-in: calc(var(--zen-thin) / 2);
+    --zen-cap: calc(var(--zen-thin) / 2);
+    --zen-shown: 0;
+}
+.zen__rail:has(> input:is(:focus-visible, :active)) {
+    --zen-h: var(--zen-thick);
+    --zen-size: var(--zen-round-used);
+    --zen-in: var(--zen-ends);
+    --zen-cap: calc(var(--zen-held-w) / 2);
+    --zen-shown: 1;
+    --zen-lit: 1;
+}
+@media (hover: hover) {
+    .zen__rail:has(> input:enabled):hover {
+        --zen-h: var(--zen-thick);
+        --zen-size: var(--zen-round-used);
+        --zen-in: var(--zen-ends);
+        --zen-cap: calc(var(--zen-held-w) / 2);
+        --zen-shown: 1;
+        --zen-lit: 1;
+    }
+}
+.zen__rail-track {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% - var(--zen-h) / 2);
+    height: var(--zen-h);
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--zen-track, oklch(var(--muted)));
+    transition:
+        top var(--zen-spring),
+        height var(--zen-spring);
+}
+/* What the handles run along, centre to centre; the cqw units are its width. */
+.zen__rail-run {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: var(--zen-in);
+    container-type: inline-size;
+    pointer-events: none;
+    transition: inset-inline var(--zen-spring);
+}
+/* Up to the handle's centre: as wide as the track, it's moved into it from before its start. */
+.zen__rail-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    width: calc(100% + 2 * var(--zen-ends));
+    background: oklch(var(--primary));
+}
+/* Past the handle's centre by half the height of the track: under the handle once it shows. */
+.zen__rail[data-bare] .zen__rail-fill {
+    margin-inline-end: calc(-1 * var(--zen-cap));
+    border-radius: 9999px;
+}
+.zen__rail-span {
+    position: absolute;
+    inset-block: 0;
+    background: oklch(var(--primary));
+}
+/* A point on the track, which the handle is drawn round: it travels at full size while it grows. */
+.zen__rail-handle {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 0;
+}
+.zen__rail-handle::before {
+    --zen-w: var(--zen-size);
+    --zen-t: var(--zen-size);
+    --zen-ring: 0 0 0 0 transparent;
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    top: calc(var(--zen-t) / -2);
+    inset-inline-start: calc(var(--zen-w) / -2);
+    width: var(--zen-w);
+    height: var(--zen-t);
+    border: var(--zen-edge) solid white;
+    border-radius: 9999px;
+    background: var(--zen-thumb, oklch(var(--primary)));
+    box-shadow:
+        var(--zen-ring),
+        0 0 0 1px oklch(0 0 0 / 0.3),
+        0 0 16px oklch(var(--glow) / calc(0.8 * var(--glow-k) * var(--zen-lit)));
+    scale: var(--zen-shown);
+    transition:
+        top var(--zen-spring),
+        inset-inline-start var(--zen-spring),
+        width var(--zen-spring),
+        height var(--zen-spring),
+        scale var(--zen-spring),
+        box-shadow var(--zen-spring);
+}
+.zen__rail:not(.zen__range-slider):has(> input:active) .zen__rail-handle::before,
+.zen__rail-handle[data-held]::before {
+    --zen-w: var(--zen-held-w);
+    --zen-t: var(--zen-held-h);
+}
+.zen__rail:has(> input:nth-of-type(1):focus-visible) .zen__rail-handle:nth-of-type(1)::before,
+.zen__rail:has(> input:nth-of-type(2):focus-visible) .zen__rail-handle:nth-of-type(2)::before {
+    --zen-ring: 0 0 0 4px oklch(var(--ring) / 0.4);
+}
+.zen__rail-loaded,
+.zen__rail-ahead {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: 9999px;
+    background: oklch(var(--tint) / 0.22);
+    transition: width 300ms;
+}
+/* Up to the pointer (--zen-pointed, 0 to 1 along the handle's run), and the time there over it. */
+.zen__rail-ahead {
+    width: calc(var(--zen-ends) + var(--zen-pointed) * (100% - 2 * var(--zen-ends)));
+    background: oklch(var(--tint) / 0.18);
+    opacity: 0;
+    transition: opacity 150ms;
+}
+.zen__rail-bubble {
+    --zen-bubble: calc(var(--zen-chars) * 1ch + 1rem);
+    position: absolute;
+    z-index: 20;
+    bottom: calc(100% + 4px);
+    inset-inline-start: clamp(
+        0px,
+        var(--zen-ends) + var(--zen-pointed) * (100% - 2 * var(--zen-ends)) - var(--zen-bubble) / 2,
+        100% - var(--zen-bubble)
+    );
+    width: var(--zen-bubble);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    translate: 0 4px;
+    transition:
+        opacity 150ms,
+        translate 150ms;
+}
+/* Not text of the page's: found by a search, it would be the time played twice. */
+.zen__rail-bubble::before {
+    content: attr(data-time);
+}
+.zen__rail:has(> input:active) .zen__rail-bubble {
+    opacity: 1;
+    translate: 0;
+}
+@media (hover: hover) {
+    .zen__rail:hover .zen__rail-bubble {
+        opacity: 1;
+        translate: 0;
+    }
+    .zen__rail:hover .zen__rail-ahead {
+        opacity: 1;
+    }
+}
+.zen__rail:has(> input:active) .zen__rail-ahead {
+    opacity: 0;
+}
+
 /* Popovers flip to stay on screen where anchor positioning is supported. */
 @supports (position-area: block-end) {
     .zen__popover {

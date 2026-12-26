@@ -58,6 +58,23 @@ describe('SeekBar', () => {
         expect(screen.getByRole('slider')).toHaveValue('42.5');
     });
 
+    it('says the time under the pointer over the bar, and none with bubble={false}', () => {
+        const box = { left: 100, width: 220 } as DOMRect;
+        const { container, rerender } = render(<SeekBar currentTime={42} duration={200} onSeek={() => {}} />);
+        const slider = screen.getByRole('slider');
+        slider.getBoundingClientRect = () => box;
+        // The handle's centre runs from 10px in to 10px short of the end.
+        const time = () => container.querySelector('[data-time]')?.getAttribute('data-time');
+        fireEvent.pointerMove(slider, { clientX: 210 });
+        expect(time()).toBe('1:40');
+        fireEvent.pointerMove(slider, { clientX: 900 });
+        expect(time()).toBe('3:20');
+        fireEvent.input(slider, { target: { value: '60' } });
+        expect(time()).toBe('1:00');
+        rerender(<SeekBar currentTime={42} duration={200} onSeek={() => {}} bubble={false} />);
+        expect(time()).toBeUndefined();
+    });
+
     it('is disabled until the length is known', () => {
         render(<SeekBar currentTime={0} duration={0} onSeek={() => {}} />);
         expect(screen.getByRole('slider')).toBeDisabled();
