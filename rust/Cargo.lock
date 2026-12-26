@@ -4639,7 +4639,7 @@ dependencies = [
 
 [[package]]
 name = "rinzai-zen"
-version = "0.58.2"
+version = "0.59.0"
 dependencies = [
  "gpui",
  "gpui_platform",

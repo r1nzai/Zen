@@ -4,7 +4,30 @@
 
 ### Kotlin
 
+- **Slider**, **RangeSlider**, **SeekBar**: the look and motion of the web's and GPUI's 0.59.0, below. `SeekBar` takes `bubble = false` for none.
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
+
+## 0.59.0
+
+### Web and GPUI
+
+- **Slider**, **RangeSlider**, **SeekBar** are thinner and livelier. The track is 6px at rest and grows to 10px while it's pointed at, focused from the keyboard or held (4px and 6px in the small size). The handle is a 14px disc that grows with it, and a narrow pill while it's held. What they take up, the area to grab and where a handle is for a value are as they were.
+- They move on Zen's spring. A press on the track, a key, or a value from outside sends the handle there; a drag it follows exactly, and one that takes over on the way does so without a jump. Between steps far apart (over 8px) it glides as it's dragged. With reduced motion everything changes at once.
+- While it's held, a handle stays with the pointer whatever value it's given, and goes to its owner's value once let go. An owner that answers late no longer makes it jitter.
+- The fill ends at the handle's centre all the way along, not a little before or past it near the ends.
+- **SeekBar** is a line with no handle until it's in use. Pointed at, it's shaded up to the pointer and a bubble says the time there; while it's dragged, the time it would land on. `bubble={false}`, `.bubble(false)` for none. A time that jumps (a seek, a chapter) is travelled to; another length is another track, and starts in its place.
+
+### Web
+
+- **Slider**: its input is unseen now, over what's drawn, as SeekBar's was. `className` and `style` go on the box round it, and the rest (an `id`, `aria-*`, a `ref`) on the input, so styles for the input's own `::-webkit-slider-thumb` no longer show. A `ref` works beside form resets and `onValueCommit`.
+- **SeekBar** takes `thumbColor` and `valueText`, which it had in its types but passed over.
+
+### GPUI
+
+- **Slider**, **RangeSlider**: a handle picked up off its centre is dragged from there; it used to jump to the pointer on the first move.
+- **Slider**: every change of a drag is told to an owner that keeps the value, also one that goes back to the value it still shows.
+- **SeekBar**: while it plays it's drawn again only once it has moved on a quarter of a pixel, not for every refresh of the screen. Told the time less often than every 0.15 seconds, it glides on instead of being set back each time.
+- `animated_value` asks for no frames until its target first changes.
 
 ## 0.58.2
 
