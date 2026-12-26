@@ -1,10 +1,13 @@
 //! Where a track has played to, and seeking in it: Zen's SeekBar.
 
-use std::{rc::Rc, time::Instant};
+use std::{
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use gpui::{
     App, CursorStyle, ElementId, IntoElement, Pixels, RenderOnce, Role, StyleRefinement, Styled,
-    Window, deferred, div, prelude::*, px,
+    Task, Window, deferred, div, prelude::*, px,
 };
 
 use crate::{
@@ -126,8 +129,28 @@ struct Seeking {
     /// Where it was let go, held until the owner's time moves from what it was then.
     dropped: Option<(f64, f64)>,
     glide: Option<Glide>,
+    /// The time last reported.
+    time: f64,
     /// Another length is another track, not somewhere else in this one.
     duration: f64,
+    /// Until it has glided on far enough to be drawn again.
+    next: Option<Task<()>>,
+}
+
+/// Draws it again once it has moved on a quarter of a pixel, at `speed` px a second: a frame for
+/// every refresh of the screen, through a whole film, would show nothing more.
+fn next_step(speed: f64, window: &mut Window, cx: &mut App) -> Option<Task<()>> {
+    let wait = 0.25 / speed;
+    if wait < 1.0 / 60.0 {
+        window.request_animation_frame();
+        return None;
+    }
+    let view = window.current_view();
+    Some(cx.spawn(async move |cx| {
+        let wait = Duration::from_secs_f64(wait.min(1.0));
+        cx.background_executor().timer(wait).await;
+        cx.update(|cx| cx.notify(view));
+    }))
 }
 
 /// Playing on from `from` at `rate` since `since`.
@@ -192,6 +215,7 @@ impl RenderOnce for SeekBar {
             let time = s.dragging.or(settling).unwrap_or(current);
             let time = time.min(duration).max(0.0);
             let another = std::mem::replace(&mut s.duration, duration) != duration;
+            let reported = std::mem::replace(&mut s.time, time) != time;
             let gliding = self.playing
                 && s.dragging.is_none()
                 && settling.is_none()
@@ -203,7 +227,8 @@ impl RenderOnce for SeekBar {
             }
             // A reported time close to where it has glided to doesn't disturb it.
             let on = s.glide.filter(|g| {
-                g.rate == rate && g.duration == duration && (g.at(now) - time).abs() < 0.15
+                let close = (g.at(now) - time).abs() < 0.15;
+                g.rate == rate && g.duration == duration && (close || !reported)
             });
             let glide = on.unwrap_or(Glide {
                 from: time,
@@ -214,9 +239,6 @@ impl RenderOnce for SeekBar {
             s.glide = Some(glide);
             (time, glide.at(now), true, another || on.is_some())
         });
-        if gliding {
-            window.request_animation_frame();
-        }
         let scale = Scale {
             min: 0.0,
             max: if duration > 0.0 { duration } else { 1.0 },
@@ -234,6 +256,14 @@ impl RenderOnce for SeekBar {
             let s = sliding.read(cx);
             (s.over, s.pointer, s.holds(), s.width)
         };
+        // Not yet drawn, it's drawn again at once.
+        let run = if wide > 0.0 {
+            wide as f64
+        } else {
+            f64::INFINITY
+        };
+        let next = gliding.then(|| next_step(run / duration * rate, window, cx));
+        state.update(cx, |s, _| s.next = next.flatten());
         let loaded = if duration > 0.0 {
             (self.buffered.min(duration) / duration) as f32
         } else {

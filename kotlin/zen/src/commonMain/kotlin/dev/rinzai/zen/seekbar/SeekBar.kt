@@ -270,6 +270,7 @@ private val clock = TimeSource.Monotonic.markNow()
 
 /** Where the track has got to: the time it was given, running on from then while it plays. */
 private class Playhead(private var time: Double) {
+    private var reported = time
     private var since = Duration.ZERO
     private var rate = 1.0
     private var length = -1.0
@@ -301,12 +302,14 @@ private class Playhead(private var time: Double) {
         val was = at(duration)
         ran = was.takeIf { this.on }
         isNew = length != duration
-        if (!on || !this.on || isNew || this.rate != rate || abs(was - time) >= 0.15) {
+        val isFar = reported != time && abs(was - time) >= 0.15
+        if (!on || !this.on || isNew || this.rate != rate || isFar) {
             this.time = time
             since = clock.elapsedNow()
             this.rate = rate
             frame = since.inWholeNanoseconds
         }
+        reported = time
         length = duration
         this.on = on
     }

@@ -152,3 +152,15 @@ fn sliders_redraw_only_while_they_move(cx: &mut TestAppContext) {
     frames(&mut cx, 10);
     assert_eq!(drawn.get(), 0, "at rest again");
 }
+
+#[gpui::test]
+fn a_film_playing_is_drawn_as_often_as_it_shows(cx: &mut TestAppContext) {
+    let (drawn, mut cx) = page(cx, |_| {
+        let seek = SeekBar::new("seek", 30.0, 7200.0, |_, _, _| {}).playing(true);
+        div().w(px(300.0)).child(seek).into_any_element()
+    });
+    drawn.set(0);
+    frames(&mut cx, 5 * 60);
+    let times = drawn.get();
+    assert!((3..=6).contains(&times), "{times} times in 5 seconds");
+}

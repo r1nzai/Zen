@@ -499,7 +499,7 @@ export const COMPONENTS: ComponentDoc[] = [
         slug: 'seek-bar',
         title: 'Seek Bar',
         description:
-            'Where playback is in a track, and the way to move it: played and loaded on one track, the time played and the length beside it or under its ends.',
+            'Where playback is in a track, and the way to move it: a thin line for what’s played and loaded, with a handle and the time under the pointer once it’s pointed at, and the times beside it or under its ends.',
         parts: ['SeekBar'],
         imports: ['SeekBar', 'formatDuration'],
     },
@@ -541,7 +541,7 @@ export const COMPONENTS: ComponentDoc[] = [
     {
         slug: 'slider',
         title: 'Slider',
-        description: 'A native range input with a glowing thumb and any track you like, at full size or small.',
+        description: 'A native range input, drawn as a thin track that grows as it’s pointed at and a glowing handle on a spring, with any track you like, at full size or small.',
         parts: ['Slider'],
         examples: ['Default', 'Small', 'Hue'],
     },
