@@ -116,3 +116,39 @@ fn what_loads_out_of_view_redraws_nothing(cx: &mut TestAppContext) {
     frames(&mut cx, 10);
     assert_eq!(drawn.get(), 10, "in view, they move every frame");
 }
+
+#[gpui::test]
+fn sliders_redraw_only_while_they_move(cx: &mut TestAppContext) {
+    let (drawn, mut cx) = page(cx, |_| {
+        let slider = Slider::new("slider").default_value(20.0);
+        let seek = SeekBar::new("seek", 30.0, 200.0, |_, _, _| {});
+        let bars = div().w(px(300.0)).flex().flex_col();
+        bars.child(slider).child(seek).into_any_element()
+    });
+    frames(&mut cx, 5);
+    assert_eq!(drawn.get(), 0, "at rest");
+
+    // Over the first: it wakes, comes to rest, and doesn't follow every move of the pointer.
+    point_at(&mut cx, 100.0, 10.0);
+    frames(&mut cx, 5);
+    assert!(drawn.replace(0) >= 5, "it grows");
+    frames(&mut cx, 60);
+    drawn.set(0);
+    for x in [120.0, 140.0, 160.0] {
+        point_at(&mut cx, x, 10.0);
+    }
+    assert_eq!(drawn.get(), 0, "over the same one");
+
+    // Over the second, each move takes the time under the pointer along.
+    point_at(&mut cx, 100.0, 30.0);
+    frames(&mut cx, 60);
+    drawn.set(0);
+    point_at(&mut cx, 120.0, 30.0);
+    assert!(drawn.replace(0) >= 1);
+
+    point_at(&mut cx, 1300.0, 600.0);
+    frames(&mut cx, 60);
+    drawn.set(0);
+    frames(&mut cx, 10);
+    assert_eq!(drawn.get(), 0, "at rest again");
+}

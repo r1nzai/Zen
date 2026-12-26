@@ -14,7 +14,7 @@ use crate::{
     options::field_chevron,
     pickers::opens,
     popup::{Anchored, Kind, Panel, Placement, Popup, PopupMotion, popup_look},
-    slider::{Drag, drag_plane},
+    sliding::{Drag, drag_plane},
     styles::{placeholder, ring, spread},
     swatches::{checkered, over, swatch},
 };
@@ -365,7 +365,10 @@ fn area(
     };
     let point_at = to.clone();
     let drag = drag_plane(id.clone(), 0.0, window, cx, move |phase, at, window, cx| {
-        let Point { x, y } = at;
+        if matches!(phase, Drag::Over | Drag::Out) {
+            return false;
+        }
+        let Point { x, y } = at.map(|v| v.clamp(0.0, 1.0));
         point_at.set(|to| (to.s, to.v) = (x, 1.0 - y), window, cx);
         if phase == Drag::End {
             point_at.commit(window, cx);

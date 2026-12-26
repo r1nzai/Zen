@@ -3,16 +3,14 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Background, BoxShadow, Canvas, CursorStyle, DispatchPhase, Div, ElementId,
-    FocusHandle, HitboxBehavior, Hsla, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Point, RenderOnce, Role, SharedString, StyleRefinement, Styled, Window, canvas,
-    div, hsla, linear_color_stop, linear_gradient_stops, point, prelude::*, px, relative,
+    AnyElement, App, Background, CursorStyle, ElementId, Entity, FocusHandle, Hsla, IntoElement,
+    RenderOnce, Role, SharedString, StyleRefinement, Styled, Window, div, prelude::*, px, relative,
 };
 
 use crate::{
-    ActiveLocale, ActiveTheme, Tokens, css_shadow,
+    ActiveLocale, ActiveTheme,
     interaction::{control_focus, kept},
-    styles::spread,
+    sliding::{Drag, HEIGHT, Rail, Sliding, drag_area},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -21,31 +19,6 @@ pub enum SliderSize {
     #[default]
     Default,
 }
-
-impl SliderSize {
-    fn track(self) -> f32 {
-        match self {
-            SliderSize::Sm => 4.0,
-            SliderSize::Default => 10.0,
-        }
-    }
-
-    pub(crate) fn thumb(self) -> f32 {
-        match self {
-            SliderSize::Sm => 12.0,
-            SliderSize::Default => 20.0,
-        }
-    }
-
-    fn border(self) -> f32 {
-        match self {
-            SliderSize::Sm => 1.5,
-            SliderSize::Default => 2.0,
-        }
-    }
-}
-
-pub(crate) const HEIGHT: f32 = 20.0;
 
 /// The values a slider takes, as a native range input's min, max and step do; `step` 0 is any.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -80,6 +53,14 @@ impl Scale {
         (((value - self.min) / (self.max - self.min)) as f32).clamp(0.0, 1.0)
     }
 
+    /// How much of the range a step is; 0 without one.
+    fn step_fraction(self) -> f32 {
+        if self.max <= self.min {
+            return 0.0;
+        }
+        (self.step / (self.max - self.min)) as f32
+    }
+
     /// Where a key takes `value`: the arrows a step (a hundredth of the range without one), Page
     /// Up and Down a tenth of the range, Home and End its ends.
     pub fn key(self, key: &str, value: f64) -> Option<f64> {
@@ -102,133 +83,11 @@ impl Scale {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Drag {
-    /// With how far the thumb's centre can run, in px.
-    Start(f32),
-    Move,
-    End,
-}
-
-/// Follows the pointer along a track it covers: how far along (0 to 1, thumb centre to thumb
-/// centre) as the left button goes down, moves and is let go, wherever by then. `on` says on
-/// `Start` whether it takes the drag.
-pub(crate) fn drag_area(
-    id: ElementId,
-    thumb: f32,
-    window: &mut Window,
-    cx: &mut App,
-    on: impl Fn(Drag, f32, &mut Window, &mut App) -> bool + 'static,
-) -> Canvas<gpui::Hitbox> {
-    drag_plane(id, thumb, window, cx, move |phase, at, window, cx| {
-        on(phase, at.x, window, cx)
-    })
-}
-
-/// As `drag_area`, up and down too: 0 at the top edge, 1 at the bottom one.
-pub(crate) fn drag_plane(
-    id: ElementId,
-    thumb: f32,
-    window: &mut Window,
-    cx: &mut App,
-    on: impl Fn(Drag, Point<f32>, &mut Window, &mut App) -> bool + 'static,
-) -> Canvas<gpui::Hitbox> {
-    let dragging = window.use_keyed_state((id, "dragging"), cx, |_, _| false);
-    let on = Rc::new(on);
-    canvas(
-        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
-        move |bounds, hitbox, window, _| {
-            window.drag_by_touch(&hitbox);
-            let room = (f32::from(bounds.size.width) - thumb).max(1.0);
-            let fraction = move |p: Point<gpui::Pixels>| {
-                let x = (f32::from(p.x - bounds.left()) - thumb / 2.0) / room;
-                let y = (p.y - bounds.top()) / bounds.size.height.max(px(1.0));
-                point(x.clamp(0.0, 1.0), y.clamp(0.0, 1.0))
-            };
-            let (state, handler) = (dragging.clone(), on.clone());
-            window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
-                if phase == DispatchPhase::Bubble
-                    && event.button == MouseButton::Left
-                    && hitbox.is_hovered(window)
-                    && handler(Drag::Start(room), fraction(event.position), window, cx)
-                {
-                    state.update(cx, |d, _| *d = true);
-                }
-            });
-            let (state, handler) = (dragging.clone(), on.clone());
-            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
-                if phase == DispatchPhase::Capture && *state.read(cx) {
-                    handler(Drag::Move, fraction(event.position), window, cx);
-                }
-            });
-            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
-                if phase == DispatchPhase::Capture
-                    && event.button == MouseButton::Left
-                    && *dragging.read(cx)
-                {
-                    dragging.update(cx, |d, _| *d = false);
-                    on(Drag::End, fraction(event.position), window, cx);
-                }
-            });
-        },
-    )
-    .absolute()
-    .inset_0()
-}
-
-/// A slider's thumb, `fraction` of the way along; put it in a relative box as wide as the slider.
-pub(crate) fn thumb(
-    t: &Tokens,
-    size: SliderSize,
-    fraction: f32,
-    color: Hsla,
-    focus_ring: bool,
-    dress: impl FnOnce(Div) -> AnyElement,
-) -> Div {
-    let d = size.thumb();
-    let mut shadows: Vec<BoxShadow> = vec![
-        spread(hsla(0.0, 0.0, 0.0, 0.3), 1.0),
-        css_shadow(t.glow.color(0.8 * t.glow_k()), 0.0, 0.0, 16.0, 0.0, false),
-    ];
-    if focus_ring {
-        shadows.insert(0, spread(t.ring.color(0.4), 4.0));
-    }
-    div()
-        .absolute()
-        .left_0()
-        .right(px(d))
-        .top(px((HEIGHT - d) / 2.0))
-        .h(px(d))
-        .child(dress(
-            div()
-                .absolute()
-                .left(relative(fraction))
-                .top_0()
-                .size(px(d))
-                .rounded_full()
-                .border(px(size.border()))
-                .border_color(hsla(0.0, 0.0, 1.0, 1.0))
-                .bg(color)
-                .shadow(shadows),
-        ))
-}
-
-fn track(size: SliderSize, background: Background) -> Div {
-    let h = size.track();
-    div()
-        .absolute()
-        .left_0()
-        .right_0()
-        .top(px((HEIGHT - h) / 2.0))
-        .h(px(h))
-        .rounded_full()
-        .bg(background)
-}
-
 type OnValue = Rc<dyn Fn(f64, &mut Window, &mut App)>;
 
-/// A thumb on a track, dragged or moved with the arrow keys, Page Up and Down, Home and End. It
-/// keeps its value itself (from `default_value`) unless given `value`.
+/// A handle on a track, dragged or moved with the arrow keys, Page Up and Down, Home and End. It
+/// keeps its value itself (from `default_value`) unless given `value`. The track is thin until it's
+/// pointed at; the handle follows a drag exactly, and travels to a value it's sent to any other way.
 #[derive(IntoElement)]
 pub struct Slider {
     id: ElementId,
@@ -355,28 +214,44 @@ impl Styled for Slider {
 impl RenderOnce for Slider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
-        let scale = self.scale;
+        let (scale, size, enabled) = (self.scale, self.size, !self.disabled);
         let default = self.default_value.unwrap_or(scale.min);
         let (value, store) = kept(&self.id, "value", self.value, || default, window, cx);
-        let gesture = window.use_keyed_state((self.id.clone(), "gesture"), cx, |_, _| Gesture {
-            from: value,
-            last: value,
-        });
+        let gesture = Gesture::kept(&self.id, value, window, cx);
+        let sliding = Sliding::<1>::kept(&self.id, window, cx);
         let (focus, focus_visible) = control_focus(&self.id, window, cx);
-        let fraction = scale.fraction(value);
-        let (primary, muted) = (t.primary.color(1.0), t.muted.color(1.0));
-        let custom = self.track.is_some();
-        let background = self.track_background.unwrap_or_else(|| {
-            if custom {
-                return Hsla::default().into();
-            }
-            linear_gradient_stops(
-                90.0,
-                &[
-                    linear_color_stop(primary, fraction),
-                    linear_color_stop(muted, fraction),
-                ],
-            )
+        let focused = focus_visible && enabled;
+        // While it's held it stays with the pointer, whatever value it's given.
+        let held = enabled && sliding.read(cx).holds();
+        let shown = if held { gesture.read(cx).last } else { value };
+        let to = [scale.fraction(shown)];
+        let pose = Sliding::pose(&sliding, to, enabled, focused, window, cx);
+        let primary = t.primary.color(1.0);
+        let muted = t.muted.color(1.0).into();
+        let whole = self.track_background;
+        let rail = Rail {
+            size,
+            background: match &self.track {
+                Some(_) => whole,
+                None => Some(whole.unwrap_or(muted)),
+            },
+            under: Vec::new(),
+            fill: (whole.is_none() && self.track.is_none()).then_some(primary),
+            handle: self.thumb_color.unwrap_or(primary),
+            bare: false,
+            ring: focused.then_some(0),
+            top: 0,
+        };
+        let track = self.track.map(|track| {
+            let height = size.track(pose.awake);
+            div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px((HEIGHT - height) / 2.0))
+                .h(px(height))
+                .rounded_full()
+                .child(track)
         });
         let mut root = div()
             .id(self.id.clone())
@@ -391,25 +266,15 @@ impl RenderOnce for Slider {
             .w_full();
         root.style().refine(&self.style);
         let root = root
-            .child(track(self.size, background).children(self.track))
-            .child(thumb(
-                &t,
-                self.size,
-                fraction,
-                self.thumb_color.unwrap_or(primary),
-                focus_visible && !self.disabled,
-                |thumb| thumb.into_any_element(),
-            ));
-        if self.disabled {
+            .children(track)
+            .child(rail.draw(sliding.clone(), pose, &t));
+        if !enabled {
             return root
                 .cursor(CursorStyle::OperationNotAllowed)
                 .layer_opacity(0.5);
         }
         let on_change = self.on_change;
         let set: OnValue = Rc::new(move |next, window, cx| {
-            if next == value {
-                return;
-            }
             store.update(cx, |v, _| *v = next);
             if let Some(handler) = &on_change {
                 handler(next, window, cx);
@@ -424,36 +289,53 @@ impl RenderOnce for Slider {
         });
         let drag = {
             let (set, commit) = (set.clone(), commit.clone());
-            let thumb_size = self.size.thumb();
-            drag_area(
-                self.id,
-                self.size.thumb(),
-                window,
-                cx,
-                move |phase, at, window, cx| {
-                    let to = scale.at(at);
-                    match phase {
-                        // Picked up by the thumb, it stays; on the track, it comes to the pointer.
-                        Drag::Start(room) => {
-                            let on_thumb = (at - fraction).abs() * room <= thumb_size / 2.0;
-                            let last = if on_thumb { value } else { to };
-                            gesture.update(cx, |g, _| *g = Gesture { from: value, last });
+            let thumb = size.thumb();
+            drag_area(self.id, thumb, window, cx, move |phase, at, window, cx| {
+                match phase {
+                    // Picked up by the handle, it stays; on the track, it comes to the pointer.
+                    Drag::Start(room) => {
+                        let off = at - scale.fraction(value);
+                        let (last, grab) = if off.abs() * room <= thumb / 2.0 {
+                            (value, off)
+                        } else {
+                            (scale.at(at), 0.0)
+                        };
+                        gesture.update(cx, |g, _| {
+                            *g = Gesture {
+                                from: value,
+                                last,
+                                grab,
+                            }
+                        });
+                        sliding.update(cx, |s, cx| s.hold(Some(0), cx));
+                        if last != value {
                             set(last, window, cx);
                         }
-                        Drag::Move => {
+                    }
+                    Drag::Move => {
+                        let Gesture { last, grab, .. } = *gesture.read(cx);
+                        let to = scale.at(at - grab);
+                        if to != last {
                             gesture.update(cx, |g, _| g.last = to);
+                            sliding.update(cx, |s, _| {
+                                s.drag(0, scale.fraction(to), scale.step_fraction(), size)
+                            });
                             set(to, window, cx);
                         }
-                        Drag::End => {
-                            let Gesture { from, last } = *gesture.read(cx);
-                            if from != last {
-                                commit(last, window, cx);
-                            }
+                    }
+                    Drag::End => {
+                        let Gesture { from, last, .. } = *gesture.read(cx);
+                        sliding.update(cx, |s, cx| s.hold(None, cx));
+                        if from != last {
+                            commit(last, window, cx);
                         }
                     }
-                    true
-                },
-            )
+                    Drag::Over | Drag::Out => {
+                        sliding.update(cx, |s, cx| s.point(phase, at, false, cx))
+                    }
+                }
+                true
+            })
         };
         root.track_focus(&focus)
             .cursor(CursorStyle::PointingHand)
@@ -595,45 +477,69 @@ fn moved([low, high]: [f64; 2], i: usize, to: f64) -> [f64; 2] {
     }
 }
 
-/// A drag: the value when it began and as last moved. Letting go where it began commits nothing.
+/// A drag: the value when it began and as last moved, and how far from the handle's centre it was
+/// taken hold of, as a share of its run. Letting go where it began commits nothing.
 #[derive(Clone, Copy)]
 struct Gesture<T> {
     from: T,
     last: T,
+    grab: f32,
+}
+
+impl<T: Copy + 'static> Gesture<T> {
+    fn kept(id: &ElementId, value: T, window: &mut Window, cx: &mut App) -> Entity<Self> {
+        window.use_keyed_state((id.clone(), "gesture"), cx, |_, _| Gesture {
+            from: value,
+            last: value,
+            grab: 0.0,
+        })
+    }
 }
 
 impl RenderOnce for RangeSlider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let m = cx.locale().messages;
-        let scale = self.scale;
+        let (scale, size, enabled) = (self.scale, self.size, !self.disabled);
         let default = self.default_value.unwrap_or([scale.min, scale.max]);
         let (value, store) = kept(&self.id, "value", self.value, || default, window, cx);
-        let gesture = window.use_keyed_state((self.id.clone(), "gesture"), cx, |_, _| Gesture {
-            from: value,
-            last: value,
-        });
+        let gesture = Gesture::kept(&self.id, value, window, cx);
         // Which thumb a drag moves: not known until it moves when both were in one place.
         let held = window.use_keyed_state((self.id.clone(), "held"), cx, |_, _| None::<usize>);
-        let fractions = value.map(|v| scale.fraction(v));
-        let (primary, muted) = (t.primary.color(1.0), t.muted.color(1.0));
-        let background = linear_gradient_stops(
-            90.0,
-            &[
-                linear_color_stop(muted, fractions[0]),
-                linear_color_stop(primary, fractions[0]),
-                linear_color_stop(primary, fractions[1]),
-                linear_color_stop(muted, fractions[1]),
-            ],
-        );
+        let sliding = Sliding::<2>::kept(&self.id, window, cx);
+        let ids = [0, 1].map(|i| crate::child_id(&self.id, i));
+        let focus: [(FocusHandle, bool); 2] = [
+            control_focus(&ids[0], window, cx),
+            control_focus(&ids[1], window, cx),
+        ];
+        let ring = [0, 1].into_iter().find(|&i| focus[i].1 && enabled);
+        // While it's held it stays with the pointer, whatever value it's given.
+        let dragged = enabled && sliding.read(cx).holds();
+        let shown = if dragged {
+            gesture.read(cx).last
+        } else {
+            value
+        };
+        let fractions = shown.map(|v| scale.fraction(v));
+        let pose = Sliding::pose(&sliding, fractions, enabled, ring.is_some(), window, cx);
+        // The low thumb on top past the middle: with both at the end, it's the one that can move.
+        let top = if fractions[0] > 0.5 { 0 } else { 1 };
+        let primary = t.primary.color(1.0);
+        let rail = Rail {
+            size,
+            background: Some(t.muted.color(1.0).into()),
+            under: Vec::new(),
+            fill: Some(primary),
+            handle: primary,
+            bare: false,
+            ring,
+            top,
+        };
         let labels = self
             .thumb_labels
             .unwrap_or_else(|| [m.minimum(), m.maximum()]);
         let on_change = self.on_change;
         let set: OnRange = Rc::new(move |next, window, cx| {
-            if next == value {
-                return;
-            }
             store.update(cx, |v, _| *v = next);
             if let Some(handler) = &on_change {
                 handler(next, window, cx);
@@ -646,63 +552,52 @@ impl RenderOnce for RangeSlider {
                 handler(value, window, cx);
             }
         });
-        let ids = [0, 1].map(|i| crate::child_id(&self.id, i));
-        let focus: [(FocusHandle, bool); 2] = [
-            control_focus(&ids[0], window, cx),
-            control_focus(&ids[1], window, cx),
-        ];
         let handles = [focus[0].0.clone(), focus[1].0.clone()];
-        let enabled = !self.disabled;
+        let d = size.thumb();
+        // What the keyboard and screen readers reach; the rail draws them.
         let thumbs = [0, 1].map(|i| {
-            let (focus, focus_visible) = focus[i].clone();
+            let focus = focus[i].0.clone();
             let (set, commit) = (set.clone(), commit.clone());
-            let (id, label) = (ids[i].clone(), labels[i].clone());
             let text = self.value_text.as_ref().map(|text| text(value[i]));
-            thumb(
-                &t,
-                self.size,
-                fractions[i],
-                primary,
-                focus_visible && enabled,
-                move |thumb| {
+            let thumb = div()
+                .id(ids[i].clone())
+                .role(Role::Slider)
+                .aria_label(labels[i].clone())
+                .aria_min_numeric_value(scale.min)
+                .aria_max_numeric_value(scale.max)
+                .aria_numeric_value(value[i])
+                .when_some(text, |s, text| s.aria_value(text))
+                .absolute()
+                .left(relative(fractions[i]))
+                .top_0()
+                .size(px(d))
+                .when(enabled, |thumb| {
                     thumb
-                        .id(id)
-                        .role(Role::Slider)
-                        .aria_label(label)
-                        .aria_min_numeric_value(scale.min)
-                        .aria_max_numeric_value(scale.max)
-                        .aria_numeric_value(value[i])
-                        .when_some(text, |s, text| s.aria_value(text))
-                        .when(enabled, |thumb| {
-                            thumb
-                                .track_focus(&focus)
-                                .cursor(CursorStyle::PointingHand)
-                                .on_key_down(move |event, window, cx| {
-                                    if event.keystroke.modifiers.modified() {
-                                        return;
-                                    }
-                                    let Some(to) = scale.key(&event.keystroke.key, value[i]) else {
-                                        return;
-                                    };
-                                    cx.stop_propagation();
-                                    let next = moved(value, i, to);
-                                    if next != value {
-                                        set(next, window, cx);
-                                        commit(next, window, cx);
-                                    }
-                                })
+                        .track_focus(&focus)
+                        .cursor(CursorStyle::PointingHand)
+                        .on_key_down(move |event, window, cx| {
+                            if event.keystroke.modifiers.modified() {
+                                return;
+                            }
+                            let Some(to) = scale.key(&event.keystroke.key, value[i]) else {
+                                return;
+                            };
+                            cx.stop_propagation();
+                            let next = moved(value, i, to);
+                            if next != value {
+                                set(next, window, cx);
+                                commit(next, window, cx);
+                            }
                         })
-                        .into_any_element()
-                },
-            )
+                });
+            div()
+                .absolute()
+                .left_0()
+                .right(px(d))
+                .top(px((HEIGHT - d) / 2.0))
+                .h(px(d))
+                .child(thumb)
         });
-        // The low thumb on top past the middle: with both at the end, it's the one that can move.
-        let [low, high] = thumbs;
-        let thumbs = if fractions[0] > 0.5 {
-            [high, low]
-        } else {
-            [low, high]
-        };
         let mut root = div()
             .id(self.id.clone())
             .role(Role::Group)
@@ -711,58 +606,70 @@ impl RenderOnce for RangeSlider {
             .h(px(HEIGHT))
             .w_full();
         root.style().refine(&self.style);
-        let root = root.child(track(self.size, background));
+        let root = root
+            .child(rail.draw(sliding.clone(), pose, &t))
+            .children(thumbs);
         if !enabled {
             return root
-                .children(thumbs)
                 .cursor(CursorStyle::OperationNotAllowed)
                 .layer_opacity(0.5);
         }
-        let d = self.size.thumb();
         let drag = drag_area(self.id, d, window, cx, move |phase, at, window, cx| {
             match phase {
                 Drag::Start(room) => {
                     // Only the thumbs take the pointer, the nearer first.
-                    let off = fractions.map(|f| (f - at).abs());
-                    let i = if off[0] < off[1] { 0 } else { 1 };
-                    if off[i] * room > d / 2.0 {
+                    let off = value.map(|v| at - scale.fraction(v));
+                    let i = if off[0].abs() < off[1].abs() { 0 } else { 1 };
+                    if off[i].abs() * room > d / 2.0 {
                         return false;
                     }
                     let together = value[0] == value[1];
                     let start = Gesture {
                         from: value,
                         last: value,
+                        grab: off[i],
                     };
                     gesture.update(cx, |g, _| *g = start);
                     held.update(cx, |h, _| *h = (!together).then_some(i));
+                    sliding.update(cx, |s, cx| s.hold(Some(if together { top } else { i }), cx));
                     if !together {
                         window.focus(&handles[i], cx);
                     }
                 }
                 Drag::Move => {
-                    let to = scale.at(at);
+                    let Gesture { from, last, grab } = *gesture.read(cx);
+                    let to = scale.at(at - grab);
                     let known = *held.read(cx);
-                    let nearer = if to < value[0] { 0 } else { 1 };
-                    if let Some(i) = known.or((to != value[0]).then_some(nearer)) {
+                    let nearer = if to < from[0] { 0 } else { 1 };
+                    if let Some(i) = known.or((to != from[0]).then_some(nearer)) {
                         if known.is_none() {
                             held.update(cx, |h, _| *h = Some(i));
+                            sliding.update(cx, |s, cx| s.hold(Some(i), cx));
                             window.focus(&handles[i], cx);
                         }
-                        let next = moved(value, i, to);
-                        gesture.update(cx, |g, _| g.last = next);
-                        set(next, window, cx);
+                        let next = moved(last, i, to);
+                        if next != last {
+                            gesture.update(cx, |g, _| g.last = next);
+                            sliding.update(cx, |s, _| {
+                                let at = scale.fraction(next[i]);
+                                s.drag(i, at, scale.step_fraction(), size)
+                            });
+                            set(next, window, cx);
+                        }
                     }
                 }
                 Drag::End => {
-                    let Gesture { from, last } = *gesture.read(cx);
+                    let Gesture { from, last, .. } = *gesture.read(cx);
+                    sliding.update(cx, |s, cx| s.hold(None, cx));
                     if from != last {
                         commit(last, window, cx);
                     }
                 }
+                Drag::Over | Drag::Out => sliding.update(cx, |s, cx| s.point(phase, at, false, cx)),
             }
             true
         });
-        root.children(thumbs).child(drag)
+        root.child(drag)
     }
 }
 

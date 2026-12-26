@@ -98,6 +98,7 @@ mod separator;
 mod side_nav;
 mod skeleton;
 mod slider;
+mod sliding;
 mod sortable;
 mod sparkline;
 mod spinner;

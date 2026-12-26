@@ -124,6 +124,73 @@ impl Spring {
     }
 }
 
+/// A number on a [`Spring`] that keeps its speed when it's sent elsewhere on the way, so changes
+/// that come one after another (a key held down, a value moved from outside) run into each other.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Sprung {
+    spring: Spring,
+    at: f32,
+    speed: f32,
+    to: f32,
+    since: Instant,
+}
+
+impl Sprung {
+    pub fn at_rest(spring: Spring, at: f32, now: Instant) -> Self {
+        Self {
+            spring,
+            at,
+            speed: 0.0,
+            to: at,
+            since: now,
+        }
+    }
+
+    /// Sends it to `to`, from where it has got to.
+    pub fn send(&mut self, to: f32, now: Instant) {
+        if self.to != to {
+            self.step(now);
+            self.to = to;
+        }
+    }
+
+    /// Moves it by `by` at once, to find its way back.
+    pub fn push(&mut self, by: f32, now: Instant) {
+        self.step(now);
+        self.at += by;
+    }
+
+    /// There at once.
+    pub fn settle(&mut self) {
+        (self.at, self.speed) = (self.to, 0.0);
+    }
+
+    pub fn is_moving(&self) -> bool {
+        self.at != self.to || self.speed != 0.0
+    }
+
+    /// Where it is at `now`. Within a ten-thousandth of its mark, and all but still, it's there.
+    pub fn step(&mut self, now: Instant) -> f32 {
+        let t = now.saturating_duration_since(self.since).as_secs_f32();
+        self.since = now;
+        if t > 0.0 && self.is_moving() {
+            let w = self.spring.stiffness.sqrt();
+            let decay = self.spring.damping / 2.0;
+            let wd = (w * w - decay * decay).sqrt();
+            let (sin, cos) = (wd * t).sin_cos();
+            let left = (-decay * t).exp();
+            let a = self.at - self.to;
+            let b = (self.speed + decay * a) / wd;
+            self.at = self.to + left * (a * cos + b * sin);
+            self.speed = left * ((b * wd - decay * a) * cos - (a * wd + decay * b) * sin);
+            if (self.at - self.to).abs() < 1e-4 && self.speed.abs() < 1e-2 {
+                self.settle();
+            }
+        }
+        self.at
+    }
+}
+
 /// How an element looks at one end of a motion: CSS's `opacity`, `scale` and `translate`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
@@ -316,14 +383,15 @@ pub fn animated_value(
         to: f32,
         start: Instant,
     }
+    let now = cx.background_executor().now();
     let state = window.use_keyed_state(id, cx, |_, _| Moving {
         from: initial,
         to: target,
-        start: Instant::now(),
+        start: now,
     });
-    let now = Instant::now();
     let at = |m: &Moving| {
-        let t = (now.duration_since(m.start).as_secs_f32() * 1000.0 / duration_ms.max(1) as f32)
+        let t = (now.saturating_duration_since(m.start).as_secs_f32() * 1000.0
+            / duration_ms.max(1) as f32)
             .min(1.0);
         (m.from + (m.to - m.from) * easing(t), t)
     };
@@ -337,7 +405,7 @@ pub fn animated_value(
         });
         return target;
     }
-    let (value, t) = state.update(cx, |m, _| {
+    let (value, moving) = state.update(cx, |m, _| {
         if m.to != target {
             let (current, _) = at(m);
             *m = Moving {
@@ -346,9 +414,10 @@ pub fn animated_value(
                 start: now,
             };
         }
-        at(m)
+        let (value, t) = at(m);
+        (value, t < 1.0 && m.from != m.to)
     });
-    if t < 1.0 {
+    if moving {
         window.request_animation_frame();
     }
     value
@@ -385,7 +454,9 @@ pub fn seen_since(
 
 #[cfg(test)]
 mod tests {
-    use super::Spring;
+    use std::time::{Duration, Instant};
+
+    use super::{Spring, Sprung};
 
     #[test]
     fn springs_follow_theme_css_linear_curves() {
@@ -395,5 +466,27 @@ mod tests {
         assert!((pop(7.0 / 40.0) - 1.2269).abs() < 1e-4);
         assert!((pop(6.5 / 40.0) - (1.143 + 1.2269) / 2.0).abs() < 1e-4);
         assert_eq!(pop(1.0), 1.0);
+    }
+
+    #[test]
+    fn a_sprung_number_follows_its_spring_and_keeps_its_speed() {
+        let start = Instant::now();
+        let ms = |ms: u64| start + Duration::from_millis(ms);
+        let mut one = Sprung::at_rest(Spring::SHAPE, 0.0, start);
+        one.send(1.0, start);
+        // In steps or in one go, it's where the spring is.
+        for t in [16, 32, 48, 90] {
+            one.step(ms(t));
+        }
+        assert!((one.step(ms(100)) - Spring::SHAPE.at(0.1)).abs() < 1e-3);
+
+        // Sent on halfway, it doesn't stop first: it gets further than one that sets off from there.
+        let mut rested = Sprung::at_rest(Spring::SHAPE, one.at, ms(100));
+        one.send(2.0, ms(100));
+        rested.send(2.0, ms(100));
+        assert!(one.step(ms(130)) > rested.step(ms(130)) + 0.1);
+
+        assert_eq!(one.step(ms(2000)), 2.0);
+        assert!(!one.is_moving());
     }
 }

@@ -159,6 +159,46 @@ fn slider_commits_once_let_go_and_moves_by_keys(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_slider_picked_up_off_its_centre_is_dragged_from_there(cx: &mut TestAppContext) {
+    let moved = log();
+    let m = moved.clone();
+    let cx = &mut stage(cx, move || {
+        let m = m.clone();
+        div().w(px(220.0)).child(
+            Slider::new("s")
+                .default_value(50.0)
+                .on_change(move |v, _, _| m.borrow_mut().push(v)),
+        )
+    });
+    // 6px right of the centre: 20px on is ten steps, not thirteen.
+    drag(cx, 116.0, &[136.0, 400.0], 10.0);
+    assert_eq!(*moved.borrow(), [60.0, 100.0]);
+}
+
+#[gpui::test]
+fn a_held_slider_says_every_value_its_owner_is_slow_to_give_back(cx: &mut TestAppContext) {
+    let (moved, committed) = (log(), log());
+    let (m, c) = (moved.clone(), committed.clone());
+    let cx = &mut stage(cx, move || {
+        let (m, c) = (m.clone(), c.clone());
+        div().w(px(220.0)).child(
+            Slider::new("s")
+                .value(50.0)
+                .on_change(move |v, _, _| m.borrow_mut().push(v))
+                .on_commit(move |v, _, _| c.borrow_mut().push(v)),
+        )
+    });
+    hold(
+        cx,
+        (110.0, 10.0),
+        &[(130.0, 10.0), (110.0, 10.0), (120.0, 10.0)],
+    );
+    assert_eq!(*moved.borrow(), [60.0, 50.0, 55.0]);
+    let_go(cx, 120.0, 10.0);
+    assert_eq!(*committed.borrow(), [55.0]);
+}
+
+#[gpui::test]
 fn range_thumbs_stop_at_each_other_and_part_either_way(cx: &mut TestAppContext) {
     let committed = log();
     let c = committed.clone();

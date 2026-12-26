@@ -3,14 +3,17 @@
 use std::{rc::Rc, time::Instant};
 
 use gpui::{
-    App, CursorStyle, ElementId, IntoElement, RenderOnce, Role, StyleRefinement, Styled, Window,
-    canvas, div, prelude::*, px, relative,
+    App, CursorStyle, ElementId, IntoElement, Pixels, RenderOnce, Role, StyleRefinement, Styled,
+    Window, deferred, div, prelude::*, px,
 };
 
 use crate::{
     ActiveLocale, ActiveTheme, ZenTextExt, animated_value, ease,
     interaction::control_focus,
-    slider::{Drag, HEIGHT, Scale, SliderSize, drag_area, thumb},
+    popup::popup_look,
+    slider::{Scale, SliderSize},
+    sliding::{Drag, HEIGHT, Rail, Sliding, drag_area},
+    themed::keep_theme,
 };
 
 type OnSeek = Rc<dyn Fn(f64, &mut Window, &mut App)>;
@@ -27,7 +30,8 @@ pub enum SeekTimes {
 }
 
 /// A slider over a track's length, in seconds. While `playing` it glides on by itself between
-/// the times it's given. Seeking calls `on_seek` once, when let go.
+/// the times it's given. A thin line until it's pointed at, when its handle shows and a bubble says
+/// the time under the pointer. Seeking calls `on_seek` once, when let go.
 #[derive(IntoElement)]
 pub struct SeekBar {
     id: ElementId,
@@ -37,6 +41,7 @@ pub struct SeekBar {
     playing: bool,
     playback_rate: f64,
     times: SeekTimes,
+    bubble: bool,
     disabled: bool,
     on_seek: OnSeek,
     style: StyleRefinement,
@@ -57,6 +62,7 @@ impl SeekBar {
             playing: false,
             playback_rate: 1.0,
             times: SeekTimes::Beside,
+            bubble: true,
             disabled: false,
             on_seek: Rc::new(on_seek),
             style: StyleRefinement::default(),
@@ -81,6 +87,13 @@ impl SeekBar {
 
     pub fn times(mut self, times: SeekTimes) -> Self {
         self.times = times;
+        self
+    }
+
+    /// Whether the time under the pointer shows over the bar, or where a drag would land (it does
+    /// by default).
+    pub fn bubble(mut self, bubble: bool) -> Self {
+        self.bubble = bubble;
         self
     }
 
@@ -113,6 +126,8 @@ struct Seeking {
     /// Where it was let go, held until the owner's time moves from what it was then.
     dropped: Option<(f64, f64)>,
     glide: Option<Glide>,
+    /// Another length is another track, not somewhere else in this one.
+    duration: f64,
 }
 
 /// Playing on from `from` at `rate` since `since`.
@@ -125,22 +140,58 @@ struct Glide {
 }
 
 impl Glide {
-    fn now(self) -> f64 {
-        (self.from + self.since.elapsed().as_secs_f64() * self.rate).min(self.duration)
+    fn at(self, now: Instant) -> f64 {
+        let on = now.saturating_duration_since(self.since).as_secs_f64();
+        (self.from + on * self.rate).min(self.duration)
     }
+}
+
+/// `seconds` on a small card over a bar `wide`, centred on `x` but never past the bar's ends.
+fn time_bubble(
+    seconds: f64,
+    x: f32,
+    wide: f32,
+    width: Pixels,
+    shown: f32,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let half = f32::from(width) / 2.0;
+    let left = x.min(wide - half).max(half) - half;
+    let card = popup_look(div(), cx.theme())
+        .absolute()
+        .left(px(left))
+        .bottom(px(HEIGHT + 4.0))
+        .w(width)
+        .py(px(3.0))
+        .flex()
+        .justify_center()
+        .text_size(px(12.0))
+        .line_height(px(16.0))
+        .tabular_nums()
+        .child(format_duration(seconds))
+        .layer_opacity(shown)
+        .layer_translate(px(0.0), px(4.0 * (1.0 - shown)));
+    deferred(keep_theme(card.into_any_element(), cx))
 }
 
 impl RenderOnce for SeekBar {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = cx.theme().tokens;
         let m = cx.locale().messages;
+        let now = cx.background_executor().now();
         let (current, duration, rate) = (self.current_time, self.duration, self.playback_rate);
         let state =
             window.use_keyed_state((self.id.clone(), "seeking"), cx, |_, _| Seeking::default());
-        let (time, shown, gliding) = state.update(cx, |s, _| {
+        let off = self.disabled || duration <= 0.0;
+        // `runs_on`: it's where its glide has brought it, not sent there.
+        let (time, shown, gliding, runs_on) = state.update(cx, |s, _| {
+            if off {
+                s.dragging = None;
+            }
             let settling = s.dropped.filter(|d| d.1 == current).map(|d| d.0);
             let time = s.dragging.or(settling).unwrap_or(current);
             let time = time.min(duration).max(0.0);
+            let another = std::mem::replace(&mut s.duration, duration) != duration;
             let gliding = self.playing
                 && s.dragging.is_none()
                 && settling.is_none()
@@ -148,49 +199,82 @@ impl RenderOnce for SeekBar {
                 && time < duration;
             if !gliding {
                 s.glide = None;
-                return (time, time, false);
+                return (time, time, false, another);
             }
             // A reported time close to where it has glided to doesn't disturb it.
             let on = s.glide.filter(|g| {
-                g.rate == rate && g.duration == duration && (g.now() - time).abs() < 0.15
+                g.rate == rate && g.duration == duration && (g.at(now) - time).abs() < 0.15
             });
             let glide = on.unwrap_or(Glide {
                 from: time,
-                since: Instant::now(),
+                since: now,
                 rate,
                 duration,
             });
             s.glide = Some(glide);
-            (time, glide.now(), true)
+            (time, glide.at(now), true, another || on.is_some())
         });
         if gliding {
             window.request_animation_frame();
         }
-        let off = self.disabled || duration <= 0.0;
         let scale = Scale {
             min: 0.0,
             max: if duration > 0.0 { duration } else { 1.0 },
             step: 0.0,
         };
         let (focus, focus_visible) = control_focus(&self.id, window, cx);
+        let focused = focus_visible && !off;
         let at = scale.fraction(shown);
+        let sliding = Sliding::<1>::kept(&self.id, window, cx);
+        if runs_on {
+            sliding.update(cx, |s, _| s.place(0, at));
+        }
+        let pose = Sliding::pose(&sliding, [at], !off, focused, window, cx);
+        let (over, pointer, held, wide) = {
+            let s = sliding.read(cx);
+            (s.over, s.pointer, s.holds(), s.width)
+        };
         let loaded = if duration > 0.0 {
             (self.buffered.min(duration) / duration) as f32
         } else {
             0.0
         };
-        let buffered_id = (self.id.clone(), "buffered");
-        let standard = ease::standard();
-        let loaded = animated_value(buffered_id, loaded, loaded, 300, standard, window, cx);
+        let mut eased = |part: &'static str, to: f32, initial: f32, ms: u32| {
+            let id = (self.id.clone(), part);
+            animated_value(id, initial, to, ms, ease::standard(), window, cx)
+        };
+        let loaded = eased("buffered", loaded, loaded, 300);
+        let share = |on: bool| if on { 1.0 } else { 0.0 };
+        let ahead = eased("ahead", share(over && !held), 0.0, 150);
+        let bubble = eased("bubble", share(self.bubble && (over || held)), 0.0, 150);
+
         let (now, total) = (format_duration(time), format_duration(duration));
         let below = self.times == SeekTimes::Below;
-        let primary = t.primary.color(1.0);
-        let inset = px(SliderSize::Default.thumb() / 2.0);
+        // CSS's `ch`, at the size of the times.
+        let font = window
+            .text_system()
+            .resolve_font(&window.text_style().font());
+        let ch = window.text_system().ch_advance(font, px(12.0));
+        // As wide as the whole length reads, so nothing moves as the time grows.
+        let width = ch.unwrap_or(px(8.0)) * total.chars().count() as f32;
 
-        // Laid out, the thumb would step from pixel to pixel as it glides; moved as a layer over
-        // the distance it runs (known from the last frame), it doesn't.
-        let room = window.use_keyed_state((self.id.clone(), "room"), cx, |_, _| None::<f32>);
-        let run = *room.read(cx);
+        let run = |at: f32| {
+            let ends = SliderSize::Default.thumb() / 2.0;
+            ends + at * (wide - 2.0 * ends)
+        };
+        let primary = t.primary.color(1.0);
+        let tint = |alpha: f32| t.tint.color(alpha);
+        let pointed = if wide > 0.0 { run(pointer) / wide } else { 0.0 };
+        let rail = Rail {
+            size: SliderSize::Default,
+            background: Some(t.muted.color(1.0).into()),
+            under: vec![(loaded, tint(0.22)), (pointed, tint(0.18 * ahead))],
+            fill: Some(primary),
+            handle: primary,
+            bare: true,
+            ring: focused.then_some(0),
+            top: 0,
+        };
         let bar = div()
             .id(self.id.clone())
             .role(Role::Slider)
@@ -203,72 +287,16 @@ impl RenderOnce for SeekBar {
             .h(px(HEIGHT))
             .min_w_0()
             .map(|b| if below { b.w_full() } else { b.flex_1() })
-            .child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .top(px(5.0))
-                    .h(px(10.0))
-                    .overflow_hidden()
-                    .rounded_full()
-                    .bg(t.muted.color(1.0))
-                    .child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_0()
-                            .h_full()
-                            .w(relative(loaded))
-                            .rounded_l_full()
-                            .bg(t.tint.color(0.22)),
-                    )
-                    // To the thumb's centre, which runs from 10px in to 10px short of the end.
-                    .child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_0()
-                            .h_full()
-                            .w(inset)
-                            .rounded_l_full()
-                            .bg(primary),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .left(inset)
-                            .right(inset)
-                            .top_0()
-                            .h_full()
-                            .child(div().h_full().w(relative(at)).bg(primary)),
-                    ),
-            )
-            .child(
-                canvas(
-                    move |bounds, _, cx| {
-                        let width = f32::from(bounds.size.width);
-                        room.update(cx, |r, _| *r = Some(width - 2.0 * f32::from(inset)));
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .inset_0(),
-            )
-            .child(thumb(
-                &t,
-                SliderSize::Default,
-                if run.is_some() { 0.0 } else { at },
-                primary,
-                focus_visible && !off,
-                |thumb| {
-                    match run {
-                        Some(run) => thumb.layer_translate(px(at * run), px(0.0)),
-                        None => thumb,
-                    }
-                    .into_any_element()
-                },
-            ));
+            .child(rail.draw(sliding.clone(), pose, &t))
+            .when(bubble > 0.0, |bar| {
+                let (at, says) = if held {
+                    (at, time)
+                } else {
+                    (pointer, scale.at(pointer))
+                };
+                let card = time_bubble(says, run(at), wide, width + px(16.0), bubble, cx);
+                bar.child(card)
+            });
         let bar = if off {
             bar.cursor(CursorStyle::OperationNotAllowed)
                 .layer_opacity(0.5)
@@ -277,14 +305,27 @@ impl RenderOnce for SeekBar {
             let d = SliderSize::Default.thumb();
             let drag = drag_area(self.id, d, window, cx, move |phase, at, window, cx| {
                 let to = scale.at(at);
-                if phase == Drag::End {
-                    drag_state.update(cx, |s, _| {
-                        s.dragging = None;
-                        s.dropped = Some((to, current));
-                    });
-                    seek(to, window, cx);
-                } else {
-                    drag_state.update(cx, |s, _| s.dragging = Some(to));
+                match phase {
+                    Drag::Over | Drag::Out => {
+                        sliding.update(cx, |s, cx| s.point(phase, at, true, cx));
+                        return true;
+                    }
+                    Drag::Start(_) => {
+                        drag_state.update(cx, |s, _| s.dragging = Some(to));
+                        sliding.update(cx, |s, cx| s.hold(Some(0), cx));
+                    }
+                    Drag::Move => {
+                        drag_state.update(cx, |s, _| s.dragging = Some(to));
+                        sliding.update(cx, |s, _| s.place(0, scale.fraction(to)));
+                    }
+                    Drag::End => {
+                        drag_state.update(cx, |s, _| {
+                            s.dragging = None;
+                            s.dropped = Some((to, current));
+                        });
+                        sliding.update(cx, |s, cx| s.hold(None, cx));
+                        seek(to, window, cx);
+                    }
                 }
                 window.refresh();
                 true
@@ -312,12 +353,6 @@ impl RenderOnce for SeekBar {
                 .child(drag)
         };
         let muted = t.muted_foreground.color(1.0);
-        // As wide as the whole length reads (CSS's `ch`), so the bar doesn't move as the time grows.
-        let font = window
-            .text_system()
-            .resolve_font(&window.text_style().font());
-        let ch = window.text_system().ch_advance(font, px(12.0));
-        let width = ch.unwrap_or(px(8.0)) * total.chars().count() as f32;
         let text = |text: String, end: bool| {
             div()
                 .flex()
