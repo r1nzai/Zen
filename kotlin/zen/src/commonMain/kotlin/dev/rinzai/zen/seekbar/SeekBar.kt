@@ -53,6 +53,7 @@ import dev.rinzai.zen.Zen
 import dev.rinzai.zen.box
 import dev.rinzai.zen.formatDuration
 import dev.rinzai.zen.isShortcut
+import dev.rinzai.zen.radii
 import dev.rinzai.zen.slider.RailLook
 import dev.rinzai.zen.slider.SliderSize
 import dev.rinzai.zen.slider.drawRail
