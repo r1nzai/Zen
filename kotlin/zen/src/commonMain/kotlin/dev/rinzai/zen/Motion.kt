@@ -18,12 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
@@ -66,7 +68,7 @@ object Ease {
  * settle: theme.css's --ease-spring* and --duration-spring*, computed alike.
  */
 @Stable
-class Spring internal constructor(stiffness: Float, damping: Float, val ms: Int) : Easing {
+class Spring internal constructor(internal val stiffness: Float, internal val damping: Float, val ms: Int) : Easing {
     private val w = sqrt(stiffness)
     private val z = damping / (2 * w)
     private val wd = w * sqrt(1 - z * z)
@@ -88,6 +90,64 @@ class Spring internal constructor(stiffness: Float, damping: Float, val ms: Int)
         /** 320/30: a stack fanning out or closing up. */
         val Stack = Spring(320f, 30f, 490)
         // End of the generated springs.
+    }
+}
+
+/**
+ * A number on a [Spring] that keeps its speed when it's sent elsewhere on the way, so changes that
+ * come one after another (a key held down, a value moved from outside) run into each other. Its
+ * owner calls [step] for each frame while it's [moving].
+ */
+@Stable
+internal class Sprung(start: Float, spring: Spring) {
+    private val decay = spring.damping / 2f
+    private val wd = sqrt(spring.stiffness - decay * decay)
+    private var at by mutableFloatStateOf(start)
+    private var to = start
+    private var speed = 0f
+    private var last = -1L
+
+    val value get() = at
+    var moving by mutableStateOf(false)
+        private set
+
+    /** Sends it to `to`, from where it has got to; there at once if `still`. */
+    fun send(to: Float, still: Boolean) {
+        if (this.to != to) {
+            this.to = to
+            moving = true
+        }
+        if (still) settle()
+    }
+
+    /** Moves it by `by` at once, to find its way back. */
+    fun push(by: Float) {
+        at += by
+        moving = true
+    }
+
+    fun settle() {
+        if (!moving) return
+        at = to
+        speed = 0f
+        last = -1L
+        moving = false
+    }
+
+    /** On to the frame at `now` (ns). Within a ten-thousandth of its mark, and all but still, it's there. */
+    fun step(now: Long) {
+        if (!moving) return
+        val t = if (last < 0) 0f else (now - last) / 1_000_000_000f
+        last = now
+        if (t <= 0f) return
+        val s = sin(wd * t)
+        val c = cos(wd * t)
+        val left = exp(-decay * t)
+        val a = at - to
+        val b = (speed + decay * a) / wd
+        at = to + left * (a * c + b * s)
+        speed = left * ((b * wd - decay * a) * c - (a * wd + decay * b) * s)
+        if (abs(at - to) < 1e-4f && abs(speed) < 1e-2f) settle()
     }
 }
 

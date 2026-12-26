@@ -340,7 +340,7 @@ private fun Area(panel: Panel, opaque: Color, modifier: Modifier) {
             .box(Zen.radii.lg, fill = fill, shadows = listOf(insetRing(Zen.tokens.tint.color(0.1f), 1f)) + focusRing(state.focusVisible))
             .drawWithContent {
                 drawContent()
-                drawThumb(Offset(hsv.s * size.width, (1f - hsv.v) * size.height), 8.dp.toPx(), 2.dp.toPx(), opaque, shade, marker, null)
+                drawThumb(Offset(hsv.s * size.width, (1f - hsv.v) * size.height), Size(16.dp.toPx(), 16.dp.toPx()), 2.dp.toPx(), opaque, shade, marker, null)
             },
     )
 }

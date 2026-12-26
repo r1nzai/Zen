@@ -4,6 +4,7 @@ import dev.rinzai.zen.pressCursor
 import dev.rinzai.zen.activeElement
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,11 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -33,6 +32,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -48,12 +48,13 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.rinzai.zen.LocalMessages
-import dev.rinzai.zen.Shadow
 import dev.rinzai.zen.Zen
-import dev.rinzai.zen.ring
+import dev.rinzai.zen.slider.RailLook
 import dev.rinzai.zen.slider.SliderSize
-import dev.rinzai.zen.slider.drawThumb
+import dev.rinzai.zen.slider.drawRail
 import dev.rinzai.zen.slider.keyTarget
+import dev.rinzai.zen.slider.pointedAt
+import dev.rinzai.zen.slider.rememberRail
 import dev.rinzai.zen.slider.snap
 import dev.rinzai.zen.slider.steps
 import kotlin.math.abs
@@ -107,10 +108,18 @@ fun RangeSlider(
     // Thumbs that overlap: the one with more of the track to move into goes on top.
     fun top() = if (current.start > (min + max) / 2) 0 else 1
 
+    // The thumb a drag moves, and the span it's at: held, it stays with the pointer, whatever it's given.
+    var held by remember { mutableStateOf<Int?>(null) }
+    var dragged by remember { mutableStateOf(value) }
+    val shown = if (held != null) dragged else value
+    val to = listOf(at(shown.start), at(shown.endInclusive))
+    val pointer = remember { MutableInteractionSource() }
+    val ring = rings.indexOf(true).takeIf { enabled && it >= 0 }
+    val rail = rememberRail(2, enabled && (pointer.pointedAt() || ring != null), held.takeIf { enabled })
+    to.forEachIndexed(rail::follow)
+    val density = LocalDensity.current.density
     val primary = t.primary.color()
-    val muted = t.muted.color()
-    val shadows = listOf(ring(Color.Black.copy(alpha = 0.3f), 1f), Shadow(blur = 16f, color = t.glow.color(0.8f * t.glowK)))
-    val ringShadow = ring(t.ring.color(0.4f), 4f)
+    val look = RailLook(size, track = SolidColor(t.muted.color()), fill = primary, handle = primary, tokens = t)
     val shade = remember { Paint() }
 
     Box(
@@ -122,6 +131,7 @@ fun RangeSlider(
                 contentDescription = label
                 isTraversalGroup = true
             }
+            .hoverable(pointer, enabled)
             .pointerInput(enabled, min, max, step, rtl, size) {
                 if (!enabled) return@pointerInput
                 val r = size.thumb.dp.toPx() / 2f
@@ -147,48 +157,43 @@ fun RangeSlider(
                     var thumb = if (from.start == from.endInclusive) null else pressed
                     var span = from
                     focus[pressed].requestFocus()
+                    dragged = from
+                    held = pressed
                     down.consume()
-                    while (true) {
-                        val e = awaitPointerEvent()
-                        val p = e.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!p.pressed) break
-                        if (p.positionChange() != Offset.Zero) {
-                            val v = value(p.position.x - grab)
-                            if (thumb == null && v != from.start) {
-                                thumb = if (v < from.start) 0 else 1
-                                focus[thumb].requestFocus()
-                            }
-                            thumb?.let { t ->
-                                val next = set(span, t, v)
-                                if (next != span) {
-                                    span = next
-                                    change(span)
+                    try {
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            val p = e.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!p.pressed) break
+                            if (p.positionChange() != Offset.Zero) {
+                                val v = value(p.position.x - grab)
+                                if (thumb == null && v != from.start) {
+                                    thumb = if (v < from.start) 0 else 1
+                                    focus[thumb].requestFocus()
+                                    held = thumb
                                 }
+                                thumb?.let { t ->
+                                    val next = set(span, t, v)
+                                    if (next != span) {
+                                        span = next
+                                        val apart = if (step == null || range <= 0f) 0f else step / range * travel
+                                        rail.drag(t, at(if (t == 0) span.start else span.endInclusive), apart, density)
+                                        dragged = span
+                                        change(span)
+                                    }
+                                }
+                                p.consume()
                             }
-                            p.consume()
                         }
+                    } finally {
+                        held = null
                     }
                     if (span != from) commit?.invoke(span)
                 }
             }
             .pointerHoverIcon(pressCursor(enabled)),
     ) {
-        val r = size.thumb.dp / 2
-        Canvas(Modifier.matchParentSize()) {
-            val th = size.track.dp.toPx()
-            val top = (this.size.height - th) / 2f
-            val radius = CornerRadius(th / 2f)
-            drawRoundRect(muted, Offset(0f, top), Size(this.size.width, th), radius)
-            // The span runs between the values' shares of the whole track, as the input's gradient does.
-            val (a, b) = at(value.start) * this.size.width to at(value.endInclusive) * this.size.width
-            drawRect(primary, Offset(if (rtl) this.size.width - b else a, top), Size(b - a, th))
-            val rp = r.toPx()
-            for (i in top().let { listOf(1 - it, it) }) {
-                val v = if (i == 0) value.start else value.endInclusive
-                val cx = rp + (if (rtl) 1f - at(v) else at(v)) * (this.size.width - 2 * rp)
-                drawThumb(Offset(cx, this.size.height / 2f), rp, size.border.dp.toPx(), primary, shade, shadows, if (rings[i]) ringShadow else null)
-            }
-        }
+        Canvas(Modifier.matchParentSize()) { drawRail(look, rail, to, rtl, shade, ring, top()) }
         for (i in 0..1) {
             val v = if (i == 0) value.start else value.endInclusive
             val p = if (rtl) 1f - at(v) else at(v)

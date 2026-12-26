@@ -1,75 +1,54 @@
 package dev.rinzai.zen.slider
 
-import dev.rinzai.zen.pressCursor
-import dev.rinzai.zen.activeElement
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.geometry.RoundRect
-import dev.rinzai.zen.boxShadow
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.rinzai.zen.Shadow
 import dev.rinzai.zen.Zen
-import dev.rinzai.zen.ring
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** Default: a 10px track and 20px thumb; Sm: a thin track and small thumb, for a compact control such as a volume slider. Named as FieldSize is. */
-enum class SliderSize(internal val track: Float, internal val thumb: Float, internal val border: Float) {
-    Default(10f, 20f, 2f),
-    Sm(4f, 12f, 1.5f),
+/** Default: a 6px track, 10px in use, and a handle that's 20px wide to grab; Sm: thinner, with a smaller handle, for a compact control such as a volume slider. Named as FieldSize is. */
+enum class SliderSize(private val thin: Float, private val thick: Float, internal val thumb: Float, private val round: Float, private val used: Float, private val narrow: Float, private val tall: Float, internal val border: Float) {
+    Default(thin = 6f, thick = 10f, thumb = 20f, round = 14f, used = 16f, narrow = 8f, tall = 20f, border = 2f),
+    Sm(thin = 4f, thick = 6f, thumb = 12f, round = 10f, used = 12f, narrow = 6f, tall = 16f, border = 1.5f);
+
+    /** How tall the track is, from rest (0) to in use (1). */
+    internal fun track(use: Float) = thin + (thick - thin) * use
+
+    /** A handle's size: round, a little larger in use, narrow and tall while held. */
+    internal fun handle(use: Float, held: Float): Size {
+        val d = round + (used - round) * use
+        return Size(d + (narrow - d) * held, d + (tall - d) * held)
+    }
 }
 
 /**
- * A range slider: a rounded track, filled up to the value in the accent (or drawn with your own
- * `track`, e.g. a hue gradient), and a glowing thumb. It works as the browser's range input does:
- * press the track and the thumb jumps there, drag on; the arrow keys step (Page Up/Down a tenth,
- * Home and End to the ends). `step` null is CSS's "any": no snapping. `onValueChange` runs while
- * dragging, `onValueCommit` once the user lets go (and for each key). 20dp tall at both sizes, as
- * the area to grab; full width unless the modifier sets one.
+ * A range slider: a thin rounded track, filled up to the value in the accent (or drawn with your own
+ * `track`, e.g. a hue gradient), and a glowing handle. Pointed at, the track grows. It works as the
+ * browser's range input does: press the track and the handle comes there, drag on; the arrow keys
+ * step (Page Up/Down a tenth, Home and End to the ends). The handle follows a drag exactly, and
+ * travels to a value it's sent to any other way. `step` null is CSS's "any": no snapping.
+ * `onValueChange` runs while dragging, `onValueCommit` once the user lets go (and for each key).
+ * 20dp tall at both sizes, as the area to grab; full width unless the modifier sets one.
  */
 @Composable
 fun Slider(
@@ -89,120 +68,37 @@ fun Slider(
     source: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val t = Zen.tokens
-    val focused by source.collectIsFocusedAsState()
-    val ring = focused && Zen.page.keyboard
+    val focused = source.collectIsFocusedAsState().value && Zen.page.keyboard
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val current by rememberUpdatedState(value)
-    val change by rememberUpdatedState(onValueChange)
-    val commit by rememberUpdatedState(onValueCommit)
-    val range = max - min
-    fun snap(v: Float) = snap(v, min, max, step)
-    val pct = if (range > 0f) ((value - min) / range).coerceIn(0f, 1f) else 0f
-    val primary = t.primary.color()
-    val muted = t.muted.color()
-    val thumbFill = thumbColor ?: primary
-    val shadows = listOf(ring(Color.Black.copy(alpha = 0.3f), 1f), Shadow(blur = 16f, color = t.glow.color(0.8f * t.glowK)))
-    val ringShadow = ring(t.ring.color(0.4f), 4f)
     val density = LocalDensity.current.density
+    // While it's held it stays with the pointer, whatever value it's given.
+    var held by remember { mutableStateOf<Float?>(null) }
+    val to = listOf(if (max > min) (((held ?: value) - min) / (max - min)).coerceIn(0f, 1f) else 0f)
+    val rail = rememberRail(1, enabled && (source.pointedAt() || focused), if (enabled && held != null) 0 else null)
+    rail.follow(0, to[0])
     val shade = remember { Paint() }
-
+    val primary = t.primary.color()
+    val look = RailLook(
+        size = size,
+        track = track?.invoke(to[0]) ?: SolidColor(t.muted.color()),
+        fill = if (track == null) primary else null,
+        handle = thumbColor ?: primary,
+        tokens = t,
+    )
     Canvas(
         modifier
             .fillMaxWidth()
             .height(20.dp)
-            .pointerHoverIcon(pressCursor(enabled)).then(if (enabled) Modifier else Modifier.alpha(0.5f))
-            .semantics {
-                if (label != null) contentDescription = label
-                progressBarRangeInfo = ProgressBarRangeInfo(value, min..max, steps(min, max, step))
-                valueText?.let { stateDescription = it(value) }
-                if (!enabled) disabled()
-                setProgress { to ->
-                    val v = snap(to)
-                    change(v)
-                    commit?.invoke(v)
-                    true
-                }
-            }
-            .onKeyEvent { e ->
-                if (!enabled || e.type != KeyEventType.KeyDown) return@onKeyEvent false
-                val v = keyTarget(e.key, current, min, max, step, rtl) ?: return@onKeyEvent false
-                if (v != current) change(v)
-                commit?.invoke(v)
-                true
-            }
-            .activeElement()
-            .focusable(enabled, source)
-            .pointerInput(enabled, min, max, step, rtl, size) {
-                if (!enabled) return@pointerInput
-                val r = size.thumb.dp.toPx() / 2f
-                fun at(x: Float): Float {
-                    val travel = this.size.width - 2 * r
-                    if (travel <= 0f) return min
-                    val p = ((x - r) / travel).coerceIn(0f, 1f)
-                    return snap(min + (if (rtl) 1f - p else p) * range)
-                }
-                fun centre(v: Float): Float {
-                    val p = if (range > 0f) (v - min) / range else 0f
-                    return r + (if (rtl) 1f - p else p) * (this.size.width - 2 * r)
-                }
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    val c = centre(current)
-                    // On the thumb, it's grabbed where it's held; on the track, it jumps there.
-                    val grab = if (abs(down.position.x - c) <= r) down.position.x - c else 0f
-                    var v = at(down.position.x - grab)
-                    if (v != current) change(v)
-                    down.consume()
-                    while (true) {
-                        val e = awaitPointerEvent()
-                        val p = e.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!p.pressed) break
-                        if (p.positionChange() != Offset.Zero) {
-                            val next = at(p.position.x - grab)
-                            if (next != v) {
-                                v = next
-                                change(v)
-                            }
-                            p.consume()
-                        }
-                    }
-                    commit?.invoke(v)
-                }
-            },
+            .then(if (enabled) Modifier else Modifier.alpha(0.5f))
+            .rangeInput(
+                value, onValueChange, onValueCommit,
+                onHold = { held = it },
+                onDrag = { at, apart -> rail.drag(0, at, apart, density) },
+                min, max, step, enabled, size, rtl, label, valueText, source,
+            ),
     ) {
-        val th = size.track.dp.toPx()
-        val r = size.thumb.dp.toPx() / 2f
-        val top = (this.size.height - th) / 2f
-        val brush = track?.invoke(pct) ?: SolidColor(muted)
-        drawRoundRect(brush, Offset(0f, top), Size(this.size.width, th), CornerRadius(th / 2f))
-        if (track == null) {
-            // The fill runs to the value's share of the whole track, as the input's gradient does.
-            val w = this.size.width * pct
-            clipPath(androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, top, this@Canvas.size.width, top + th, CornerRadius(th / 2f)))
-            }) {
-                drawRect(primary, Offset(if (rtl) this.size.width - w else 0f, top), Size(w, th))
-            }
-        }
-        val cx = r + (if (rtl) 1f - pct else pct) * (this.size.width - 2 * r)
-        drawThumb(Offset(cx, this.size.height / 2f), r, size.border.dp.toPx(), thumbFill, shade, shadows, if (ring) ringShadow else null)
+        drawRail(look, rail, to, rtl, shade, ring = if (focused && enabled) 0 else null)
     }
-}
-
-/** The glowing thumb: a disc with a white border, its shadows, and the focus ring outside. */
-internal fun DrawScope.drawThumb(
-    center: Offset,
-    r: Float,
-    border: Float,
-    fill: Color,
-    shade: Paint,
-    shadows: List<Shadow>,
-    ring: Shadow?,
-) {
-    val disc = Outline.Rounded(RoundRect(center.x - r, center.y - r, center.x + r, center.y + r, CornerRadius(r)))
-    for (s in (listOfNotNull(ring) + shadows).asReversed()) boxShadow(disc, s, shade)
-    drawCircle(fill, r, center)
-    drawCircle(Color.White, r - border / 2f, center, style = Stroke(border))
 }
 
 internal fun snap(v: Float, min: Float, max: Float, step: Float?): Float {
