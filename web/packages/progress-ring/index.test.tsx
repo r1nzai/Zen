@@ -31,6 +31,17 @@ describe('ProgressRing', () => {
         expect(Number(arc.getAttribute('stroke-dashoffset'))).toBeCloseTo(c * 0.75);
     });
 
+    it('glows in proportion to its size, up to the default, and past its box', () => {
+        const { container, rerender } = render(<ProgressRing value={0.5} label="Goal" />);
+        const glow = () => container.querySelectorAll('circle')[1].style.getPropertyValue('--ring-glow');
+        expect(glow()).toBe('6px');
+        rerender(<ProgressRing value={0.5} size={21} stroke={3} label="Goal" />);
+        expect(glow()).toBe('1.5px');
+        rerender(<ProgressRing value={0.5} size={200} label="Goal" />);
+        expect(glow()).toBe('6px');
+        expect(container.querySelector('svg')).toHaveClass('overflow-visible');
+    });
+
     it('renders its children in the middle', () => {
         render(
             <ProgressRing value={0.5} label="Goal">

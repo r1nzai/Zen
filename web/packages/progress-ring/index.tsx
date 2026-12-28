@@ -1,5 +1,5 @@
 import { cx } from '@zen/utils/cx';
-import { ComponentProps, ReactNode, useState } from 'react';
+import { ComponentProps, CSSProperties, ReactNode, useState } from 'react';
 
 /**
  * Circular progress, 0–1, with optional content in the middle. Reaching 1
@@ -16,6 +16,9 @@ export default function ProgressRing({
 }: ProgressRingProps) {
     const r = (size - stroke) / 2;
     const c = 2 * Math.PI * r;
+    // 6px on the default ring and larger, in proportion on a smaller one, so it's gone before it
+    // fills the corners of the ring's square.
+    const glow = Math.min(size, 84) / 14;
     const v = Number.isNaN(value) ? 0 : Math.min(Math.max(value, 0), 1);
     const [prev, setPrev] = useState(v);
     const [bursts, setBursts] = useState(0);
@@ -34,7 +37,13 @@ export default function ProgressRing({
             className={cx('zen__progress-ring relative grid shrink-0 place-items-center', className)}
             style={{ width: size, height: size }}
         >
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+            <svg
+                width={size}
+                height={size}
+                viewBox={`0 0 ${size} ${size}`}
+                className="-rotate-90 overflow-visible"
+                aria-hidden
+            >
                 <circle
                     cx={size / 2}
                     cy={size / 2}
@@ -52,7 +61,8 @@ export default function ProgressRing({
                     strokeLinecap="round"
                     strokeDasharray={c}
                     strokeDashoffset={c * (1 - v)}
-                    className="zen__progress-ring-arc stroke-primary [filter:drop-shadow(0_0_6px_oklch(var(--glow)/calc(0.45*var(--glow-k))))] transition-[stroke-dashoffset] duration-700 ease-out"
+                    style={{ '--ring-glow': `${glow}px` } as CSSProperties}
+                    className="zen__progress-ring-arc stroke-primary [filter:drop-shadow(0_0_var(--ring-glow)_oklch(var(--glow)/calc(0.45*var(--glow-k))))] transition-[stroke-dashoffset] duration-700 ease-out"
                 />
             </svg>
             {bursts > 0 && (

@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
@@ -39,6 +38,7 @@ import dev.rinzai.zen.box
 import dev.rinzai.zen.filterDropShadow
 import dev.rinzai.zen.reducedMotion
 import dev.rinzai.zen.transition
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -76,8 +76,10 @@ fun ProgressRing(
         val track = t.tint.color(0.07f)
         val arc = t.primary.color()
         Canvas(Modifier.fillMaxSize()) { ring(stroke.toPx()) { inset, d, s -> drawArc(track, 0f, 360f, false, inset, d, style = s) } }
-        // The <svg> clips its overflow: the glow stops at the ring's box.
-        Canvas(Modifier.fillMaxSize().clipToBounds().filterDropShadow(Shadow(blur = 6f, color = t.glow.color(0.45f * t.glowK)))) {
+        // 6dp on the default ring and larger, in proportion on a smaller one, so it's gone before it
+        // fills the corners of the ring's square.
+        val blur = min(size.value, 84f) / 14
+        Canvas(Modifier.fillMaxSize().filterDropShadow(Shadow(blur = blur, color = t.glow.color(0.45f * t.glowK)))) {
             ring(stroke.toPx()) { inset, d, s ->
                 if (shown > 0f) drawArc(arc, -90f, 360f * shown, false, inset, d, style = Stroke(s.width, cap = StrokeCap.Round))
             }

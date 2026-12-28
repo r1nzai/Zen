@@ -1,9 +1,9 @@
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 use gpui::{
-    AnyElement, App, Bounds, ContentMask, ElementId, IntoElement, LayerEffects, LayerShadowStyle,
-    LineCap, LineJoin, PathBuilder, PathStyle, Pixels, RenderOnce, Role, SharedString,
-    StrokeOptions, Window, canvas, div, point, prelude::*, px,
+    AnyElement, App, Bounds, ElementId, IntoElement, LayerEffects, LayerShadowStyle, LineCap,
+    LineJoin, PathBuilder, PathStyle, Pixels, RenderOnce, Role, SharedString, StrokeOptions,
+    Window, canvas, div, point, prelude::*, px,
 };
 
 use crate::{ActiveTheme, Motion, MotionExt, animated_value, css_shadow, ease};
@@ -52,6 +52,12 @@ impl ParentElement for ProgressRing {
     fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
         self.children.extend(elements)
     }
+}
+
+/// The deviation of a ring's glow: 6px on a ring of 84px (the default) or more, and in proportion
+/// on a smaller one, so it's gone before it fills the corners of the ring's square.
+fn glow_blur(size: f32) -> f32 {
+    size.min(84.0) / 14.0
 }
 
 /// A circle's stroke from the top, clockwise for `turn` of the way round.
@@ -127,20 +133,18 @@ impl RenderOnce for ProgressRing {
                         let effects = LayerEffects {
                             shadow: Some(LayerShadowStyle {
                                 color: glow,
-                                // `drop-shadow(0 0 6px)`: a filter's length is the deviation itself.
-                                blur: px(12.0),
+                                // Twice the deviation, as a box shadow's.
+                                blur: px(2.0 * glow_blur(size)),
                                 offset: point(px(0.0), px(0.0)),
                             }),
                             ..LayerEffects::default()
                         };
-                        // The web's arc is in an <svg>, which clips its glow to the ring's square.
-                        let mask = ContentMask { bounds };
-                        window.with_content_mask(Some(mask), |window| {
-                            window.paint_effects(effects, |window| {
-                                if let Some(path) = arc(bounds, stroke, shown, LineCap::Round) {
-                                    window.paint_path(path, color);
-                                }
-                            });
+                        // Not clipped to the ring's square: a blur is mirrored at a clip's edge, which
+                        // would fill the square with glow.
+                        window.paint_effects(effects, |window| {
+                            if let Some(path) = arc(bounds, stroke, shown, LineCap::Round) {
+                                window.paint_path(path, color);
+                            }
                         });
                     },
                 )
@@ -179,5 +183,24 @@ impl RenderOnce for ProgressRing {
                     .text_center()
                     .children(self.children),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_glow_is_gone_by_the_corners_of_the_rings_square() {
+        for size in [12.0, 20.0, 32.0, 48.0, 84.0, 160.0] {
+            // From the ring's outer edge to the corner of its square.
+            let corner = size / 2.0 * (2f32.sqrt() - 1.0);
+            assert!(glow_blur(size) * 2.8 < corner, "{size}");
+        }
+    }
+
+    #[test]
+    fn a_ring_of_the_default_size_or_more_glows_as_far() {
+        assert_eq!([84.0, 160.0].map(glow_blur), [6.0, 6.0]);
     }
 }
