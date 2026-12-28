@@ -5,7 +5,14 @@
 ### Kotlin
 
 - **Slider**, **RangeSlider**, **SeekBar**: the look and motion of the web's and GPUI's 0.59.0, below. `SeekBar` takes `bubble = false` for none.
+- **ProgressRing**: its glow, as the web's and GPUI's in 0.59.1, below.
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
+
+## 0.59.1
+
+### Web and GPUI
+
+- **ProgressRing**: its glow is round. It was cut off along the ring's square, which on a small ring showed as a square behind it, and on the default one as four flat sides. On a ring under 84px the glow is smaller too, in proportion; from there up it reaches as far as before.
 
 ## 0.59.0
 
