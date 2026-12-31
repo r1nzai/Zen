@@ -4,17 +4,16 @@
 use std::{rc::Rc, time::Instant};
 
 use gpui::{
-    App, Background, BorderStyle, Bounds, Canvas, Context, Corners, DispatchPhase, ElementId,
+    AnyElement, App, Background, Bounds, Canvas, Context, Corners, DispatchPhase, Div, ElementId,
     Entity, HitboxBehavior, Hsla, LayerEffects, MouseButton, MouseDownEvent, MouseExitEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, Window, canvas, hsla, point, prelude::*, px, quad,
-    size,
+    MouseMoveEvent, MouseUpEvent, PathBuilder, Pixels, Point, Window, canvas, div, hsla, point,
+    prelude::*, px, size,
 };
 
 use crate::{
     Tokens, css_shadow,
     motion::{Spring, Sprung},
     slider::SliderSize,
-    styles::spread,
 };
 
 /// The area to grab, at every size.
@@ -131,22 +130,20 @@ pub(crate) fn drag_plane(
 }
 
 impl SliderSize {
-    /// How tall the track is, from rest (0) to in use (1).
-    pub(crate) fn track(self, awake: f32) -> f32 {
+    /// How tall the track is, at rest and in use.
+    fn track(self) -> (f32, f32) {
         match self {
-            SliderSize::Sm => mix(4.0, 6.0, awake),
-            SliderSize::Default => mix(6.0, 10.0, awake),
+            SliderSize::Sm => (4.0, 6.0),
+            SliderSize::Default => (6.0, 10.0),
         }
     }
 
-    /// A handle's width and height: round, a little larger in use, narrow and tall while held.
-    fn handle(self, awake: f32, held: f32) -> (f32, f32) {
-        let (rest, used, narrow, tall) = match self {
-            SliderSize::Sm => (10.0, 12.0, 6.0, 16.0),
-            SliderSize::Default => (14.0, 16.0, 8.0, 20.0),
-        };
-        let round = mix(rest, used, awake);
-        (mix(round, narrow, held), mix(round, tall, held))
+    /// A handle's width and height: round at rest, a little larger in use, narrow and tall held.
+    fn handle(self) -> [(f32, f32); 3] {
+        match self {
+            SliderSize::Sm => [(10.0, 10.0), (12.0, 12.0), (6.0, 16.0)],
+            SliderSize::Default => [(14.0, 14.0), (16.0, 16.0), (8.0, HEIGHT)],
+        }
     }
 
     /// How wide a handle is to the pointer; its centre runs from half this in to half this short
@@ -168,6 +165,69 @@ impl SliderSize {
 
 fn mix(from: f32, to: f32, t: f32) -> f32 {
     from + (to - from) * t
+}
+
+/// The sizes of a slider's parts on this screen. At rest, in use and held they're whole pixels, all
+/// with their middle in one place, so they're sharp; on the way from one to the next they're
+/// anything between, or 4px more would show as two jumps.
+#[derive(Clone, Copy)]
+struct Fit {
+    size: SliderSize,
+    /// Pixels of the screen to a px.
+    dots: f32,
+    /// How tall the track is at rest, in the screen's pixels.
+    rest: f32,
+}
+
+impl Fit {
+    fn new(size: SliderSize, dots: f32) -> Self {
+        let rest = (size.track().0 * dots).round();
+        Self { size, dots, rest }
+    }
+
+    /// The whole pixels nearest to `length` that leave as many over the track at rest as under it.
+    fn length(self, length: f32) -> f32 {
+        let beyond = (length * self.dots - self.rest) / 2.0;
+        (self.rest + 2.0 * (beyond - 0.5).ceil()) / self.dots
+    }
+
+    fn track(self, awake: f32) -> f32 {
+        let (rest, used) = self.size.track();
+        mix(self.length(rest), self.length(used), awake)
+    }
+
+    fn handle(self, awake: f32, held: f32) -> (f32, f32) {
+        let [rest, used, narrow] = self
+            .size
+            .handle()
+            .map(|(w, h)| (self.length(w), self.length(h)));
+        let on = |rest, used, narrow| mix(mix(rest, used, awake), narrow, held);
+        (on(rest.0, used.0, narrow.0), on(rest.1, used.1, narrow.1))
+    }
+
+    /// Where a middle has to be, at `at` or up to half a pixel off, for the lengths to be sharp.
+    fn middle(self, at: Pixels) -> Pixels {
+        let half = self.rest / 2.0;
+        px(((f32::from(at) * self.dots - half).round() + half) / self.dots)
+    }
+}
+
+/// An owner's own `track` element, as tall as the drawn one. It's laid out on whole pixels, at the
+/// next height that has the same middle, and scaled by what that's too much.
+pub(crate) fn track_of(track: AnyElement, size: SliderSize, awake: f32, window: &Window) -> Div {
+    let fit = Fit::new(size, window.scale_factor());
+    let height = fit.track(awake);
+    let beyond = ((height * fit.dots - fit.rest) / 2.0 - 1e-3).ceil();
+    let whole = (fit.rest + 2.0 * beyond) / fit.dots;
+    div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .top(px((HEIGHT - whole) / 2.0))
+        .h(px(whole))
+        .rounded_full()
+        .when(height != whole, |d| d.layer_scale_xy(1.0, height / whole))
+        .child(track)
 }
 
 /// How a slider with `N` handles moves, kept from frame to frame.
@@ -336,11 +396,11 @@ pub(crate) struct Rail {
 
 impl Rail {
     /// How far in from the track's ends the handles' centres turn.
-    fn inset(&self, awake: f32) -> f32 {
+    fn inset(&self, fit: Fit, awake: f32) -> f32 {
         let ends = self.size.thumb() / 2.0;
         if self.bare {
             // At rest the fill runs from end to end.
-            mix(self.size.track(0.0) / 2.0, ends, awake)
+            mix(fit.track(0.0) / 2.0, ends, awake)
         } else {
             ends
         }
@@ -371,90 +431,116 @@ impl Rail {
         t: &Tokens,
         window: &mut Window,
     ) {
+        let fit = Fit::new(self.size, window.scale_factor());
         let width = f32::from(bounds.size.width);
-        let (left, middle) = (bounds.left(), bounds.center().y);
-        let height = self.size.track(pose.awake);
-        let inset = self.inset(pose.awake);
+        let (left, middle) = (bounds.left(), fit.middle(bounds.center().y));
+        let height = fit.track(pose.awake);
+        let inset = self.inset(fit, pose.awake);
         let centre = |at: f32| inset + at * (width - 2.0 * inset).max(0.0);
-        let round = Corners::all(px(height / 2.0));
-        let strip = |from: f32, to: f32, corners: Corners<Pixels>, color: Background| {
+        let round = height / 2.0;
+        let strip = |from: f32, to: f32, ends: (f32, f32)| {
             let bounds = Bounds::new(
-                point(left + px(from), middle - px(height / 2.0)),
+                point(left + px(from), middle - px(round)),
                 size(px(to - from), px(height)),
             );
-            quad(
-                bounds,
-                corners,
-                color,
-                px(0.0),
-                hsla(0.0, 0.0, 0.0, 0.0),
-                BorderStyle::default(),
-            )
+            (bounds, ends)
         };
+        let mut bar =
+            |(bounds, ends), color: Background| rounded(bounds, ends, round, color, window);
         if let Some(background) = self.background {
-            window.paint_quad(strip(0.0, width, round, background));
+            bar(strip(0.0, width, (round, round)), background);
         }
         for &(share, color) in &self.under {
             if share > 0.0 && color.a > 0.0 {
                 let end = (share * width).max(height).min(width);
-                window.paint_quad(strip(0.0, end, round, color.into()));
+                bar(strip(0.0, end, (round, round)), color.into());
             }
         }
         if let Some(fill) = self.fill {
-            let (from, corners) = if N == 1 {
-                (
-                    0.0,
-                    Corners {
-                        top_right: px(0.0),
-                        bottom_right: px(0.0),
-                        ..round
-                    },
-                )
-            } else {
-                (centre(pose.at[0]), Corners::all(px(0.0)))
-            };
+            let from = if N == 1 { 0.0 } else { centre(pose.at[0]) };
             let to = centre(pose.at[N - 1]);
-            window.paint_quad(strip(from, to, corners, fill.into()));
-            if self.bare {
-                // Its round end, never wider than the handle over it.
-                let (handle, _) = self.size.handle(pose.awake, pose.held[0]);
-                let d = height.min(handle);
-                float(left + px(to), middle, 1.0, window, |centre, window| {
-                    let radius = Corners::all(px(d / 2.0));
-                    let end = Bounds::centered_at(centre, size(px(d), px(d)));
-                    window.paint_quad(gpui::fill(end, fill).corner_radii(radius));
-                });
-            }
+            let start = if N == 1 { round } else { 0.0 };
+            // A round end past where the handle is, never wider than the one over it.
+            let end = if self.bare {
+                round.min(fit.handle(pose.awake, pose.held[0]).0 / 2.0)
+            } else {
+                0.0
+            };
+            bar(strip(from, to + end, (start, end)), fill.into());
         }
         let shown = if self.bare { pose.awake } else { 1.0 };
         if shown < 0.01 {
             return;
         }
         let glow = 0.8 * t.glow_k() * mix(GLOW_AT_REST, 1.0, pose.awake.clamp(0.0, 1.0));
-        let shadows = [
-            spread(t.ring.color(0.4), 4.0),
-            spread(hsla(0.0, 0.0, 0.0, 0.3), 1.0),
-            css_shadow(t.glow.color(glow), 0.0, 0.0, 16.0, 0.0, false),
-        ];
+        // From just inside its edge, which isn't on whole pixels, as shadows are.
+        let glow = css_shadow(t.glow.color(glow), 0.0, 0.0, 16.0, 1.0, false);
+        // Half a pixel is left off, as from a border.
+        let border = (self.size.border() * fit.dots - 0.5).ceil().max(1.0) / fit.dots;
         let order = (0..N).filter(|&i| i != self.top).chain([self.top]);
         for i in order {
-            let (w, h) = self.size.handle(pose.awake, pose.held[i]);
+            let (w, h) = fit.handle(pose.awake, pose.held[i]);
             let x = left + px(centre(pose.at[i]));
-            let shadows = &shadows[usize::from(self.ring != Some(i))..];
-            float(x, middle, shown, window, |centre, window| {
-                let bounds = Bounds::centered_at(centre, size(px(w), px(h)));
-                let radius = Corners::all(px(w.min(h) / 2.0));
-                window.paint_drop_shadows(bounds, radius, shadows);
-                window.paint_quad(quad(
-                    bounds,
-                    radius,
-                    self.handle,
-                    px(self.size.border()),
-                    hsla(0.0, 0.0, 1.0, 1.0),
-                    BorderStyle::default(),
-                ));
+            let ring = self.ring == Some(i);
+            float(x, middle, shown, fit, window, |centre, window| {
+                let whole = Bounds::centered_at(centre, size(px(w), px(h)));
+                let inside = whole.dilate(px(-1.0));
+                let radii = Corners::all(inside.size.width.min(inside.size.height) / 2.0);
+                window.paint_drop_shadows(inside, radii, std::slice::from_ref(&glow));
+                let mut disc = |by: f32, color: Hsla| {
+                    let bounds = whole.dilate(px(by));
+                    let r = f32::from(bounds.size.width.min(bounds.size.height)) / 2.0;
+                    rounded(bounds, (r, r), r, color.into(), window);
+                };
+                disc(1.0, hsla(0.0, 0.0, 0.0, 0.3));
+                if ring {
+                    disc(4.0, t.ring.color(0.4));
+                }
+                disc(0.0, hsla(0.0, 0.0, 1.0, 1.0));
+                disc(-border, self.handle);
             });
         }
+    }
+}
+
+/// Paints a box with round corners, `ends` wide at its start and end and `tall` high, at just the size it's
+/// given: a quad would be put on whole pixels.
+fn rounded(
+    bounds: Bounds<Pixels>,
+    ends: (f32, f32),
+    tall: f32,
+    color: Background,
+    window: &mut Window,
+) {
+    let (start, end) = (point(px(ends.0), px(tall)), point(px(ends.1), px(tall)));
+    let (left, right) = (bounds.left(), bounds.right());
+    let (top, bottom) = (bounds.top(), bounds.bottom());
+    let mut path = PathBuilder::fill();
+    path.move_to(point(left + start.x, top));
+    for (radii, from, to) in [
+        (end, point(right - end.x, top), point(right, top + end.y)),
+        (
+            end,
+            point(right, bottom - end.y),
+            point(right - end.x, bottom),
+        ),
+        (
+            start,
+            point(left + start.x, bottom),
+            point(left, bottom - start.y),
+        ),
+        (
+            start,
+            point(left, top + start.y),
+            point(left + start.x, top),
+        ),
+    ] {
+        path.line_to(from);
+        path.arc_to(radii, px(0.0), false, true, to);
+    }
+    path.close();
+    if let Ok(path) = path.build() {
+        window.paint_path(path, color);
     }
 }
 
@@ -464,11 +550,12 @@ fn float(
     x: Pixels,
     y: Pixels,
     scale: f32,
+    fit: Fit,
     window: &mut Window,
     paint: impl FnOnce(Point<Pixels>, &mut Window),
 ) {
-    let dots = window.scale_factor();
-    let on = px((f32::from(x) * dots).floor() / dots);
+    let half = (fit.rest / 2.0).fract();
+    let on = px(((f32::from(x) * fit.dots - half).floor() + half) / fit.dots);
     let centre = point(on, y);
     let effects = LayerEffects {
         scale: size(scale, scale),
@@ -546,10 +633,40 @@ mod tests {
     }
 
     #[test]
-    fn a_held_handle_is_narrow_and_never_taller_than_the_area_to_grab() {
-        assert_eq!(SliderSize::Default.handle(0.0, 0.0), (14.0, 14.0));
-        assert_eq!(SliderSize::Default.handle(1.0, 0.0), (16.0, 16.0));
-        assert_eq!(SliderSize::Default.handle(1.0, 1.0), (8.0, HEIGHT));
-        assert_eq!(SliderSize::Sm.handle(1.0, 1.0), (6.0, 16.0));
+    fn at_rest_in_use_and_held_all_is_whole_pixels_round_one_middle() {
+        for size in [SliderSize::Sm, SliderSize::Default] {
+            for dots in [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0] {
+                let fit = Fit::new(size, dots);
+                let middle = f32::from(fit.middle(px(33.3))) * dots;
+                assert!((middle - 33.3 * dots).abs() <= 0.501, "{middle}");
+                let sizes = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)];
+                for (awake, held) in sizes {
+                    let (_, handle) = fit.handle(awake, held);
+                    for height in [fit.track(awake), handle] {
+                        let top = middle - height * dots / 2.0;
+                        assert!((top - top.round()).abs() < 1e-3, "{height} at {dots}");
+                    }
+                }
+                let [(_, rest), (_, used), (_, held)] = size.handle();
+                for (is, meant) in [
+                    (fit.track(0.0), size.track().0),
+                    (fit.track(1.0), size.track().1),
+                    (fit.handle(0.0, 0.0).1, rest),
+                    (fit.handle(1.0, 0.0).1, used),
+                    (fit.handle(1.0, 1.0).1, held),
+                ] {
+                    assert!(
+                        (is - meant).abs() * dots <= 1.001,
+                        "{is} for {meant} at {dots}"
+                    );
+                }
+            }
+        }
+        let fit = Fit::new(SliderSize::Default, 1.0);
+        assert_eq!((fit.track(0.0), fit.track(1.0)), (6.0, 10.0));
+        assert_eq!(fit.handle(0.0, 0.0), (14.0, 14.0));
+        assert_eq!(fit.handle(1.0, 0.0), (16.0, 16.0));
+        assert_eq!(fit.handle(1.0, 1.0), (8.0, HEIGHT));
+        assert_eq!(fit.track(0.3), 7.2, "anything between on the way");
     }
 }

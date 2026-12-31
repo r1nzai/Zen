@@ -10,7 +10,7 @@ use gpui::{
 use crate::{
     ActiveLocale, ActiveTheme,
     interaction::{control_focus, kept},
-    sliding::{Drag, HEIGHT, Rail, Sliding, drag_area},
+    sliding::{Drag, HEIGHT, Rail, Sliding, drag_area, track_of},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -242,17 +242,9 @@ impl RenderOnce for Slider {
             ring: focused.then_some(0),
             top: 0,
         };
-        let track = self.track.map(|track| {
-            let height = size.track(pose.awake);
-            div()
-                .absolute()
-                .left_0()
-                .right_0()
-                .top(px((HEIGHT - height) / 2.0))
-                .h(px(height))
-                .rounded_full()
-                .child(track)
-        });
+        let track = self
+            .track
+            .map(|track| track_of(track, size, pose.awake, window));
         let mut root = div()
             .id(self.id.clone())
             .role(Role::Slider)

@@ -707,6 +707,46 @@ test('navigation menu: hover opens a panel under its label, which moves on to th
     await expect(plan).toBeFocused();
 });
 
+test('slider: its track grows evenly, not from one whole pixel to the next', async ({ page }) => {
+    errors = await open(page, '/components/slider/');
+    const rail = page.locator('.zen__rail').first();
+    await rail.scrollIntoViewIfNeeded();
+    const box = (await rail.boundingBox())!;
+    // Stopped as it sets off, to be looked at where we like.
+    await rail.evaluate((el) =>
+        el.addEventListener('transitionrun', () => {
+            for (const a of el.getAnimations({ subtree: true })) a.pause();
+        }),
+    );
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
+    await expect.poll(() => rail.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
+    const heights: number[] = [];
+    for (const ms of [0, 30, 45, 60, 75, 90, 110, 130, 160, 449]) {
+        await rail.evaluate((el, at) => {
+            for (const a of el.getAnimations({ subtree: true })) a.currentTime = at;
+        }, ms);
+        const column = { x: Math.round(box.x + box.width * 0.1), y: box.y, width: 1, height: box.height };
+        const png = (await page.screenshot({ clip: column })).toString('base64');
+        // How much of the column is filled, in px: a row that's half covered is half as bright.
+        const filled = await page.evaluate(async (data) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${data}`;
+            await image.decode();
+            const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+            canvas.drawImage(image, 0, 0);
+            const { data: rgba } = canvas.getImageData(0, 0, 1, image.height);
+            const rows = Array.from({ length: image.height }, (_, y) => rgba[y * 4 + 1]);
+            const [dark, light] = [Math.min(...rows), Math.max(...rows)];
+            return rows.reduce((sum, v) => sum + (v - dark) / (light - dark), 0) * (20 / image.height);
+        }, png);
+        heights.push(filled);
+    }
+    expect(heights[0]).toBeCloseTo(6, 0);
+    expect(heights.at(-1)).toBeCloseTo(10, 0);
+    // On whole pixels it's 6, 8 and 10 alone.
+    expect(new Set(heights.map((h) => h.toFixed(1))).size, heights.join(' ')).toBeGreaterThan(5);
+});
+
 test('range slider: thumbs that have met are dragged apart the way the drag goes', async ({ page }) => {
     errors = await open(page, '/components/range-slider/');
     const low = page.getByRole('slider', { name: 'Minimum' });
