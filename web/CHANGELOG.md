@@ -8,6 +8,16 @@
 - **ProgressRing**: its glow, as the web's and GPUI's in 0.59.1, below.
 - **RemoteImage**: a long list of pictures no longer lags more the more are saved (Android, desktop). Each download listed and sorted the whole folder; it's now only done once the folder is over its limit. At most six download at once, a row that scrolls away gives up its place, and a server that stops answering is given up after 30 seconds.
 
+## 0.59.2
+
+### Web and GPUI
+
+- **Slider**, **RangeSlider**, **SeekBar**: the track and the handles grow evenly as they're pointed at. They were drawn on whole pixels, so at 100% the track went from 6px to 8px to 10px in two jumps. At rest and in use they look as before.
+
+### GPUI
+
+- **Slider**, **RangeSlider**, **SeekBar**: at 125% and other scales between, the track and the handle are whole pixels at rest and in use, round one middle. The handle could sit half a pixel off the track.
+
 ## 0.59.1
 
 ### Web and GPUI
