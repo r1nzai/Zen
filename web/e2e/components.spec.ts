@@ -711,6 +711,10 @@ test('slider: its track grows evenly, not from one whole pixel to the next', asy
     errors = await open(page, '/components/slider/');
     const rail = page.locator('.zen__rail').first();
     await rail.scrollIntoViewIfNeeded();
+    // Half a pixel down the page, where a cut edge would be soft.
+    await rail.evaluate((el: HTMLElement) => {
+        el.style.top = `${0.5 - (el.getBoundingClientRect().y % 1)}px`;
+    });
     const box = (await rail.boundingBox())!;
     // Stopped as it sets off, to be looked at where we like.
     await rail.evaluate((el) =>
@@ -720,15 +724,15 @@ test('slider: its track grows evenly, not from one whole pixel to the next', asy
     );
     await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
     await expect.poll(() => rail.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
-    const heights: number[] = [];
-    for (const ms of [0, 30, 45, 60, 75, 90, 110, 130, 160, 449]) {
+    const seen: { height: number; soft: number }[] = [];
+    for (const ms of [0, 30, 45, 60, 75, 90, 110, 130, 160, 450]) {
         await rail.evaluate((el, at) => {
             for (const a of el.getAnimations({ subtree: true })) a.currentTime = at;
         }, ms);
-        const column = { x: Math.round(box.x + box.width * 0.1), y: box.y, width: 1, height: box.height };
+        const column = { x: Math.round(box.x + box.width * 0.1), y: Math.floor(box.y), width: 1, height: 21 };
         const png = (await page.screenshot({ clip: column })).toString('base64');
         // How much of the column is filled, in px: a row that's half covered is half as bright.
-        const filled = await page.evaluate(async (data) => {
+        const look = await page.evaluate(async (data) => {
             const image = new Image();
             image.src = `data:image/png;base64,${data}`;
             await image.decode();
@@ -737,12 +741,18 @@ test('slider: its track grows evenly, not from one whole pixel to the next', asy
             const { data: rgba } = canvas.getImageData(0, 0, 1, image.height);
             const rows = Array.from({ length: image.height }, (_, y) => rgba[y * 4 + 1]);
             const [dark, light] = [Math.min(...rows), Math.max(...rows)];
-            return rows.reduce((sum, v) => sum + (v - dark) / (light - dark), 0) * (20 / image.height);
+            const covered = rows.map((v) => (v - dark) / (light - dark));
+            return {
+                height: covered.reduce((sum, c) => sum + c, 0) * (21 / image.height),
+                soft: covered.filter((c) => c > 0.2 && c < 0.8).length,
+            };
         }, png);
-        heights.push(filled);
+        seen.push(look);
     }
+    const heights = seen.map((look) => look.height);
     expect(heights[0]).toBeCloseTo(6, 0);
     expect(heights.at(-1)).toBeCloseTo(10, 0);
+    expect([seen[0].soft, seen.at(-1)!.soft], 'soft edges at rest and in use').toEqual([0, 0]);
     // On whole pixels it's 6, 8 and 10 alone.
     expect(new Set(heights.map((h) => h.toFixed(1))).size, heights.join(' ')).toBeGreaterThan(5);
 });

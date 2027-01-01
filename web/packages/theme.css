@@ -1254,6 +1254,11 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 
 /* ───────────────────────── Sliders ───────────────────────── */
 
+@property --zen-h {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 6px;
+}
 /*
  * What Slider, RangeSlider and SeekBar are drawn with, under their unseen inputs (slider/rail.tsx):
  * a thin track, which grows from its middle while it's pointed at, focused or held, and handles,
@@ -1273,15 +1278,13 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     --zen-edge: 2px;
     /* How far in from the ends a handle's centre turns: half the input's own thumb. */
     --zen-ends: 10px;
-    /*
-     * Boxes are painted on whole pixels, on which 4px more is two jumps. So the track is as tall as
-     * in use throughout, with this cut off above and below, and the handle is scaled.
-     */
-    --zen-cut: calc((var(--zen-thick) - var(--zen-thin)) / 2);
+    /* The track as it is now, on its way too; the handle is scaled instead. */
+    --zen-h: var(--zen-thin);
     --zen-scale: 1;
     --zen-in: var(--zen-ends);
     --zen-shown: 1;
     --zen-lit: 0.4;
+    transition: --zen-h var(--zen-spring);
 }
 .zen__rail:dir(rtl) {
     --zen-dir: -1;
@@ -1303,7 +1306,7 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     --zen-shown: 0;
 }
 .zen__rail:has(> input:is(:focus-visible, :active)) {
-    --zen-cut: 0px;
+    --zen-h: var(--zen-thick);
     --zen-scale: var(--zen-larger);
     --zen-in: var(--zen-ends);
     --zen-cap: calc(var(--zen-held-w) / 2);
@@ -1312,7 +1315,7 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 }
 @media (hover: hover) {
     .zen__rail:has(> input:enabled):hover {
-        --zen-cut: 0px;
+        --zen-h: var(--zen-thick);
         --zen-scale: var(--zen-larger);
         --zen-in: var(--zen-ends);
         --zen-cap: calc(var(--zen-held-w) / 2);
@@ -1323,17 +1326,28 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 .zen__rail-track {
     position: absolute;
     inset-inline: 0;
-    top: calc(50% - var(--zen-thick) / 2);
-    height: var(--zen-thick);
+    top: calc(50% - var(--zen-box) / 2);
+    height: var(--zen-box);
+    overflow: hidden;
     background: var(--zen-track, oklch(var(--muted)));
 }
-/* What ends round, also as it grows. */
+/*
+ * What ends round. Boxes are painted on whole pixels, on which 4px more is two jumps, so on the way
+ * they're as tall as in use and cut to --zen-h. At rest and in use they're as tall as that is, and
+ * the cut stays clear of them: half a pixel down the page, it would leave their edges soft.
+ */
 .zen__rail-track,
 .zen__rail[data-bare] .zen__rail-fill,
 .zen__rail-loaded,
 .zen__rail-ahead {
-    clip-path: inset(var(--zen-cut) 0 round 9999px);
-    transition: clip-path var(--zen-spring);
+    --zen-box: clamp(var(--zen-thin), var(--zen-thin) + 1000 * (var(--zen-h) - var(--zen-thin)), var(--zen-thick));
+    --zen-clear: max(
+        0px,
+        1px - 1000 * (var(--zen-h) - var(--zen-thin)),
+        1px - 1000 * (var(--zen-thick) - var(--zen-h))
+    );
+    border-radius: 9999px;
+    clip-path: inset(calc(50% - var(--zen-h) / 2 - var(--zen-clear)) calc(-1 * var(--zen-clear)) round 9999px);
 }
 /* What the handles run along, centre to centre; the cqw units are its width. */
 .zen__rail-run {
@@ -1410,18 +1424,14 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     inset-block: 0;
     inset-inline-start: 0;
     background: oklch(var(--tint) / 0.22);
-    transition:
-        clip-path var(--zen-spring),
-        width 300ms;
+    transition: width 300ms;
 }
 /* Up to the pointer (--zen-pointed, 0 to 1 along the handle's run), and the time there over it. */
 .zen__rail-ahead {
     width: calc(var(--zen-ends) + var(--zen-pointed) * (100% - 2 * var(--zen-ends)));
     background: oklch(var(--tint) / 0.18);
     opacity: 0;
-    transition:
-        clip-path var(--zen-spring),
-        opacity 150ms;
+    transition: opacity 150ms;
 }
 .zen__rail-bubble {
     --zen-bubble: calc(var(--zen-chars) * 1ch + 1rem);
