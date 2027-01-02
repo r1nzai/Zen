@@ -1256,7 +1256,7 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 
 @property --zen-h {
     syntax: '<length>';
-    inherits: true;
+    inherits: false;
     initial-value: 6px;
 }
 /*
@@ -1278,13 +1278,12 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     --zen-edge: 2px;
     /* How far in from the ends a handle's centre turns: half the input's own thumb. */
     --zen-ends: 10px;
-    /* The track as it is now, on its way too; the handle is scaled instead. */
-    --zen-h: var(--zen-thin);
+    /* How tall the track is to be; the handle is scaled instead. */
+    --zen-tall: var(--zen-thin);
     --zen-scale: 1;
     --zen-in: var(--zen-ends);
     --zen-shown: 1;
     --zen-lit: 0.4;
-    transition: --zen-h var(--zen-spring);
 }
 .zen__rail:dir(rtl) {
     --zen-dir: -1;
@@ -1306,7 +1305,7 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     --zen-shown: 0;
 }
 .zen__rail:has(> input:is(:focus-visible, :active)) {
-    --zen-h: var(--zen-thick);
+    --zen-tall: var(--zen-thick);
     --zen-scale: var(--zen-larger);
     --zen-in: var(--zen-ends);
     --zen-cap: calc(var(--zen-held-w) / 2);
@@ -1315,7 +1314,7 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 }
 @media (hover: hover) {
     .zen__rail:has(> input:enabled):hover {
-        --zen-h: var(--zen-thick);
+        --zen-tall: var(--zen-thick);
         --zen-scale: var(--zen-larger);
         --zen-in: var(--zen-ends);
         --zen-cap: calc(var(--zen-held-w) / 2);
@@ -1325,9 +1324,9 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 }
 .zen__rail-track {
     position: absolute;
-    inset-inline: 0;
-    top: calc(50% - var(--zen-box) / 2);
-    height: var(--zen-box);
+    inset: 0;
+    margin-block: auto;
+    height: clamp(var(--zen-thin), var(--zen-thin) + 1000 * (var(--zen-h) - var(--zen-thin)), var(--zen-thick));
     overflow: hidden;
     background: var(--zen-track, oklch(var(--muted)));
 }
@@ -1340,14 +1339,20 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
 .zen__rail[data-bare] .zen__rail-fill,
 .zen__rail-loaded,
 .zen__rail-ahead {
-    --zen-box: clamp(var(--zen-thin), var(--zen-thin) + 1000 * (var(--zen-h) - var(--zen-thin)), var(--zen-thick));
-    --zen-clear: max(
-        0px,
-        1px - 1000 * (var(--zen-h) - var(--zen-thin)),
-        1px - 1000 * (var(--zen-thick) - var(--zen-h))
-    );
+    --zen-h: var(--zen-tall);
     border-radius: 9999px;
-    clip-path: inset(calc(50% - var(--zen-h) / 2 - var(--zen-clear)) calc(-1 * var(--zen-clear)) round 9999px);
+    clip-path: inset(
+        calc(
+                50% - var(--zen-h) / 2 -
+                    max(
+                        0px,
+                        1px - 1000 * (var(--zen-h) - var(--zen-thin)),
+                        1px - 1000 * (var(--zen-thick) - var(--zen-h))
+                    )
+            )
+            -1px round 9999px
+    );
+    transition: --zen-h var(--zen-spring);
 }
 /* What the handles run along, centre to centre; the cqw units are its width. */
 .zen__rail-run {
@@ -1424,14 +1429,18 @@ html.zen-theme-closing::view-transition-old(zen-theme-area) {
     inset-block: 0;
     inset-inline-start: 0;
     background: oklch(var(--tint) / 0.22);
-    transition: width 300ms;
+    transition:
+        --zen-h var(--zen-spring),
+        width 300ms;
 }
 /* Up to the pointer (--zen-pointed, 0 to 1 along the handle's run), and the time there over it. */
 .zen__rail-ahead {
     width: calc(var(--zen-ends) + var(--zen-pointed) * (100% - 2 * var(--zen-ends)));
     background: oklch(var(--tint) / 0.18);
     opacity: 0;
-    transition: opacity 150ms;
+    transition:
+        --zen-h var(--zen-spring),
+        opacity 150ms;
 }
 .zen__rail-bubble {
     --zen-bubble: calc(var(--zen-chars) * 1ch + 1rem);

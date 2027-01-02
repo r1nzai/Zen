@@ -750,8 +750,8 @@ test('slider: its track grows evenly, not from one whole pixel to the next', asy
         seen.push(look);
     }
     const heights = seen.map((look) => look.height);
-    expect(heights[0]).toBeCloseTo(6, 0);
-    expect(heights.at(-1)).toBeCloseTo(10, 0);
+    expect(heights[0], heights.join(' ')).toBeCloseTo(6, 0);
+    expect(heights.at(-1), heights.join(' ')).toBeCloseTo(10, 0);
     expect([seen[0].soft, seen.at(-1)!.soft], 'soft edges at rest and in use').toEqual([0, 0]);
     // On whole pixels it's 6, 8 and 10 alone.
     expect(new Set(heights.map((h) => h.toFixed(1))).size, heights.join(' ')).toBeGreaterThan(5);
