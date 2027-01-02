@@ -716,23 +716,11 @@ test('slider: its track grows evenly, not from one whole pixel to the next', asy
         el.style.top = `${0.5 - (el.getBoundingClientRect().y % 1)}px`;
     });
     const box = (await rail.boundingBox())!;
-    // Stopped as it sets off, to be looked at where we like.
-    await rail.evaluate((el) =>
-        el.addEventListener('transitionrun', () => {
-            for (const a of el.getAnimations({ subtree: true })) a.pause();
-        }),
-    );
-    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
-    await expect.poll(() => rail.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
-    const seen: { height: number; soft: number }[] = [];
-    for (const ms of [0, 30, 45, 60, 75, 90, 110, 130, 160, 450]) {
-        await rail.evaluate((el, at) => {
-            for (const a of el.getAnimations({ subtree: true })) a.currentTime = at;
-        }, ms);
+    const look = async () => {
         const column = { x: Math.round(box.x + box.width * 0.1), y: Math.floor(box.y), width: 1, height: 21 };
         const png = (await page.screenshot({ clip: column })).toString('base64');
         // How much of the column is filled, in px: a row that's half covered is half as bright.
-        const look = await page.evaluate(async (data) => {
+        return page.evaluate(async (data) => {
             const image = new Image();
             image.src = `data:image/png;base64,${data}`;
             await image.decode();
@@ -747,7 +735,21 @@ test('slider: its track grows evenly, not from one whole pixel to the next', asy
                 soft: covered.filter((c) => c > 0.2 && c < 0.8).length,
             };
         }, png);
-        seen.push(look);
+    };
+    const seen = [await look()];
+    // Stopped as it sets off, to be looked at where we like.
+    await rail.evaluate((el) =>
+        el.addEventListener('transitionrun', () => {
+            for (const a of el.getAnimations({ subtree: true })) a.pause();
+        }),
+    );
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
+    await expect.poll(() => rail.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
+    for (const ms of [0, 30, 45, 60, 75, 90, 110, 130, 160, 450]) {
+        await rail.evaluate((el, at) => {
+            for (const a of el.getAnimations({ subtree: true })) a.currentTime = at;
+        }, ms);
+        seen.push(await look());
     }
     const heights = seen.map((look) => look.height);
     expect(heights[0], heights.join(' ')).toBeCloseTo(6, 0);
